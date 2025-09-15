@@ -1,0 +1,36 @@
+{
+  "name": "folder-icon-generator",
+  "version": "2.0.0",
+  "description": "Advanced folder icon generator with AI-powered color suggestions, multi-stop gradients, and comprehensive customization options",
+  "main": "index.html",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "dev": "python3 -m http.server 3000",
+    "build": "echo 'This is a client-side application, no build step required'",
+    "preview": "python3 -m http.server 5000",
+    "lint": "echo 'Linting would go here'",
+    "format": "echo 'Formatting would go here'"
+  },
+  "keywords": [
+    "icon-generator",
+    "folder-icon",
+    "image-processing",
+    "canvas",
+    "javascript",
+    "ai-colors",
+    "gradients",
+    "tailwind"
+  ],
+  "author": "myrqyry",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "."
+  },
+  "devDependencies": {},
+  "dependencies": {},
+  "engines": {
+    "node": ">=16.0.0"
+  }
+}
