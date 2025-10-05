@@ -183,9 +183,9 @@ export const API_KEY = ""; // IMPORTANT: Add your Gemini API Key here if you wan
  * Legacy exports for backward compatibility
  * TODO: Remove these once all files are updated to use the store
  */
-export const settings = useAppStore.getState().settings;
-export const loadedImage = useAppStore.getState().loadedImage;
-export const loadedImageBase64 = useAppStore.getState().loadedImageBase64;
+export let settings = useAppStore.getState().settings;
+export let loadedImage = useAppStore.getState().loadedImage;
+export let loadedImageBase64 = useAppStore.getState().loadedImageBase64;
 
 /**
  * Legacy functions for backward compatibility
@@ -197,16 +197,22 @@ export function getSettings(): FolderIconSettings {
 
 export function updateSettings(newSettings: Partial<FolderIconSettings>): void {
   useAppStore.getState().updateSettings(newSettings);
+  settings = useAppStore.getState().settings;
 }
 
 export function resetSettingsToDefaults(): void {
   useAppStore.getState().resetSettingsToDefaults();
+  settings = useAppStore.getState().settings;
 }
 
 export function setLoadedImage(image: HTMLImageElement, base64Data: string): void {
   useAppStore.getState().setLoadedImage(image, base64Data);
+  loadedImage = image;
+  loadedImageBase64 = base64Data;
 }
 
 export function resetLoadedImage(): void {
   useAppStore.getState().resetLoadedImage();
+  loadedImage = null;
+  loadedImageBase64 = null;
 }

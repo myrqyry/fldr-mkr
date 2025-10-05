@@ -556,7 +556,10 @@ export function drawFolderIcon() {
             const canvasHeight = canvas.height;
 
             // Calculate padding needed for shadow and border
-            const maxShadowEffect = settings.dropShadowEnabled ? (settings.shadowBlur + Math.max(Math.abs(settings.shadowOffsetX), Math.abs(settings.shadowOffsetY))) : 0;
+            const shadowBlurAmount = settings.shadowBlur || 0;
+            const shadowSpreadAmount = settings.shadowSpread || 0;
+            const maxShadowOffset = Math.max(Math.abs(settings.shadowOffsetX || 0), Math.abs(settings.shadowOffsetY || 0));
+            const maxShadowEffect = settings.dropShadowEnabled ? (shadowBlurAmount + shadowSpreadAmount + maxShadowOffset) : 0;
             const basePadding = settings.borderWidth > 0 ? settings.borderWidth : 2; // Minimum padding for border
             const shadowPadding = Math.max(basePadding, maxShadowEffect + basePadding) * 1.5; // Padding based on max shadow/border size
 
@@ -577,10 +580,16 @@ export function drawFolderIcon() {
             // Helper functions for shadow drawing
             function applyShadow() {
                 if (settings.dropShadowEnabled) {
-                    const r = parseInt(settings.shadowColor.slice(1, 3), 16); const g = parseInt(settings.shadowColor.slice(3, 5), 16);
+                    const r = parseInt(settings.shadowColor.slice(1, 3), 16);
+                    const g = parseInt(settings.shadowColor.slice(3, 5), 16);
                     const b = parseInt(settings.shadowColor.slice(5, 7), 16);
+                    const effectiveBlur = Math.max(0, (settings.shadowBlur || 0) + (settings.shadowSpread || 0));
+                    const offsetX = settings.shadowOffsetX || 0;
+                    const offsetY = settings.shadowOffsetY || 0;
                     ctx.shadowColor = `rgba(${r}, ${g}, ${b}, ${settings.shadowOpacity})`;
-                    ctx.shadowBlur = settings.shadowBlur; ctx.shadowOffsetX = settings.shadowOffsetX; ctx.shadowOffsetY = settings.shadowOffsetY;
+                    ctx.shadowBlur = effectiveBlur; // Canvas lacks native spread support, so fold spread into blur.
+                    ctx.shadowOffsetX = offsetX;
+                    ctx.shadowOffsetY = offsetY;
                 }
             }
             function clearShadow() {
