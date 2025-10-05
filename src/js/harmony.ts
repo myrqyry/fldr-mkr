@@ -1,5 +1,6 @@
 // Color Harmony Tools
-import { settings, updateControlsFromState, drawFolderIcon } from './dom.js';
+import { settings } from './state.ts';
+import { updateControlsFromState, drawFolderIcon } from './dom.js';
 import { saveSettings, setMessage } from './utils.js';
 
 // Color conversion utilities

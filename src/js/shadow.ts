@@ -1,5 +1,6 @@
 // --- Enhanced Shadow Controls UI Rendering ---
-import { settings, drawFolderIcon, shadowPreview, shadowToggle } from './dom.js';
+import { settings } from './state.ts';
+import { drawFolderIcon, shadowPreview, shadowToggle } from './dom.js';
 import { saveSettings, debounce, hexToRgba } from './utils.js';
 
 // Initialize the shadow toggle functionality

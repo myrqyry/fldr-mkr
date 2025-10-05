@@ -1,3 +1,31 @@
+/* Material 3 expressive ripple effect */
+.ripple {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(137,180,250,0.22) 0%, rgba(137,180,250,0.12) 60%, transparent 100%);
+    pointer-events: none;
+    transform: scale(0);
+    opacity: 0.18;
+    z-index: 2;
+    transition: none;
+    will-change: transform, opacity;
+    left: 0; top: 0;
+    width: 0; height: 0;
+    display: none;
+}
+
+/* Ensure buttons are relative for ripple */
+.action-button, .preset-button, .gemini-button, .collapsible, button:not(.no-ripple) {
+    position: relative;
+    overflow: hidden;
+}
+
+/* Collapsible panel expressive shadow */
+.collapsible-content {
+    transition: box-shadow 0.3s cubic-bezier(.4,0,.2,1);
+    will-change: height, opacity, box-shadow;
+    box-shadow: 0 0 0 0 rgba(0,0,0,0);
+}
 /* Animation keyframes and animation-related classes */
 @keyframes backgroundShift {
     0%, 100% { filter: hue-rotate(0deg); }

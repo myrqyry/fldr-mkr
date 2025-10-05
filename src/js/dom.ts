@@ -1,6 +1,22 @@
+// Import GSAP for smooth animations
+import { gsap } from 'gsap';
+// Example: Animate the canvas in when shown
+export function animateCanvasIn() {
+    if (canvas) {
+        gsap.fromTo(canvas, { opacity: 0, scale: 0.95 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'power2.out' });
+    }
+}
+
+// Example: Animate message area for feedback
+export function animateMessageArea() {
+    if (messageArea) {
+        gsap.fromTo(messageArea, { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: 'power2.out' });
+    }
+}
 // Import utilities
-import { setMessage, saveSettings } from './utils.js';
-import { renderGradientStopsUI } from './gradients.js';
+import { setMessage, saveSettings } from './utils.ts';
+import { renderGradientStopsUI } from './gradients.ts';
+
 
 // --- Get DOM Elements ---
 export const imageInput = document.getElementById('imageInput');
@@ -10,7 +26,7 @@ const downloadButtonText = document.getElementById('downloadButtonText');
 const downloadSpinner = document.getElementById('downloadSpinner');
 const downloadSize = document.getElementById('downloadSize');
 export const canvas = document.getElementById('outputCanvas');
-const ctx = canvas.getContext('2d');
+const ctx = (canvas as HTMLCanvasElement).getContext('2d')!;
 const downloadLink = document.getElementById('downloadLink');
 export const messageArea = document.getElementById('messageArea');
 export const canvasPlaceholder = document.getElementById('canvasPlaceholder');
@@ -117,42 +133,8 @@ const noShadowBtn = document.getElementById('noShadowBtn');
 export const shadowPreview = document.getElementById('shadowPreview');
 export const shadowToggle = document.getElementById('shadowToggle');
 
-export let loadedImage = null;
-export let loadedImageBase64 = null;
-
-// Function to reset loaded image data
-export function resetLoadedImage() {
-    loadedImage = null;
-    loadedImageBase64 = null;
-}
-
-// --- Enhanced Settings State Variables ---
-export let settings = {
-    // Shape
-    borderWidth: 6, cornerRadius: 15, taperAmount: 20, frontPartOffsetY: 10, dynamicTabWidth: 160, dynamicTabOffset: 30,
-    // Colors - Multi-stop gradients (More colorful defaults!)
-    frontGradientStops: ['#ff6b6b', '#4ecdc4'], // Coral to teal
-    frontGradientAngle: 135, frontGradientSpread: 100, frontGradientOffsetY: 0,
-    backGradientStops: ['#a8e6cf', '#ffd93d'],   // Mint green to bright yellow
-    backGradientAngle: 45, backGradientSpread: 100, backGradientOffsetY: 0,
-    borderGradientStops: ['#ff8a80', '#8c9eff'], // Light red to light blue
-    borderGradientAngle: 90, borderGradientSpread: 100, borderGradientOffsetY: 0,
-    // Image & Effects
-    highlightStrength: 0.5, currentImageOpacity: 1.0, imageFit: 'cover', currentBlendMode: 'source-over',
-    // New Image Filters
-    imageBlur: 0, imageBrightness: 100, imageContrast: 100, imageSaturation: 100,
-    // Image Transform
-    imageScaleX: 100, imageScaleY: 100, imageOffsetX: 0, imageOffsetY: 0, imageSkewX: 0, imageSkewY: 0, imageSkewZ: 0, imageRotation: 0,
-
-    // Shadow
-    dropShadowEnabled: false, shadowColor: '#000000', shadowBlur: 8, shadowOffsetX: 3, shadowOffsetY: 4, shadowOpacity: 0.4, shadowSpread: 0
-};
-
-const tabHeight = 45;
-const backPanelInset = 5;
-export const SETTINGS_KEY = 'folderIconGeneratorSettings_v11'; // Incremented for colorful defaults
-export const CUSTOM_PRESETS_KEY = 'folderIconGeneratorCustomPresets_v1';
-const apiKey = ""; // IMPORTANT: Add your Gemini API Key here if you want to use the AI features.
+// --- State and settings are now imported from state.js ---
+import { settings, loadedImage, loadedImageBase64, resetLoadedImage, setLoadedImage, SETTINGS_KEY, CUSTOM_PRESETS_KEY, TAB_HEIGHT, BACK_PANEL_INSET, API_KEY } from './state.ts';
 
 // --- Utility functions (moved to utils.js) ---
 // function setMessage(msg, type = 'default') { ... }
@@ -320,8 +302,10 @@ function defineFolderBackPath(ctx, w, h) {
     const halfBorder = settings.borderWidth / 2; const currentCornerRadius = settings.cornerRadius;
     const currentTaperAmount = settings.taperAmount; const currentTabRadius = currentCornerRadius;
     const currentTabWidth = settings.dynamicTabWidth; const currentTabOffset = settings.dynamicTabOffset;
-    const effLeftX = halfBorder + backPanelInset; const effRightX = w - halfBorder - backPanelInset;
-    const effBottomY = h - halfBorder; const backBodyTopY = Math.max(halfBorder + currentTabRadius, tabHeight);
+    const effLeftX = halfBorder + BACK_PANEL_INSET;
+    const effRightX = w - halfBorder - BACK_PANEL_INSET;
+    const effBottomY = h - halfBorder;
+    const backBodyTopY = Math.max(halfBorder + currentTabRadius, TAB_HEIGHT);
     const effTopY = halfBorder; const effWidth = effRightX - effLeftX;
     const actualTaperAmount = Math.min(currentTaperAmount, (effWidth / 2) - currentCornerRadius);
     const bottomLeftX = effLeftX + actualTaperAmount; const bottomRightX = effRightX - actualTaperAmount;
@@ -356,7 +340,7 @@ function defineFolderFrontPath(ctx, w, h) {
      const halfBorder = settings.borderWidth / 2; const currentCornerRadius = settings.cornerRadius;
      const currentTaperAmount = settings.taperAmount; const currentFrontOffsetY = settings.frontPartOffsetY;
     const effLeftX = halfBorder; const effRightX = w - halfBorder; const effBottomY = h - halfBorder;
-    const frontTopEdgeY = tabHeight + currentFrontOffsetY;
+    const frontTopEdgeY = TAB_HEIGHT + currentFrontOffsetY;
     const effTopY = Math.min(effBottomY - currentCornerRadius, Math.max(halfBorder + currentCornerRadius, frontTopEdgeY));
     const effWidth = effRightX - effLeftX;
     const actualTaperAmount = Math.min(currentTaperAmount, (effWidth / 2) - currentCornerRadius);
@@ -726,22 +710,20 @@ export function handleFile(file) {
     reader.onload = (e) => {
         const img = new Image();
         img.onload = () => {
-            loadedImage = img;
-            loadedImageBase64 = e.target.result.split(',')[1];
+            setLoadedImage(img, (e.target!.result as string).split(',')[1]);
             setMessage('✅ Image loaded. Generating icon...', 'success');
             drawFolderIcon(); // Draw immediately after image loads
         };
         img.onerror = () => {
             setMessage('❌ Error loading image data.', 'error');
-            fileNameDisplay.textContent = 'No file chosen'; 
-            loadedImage = null; 
-            loadedImageBase64 = null;
+            fileNameDisplay!.textContent = 'No file chosen'; 
+            resetLoadedImage();
         };
-        img.src = e.target.result;
+        img.src = e.target!.result as string;
     };
     reader.onerror = () => {
         setMessage('❌ Error reading file.', 'error');
-        fileNameDisplay.textContent = 'No file chosen';
+        fileNameDisplay!.textContent = 'No file chosen';
     };
     reader.readAsDataURL(file);
 }
