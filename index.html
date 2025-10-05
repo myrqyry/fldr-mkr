@@ -74,14 +74,24 @@
                         </span>
                     </button>
                     
-                    <div class="size-selector-wrapper">
-                        <label class="size-selector-label">Size</label>
-                        <select id="downloadSize" class="size-selector">
-                            <option value="256">256px</option>
-                            <option value="512" selected>512px</option>
-                            <option value="1024">1024px</option>
-                            <option value="2048">2048px</option>
-                        </select>
+                    <div class="flex gap-2 items-end">
+                        <div class="size-selector-wrapper">
+                            <label class="size-selector-label">Size</label>
+                            <select id="downloadSize" class="size-selector">
+                                <option value="256">256px</option>
+                                <option value="512" selected>512px</option>
+                                <option value="1024">1024px</option>
+                                <option value="2048">2048px</option>
+                            </select>
+                        </div>
+                        <div class="format-selector-wrapper">
+                            <label class="format-selector-label">Format</label>
+                            <select id="downloadFormat" class="format-selector" aria-label="Export format">
+                                <option value="png" selected>PNG</option>
+                                <option value="svg">SVG</option>
+                                <option value="ico">ICO</option>
+                            </select>
+                        </div>
                     </div>
                     
                     <button id="downloadButton" class="action-button action-button--primary" disabled>
@@ -122,7 +132,7 @@
                     Presets Settings
                 </span>
             </button>
-            <div class="collapsible-content settings-presets-content">
+            <div class="collapsible-content settings-presets-content" aria-hidden="true">
                 <div class="space-y-2">
                     <div id="customPresetsContainer" class="hidden">
                         <div class="advanced-control">
@@ -206,7 +216,7 @@
                         Shape Settings
                     </span>
                 </button>
-                <div class="collapsible-content settings-shape-content">
+                <div class="collapsible-content settings-shape-content" aria-hidden="true">
                     <div class="control-grid">
                         <div class="advanced-control">
                             <label for="strokeWidthSlider" class="text-[var(--subtext0)] text-sm mb-1 flex items-center gap-2" >
@@ -265,7 +275,7 @@
                         Colors
                     </span>
                 </button>
-                <div class="collapsible-content settings-colors-content">
+                <div class="collapsible-content settings-colors-content" aria-hidden="true">
                     <!-- Front panel gradient -->
                     <div class="panel-section" id="frontColorSection">
                         <div class="panel-header">
@@ -392,7 +402,7 @@
                         Image & Effects
                     </span>
                 </button>
-                <div class="collapsible-content settings-image-content">
+                <div class="collapsible-content settings-image-content" aria-hidden="true">
 
                     <div class="advanced-control">
                         <div class="advanced-control-title">
@@ -557,7 +567,7 @@
                         Drop Shadow
                     </span>
                 </button>
-                <div class="collapsible-content settings-shadow-content">
+                <div class="collapsible-content settings-shadow-content" aria-hidden="true">
                     <!-- Live shadow preview with checkbox side by side -->
                     <div class="flex items-center gap-3 mb-3">
                         <div class="flex-1">
@@ -582,7 +592,7 @@
                     Advanced
                 </span>
             </button>
-            <div class="collapsible-content settings-advanced-content">
+            <div class="collapsible-content settings-advanced-content" aria-hidden="true">
                 <div class="panel-section">
                     <div class="panel-header">
                         <span>🎨</span>
@@ -681,14 +691,7 @@
         </div>
     </div>
 
-    <script type="module" src="src/js/utils.js"></script>
-    <script type="module" src="src/js/dom-elements.js"></script>
-    <script type="module" src="src/js/state.js"></script>
-    <script type="module" src="src/js/drawing.js"></script>
-    <script type="module" src="src/js/presets.js"></script>
-    <script type="module" src="src/js/gradients.js"></script>
-    <script type="module" src="src/js/shadow.js"></script>
-    <script type="module" src="src/js/events.js"></script>
+    <script type="module" src="/src/main.ts"></script>
     
     <!-- Debug console setup -->
     <style>

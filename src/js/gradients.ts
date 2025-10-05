@@ -1,6 +1,7 @@
 // Gradient controls and rendering
-import { settings, drawFolderIcon } from './dom.js';
-import { saveSettings, debounce } from './utils.js';
+import { settings } from './state.ts';
+import { drawFolderIcon } from './dom.ts';
+import { saveSettings, debounce } from './utils.ts';
 
 // Function to update the gradient preview display
 export function updateGradientPreview(type) {
@@ -47,7 +48,7 @@ export function renderGradientStopsUI(type) {
     const offsetKey = `${type}GradientOffsetY`;
 
     // Default colors for each section (used when only one stop remains)
-    const defaultColors = {
+    const defaultColors: Record<string, string> = {
         front: '#ff6b6b',  // Vibrant coral
         back: '#a8e6cf',   // Mint green
         border: '#ff8a80'  // Light red
@@ -60,9 +61,9 @@ export function renderGradientStopsUI(type) {
     }
 
     // Get existing sliders to update them with current settings
-    const angleSlider = document.getElementById(`${type}GradientAngle`);
-    const spreadSlider = document.getElementById(`${type}GradientSpread`);
-    const offsetYSlider = document.getElementById(`${type}GradientOffsetY`);
+    const angleSlider = document.getElementById(`${type}GradientAngle`) as HTMLInputElement;
+    const spreadSlider = document.getElementById(`${type}GradientSpread`) as HTMLInputElement;
+    const offsetYSlider = document.getElementById(`${type}GradientOffsetY`) as HTMLInputElement;
     
     // Update the existing slider values from settings
     if (angleSlider) {
@@ -70,46 +71,37 @@ export function renderGradientStopsUI(type) {
         document.getElementById(`${type}GradientAngleValue`).textContent = settings[angleKey] + '°';
         
         // Make sure the event listeners are attached
-        if (!angleSlider.hasListenerAttached) {
-            angleSlider.addEventListener('input', () => {
-                document.getElementById(`${type}GradientAngleValue`).textContent = angleSlider.value + '°';
-                settings[angleKey] = parseInt(angleSlider.value);
-                updateGradientPreview(type); // Update preview immediately
-                saveSettings();
-                drawFolderIcon();
-            });
-            angleSlider.hasListenerAttached = true;
-        }
+        angleSlider.addEventListener('input', () => {
+            document.getElementById(`${type}GradientAngleValue`)!.textContent = angleSlider.value + '°';
+            settings[angleKey] = parseInt(angleSlider.value);
+            updateGradientPreview(type); // Update preview immediately
+            saveSettings();
+            drawFolderIcon();
+        });
     }
     
     if (spreadSlider) {
         spreadSlider.value = settings[spreadKey] || 100;
-        document.getElementById(`${type}GradientSpreadValue`).textContent = (settings[spreadKey] || 100) + '%';
+        document.getElementById(`${type}GradientSpreadValue`)!.textContent = (settings[spreadKey] || 100) + '%';
         
-        if (!spreadSlider.hasListenerAttached) {
-            spreadSlider.addEventListener('input', () => {
-                document.getElementById(`${type}GradientSpreadValue`).textContent = spreadSlider.value + '%';
-                settings[spreadKey] = parseInt(spreadSlider.value);
-                saveSettings();
-                drawFolderIcon();
-            });
-            spreadSlider.hasListenerAttached = true;
-        }
+        spreadSlider.addEventListener('input', () => {
+            document.getElementById(`${type}GradientSpreadValue`)!.textContent = spreadSlider.value + '%';
+            settings[spreadKey] = parseInt(spreadSlider.value);
+            saveSettings();
+            drawFolderIcon();
+        });
     }
     
     if (offsetYSlider) {
         offsetYSlider.value = settings[offsetKey] || 0;
-        document.getElementById(`${type}GradientOffsetYValue`).textContent = (settings[offsetKey] || 0) + 'px';
+        document.getElementById(`${type}GradientOffsetYValue`)!.textContent = (settings[offsetKey] || 0) + 'px';
         
-        if (!offsetYSlider.hasListenerAttached) {
-            offsetYSlider.addEventListener('input', () => {
-                document.getElementById(`${type}GradientOffsetYValue`).textContent = offsetYSlider.value + 'px';
-                settings[offsetKey] = parseInt(offsetYSlider.value);
-                saveSettings();
-                drawFolderIcon();
-            });
-            offsetYSlider.hasListenerAttached = true;
-        }
+        offsetYSlider.addEventListener('input', () => {
+            document.getElementById(`${type}GradientOffsetYValue`)!.textContent = offsetYSlider.value + 'px';
+            settings[offsetKey] = parseInt(offsetYSlider.value);
+            saveSettings();
+            drawFolderIcon();
+        });
     }
 
     // Clear previous dynamic controls except the H3 title (if any) and main label

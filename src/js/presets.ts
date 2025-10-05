@@ -1,8 +1,9 @@
 // --- Preset System ---
-import { settings, CUSTOM_PRESETS_KEY, customPresetsContainer, customPresetsList, updateControlsFromState, drawFolderIcon } from './dom.js';
-import { setMessage } from './utils.js';
-import { renderGradientStopsUI } from './gradients.js';
-import { renderShadowControls } from './shadow.js';
+import { settings, CUSTOM_PRESETS_KEY } from './state.ts';
+import { customPresetsContainer, customPresetsList, updateControlsFromState, drawFolderIcon } from './dom.ts';
+import { setMessage } from './utils.ts';
+import { renderGradientStopsUI } from './gradients.ts';
+import { renderShadowControls } from './shadow.ts';
 
 const presets = {
     'pastel-dream': {
