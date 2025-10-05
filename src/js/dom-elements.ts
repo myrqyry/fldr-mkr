@@ -13,6 +13,7 @@ export const downloadButton = document.getElementById('downloadButton') as HTMLB
 export const downloadButtonText = document.getElementById('downloadButtonText') as HTMLElement | null;
 export const downloadSpinner = document.getElementById('downloadSpinner') as HTMLElement | null;
 export const downloadSize = document.getElementById('downloadSize') as HTMLSelectElement | null;
+export const downloadFormat = document.getElementById('downloadFormat') as HTMLSelectElement | null;
 export const downloadLink = document.getElementById('downloadLink') as HTMLAnchorElement | null;
 // AI/Gemini Controls
 export const suggestColorsFromImageButton = document.getElementById('suggestColorsFromImageButton') as HTMLButtonElement | null;

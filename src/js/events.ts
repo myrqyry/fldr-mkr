@@ -37,9 +37,6 @@ const DEFAULT_SETTINGS = {
     shadowOpacity: 0.3
 };
 
-const ICO_SIZE = 256;
-const DEFAULT_DOWNLOAD_SIZE = 512;
-const SUPER_SCALE_FACTOR = 2;
 const RIPPLE_DURATION = 0.44;
 const COLLAPSE_DURATION = 0.32;
 const EXPAND_DURATION = 0.44;
@@ -114,7 +111,7 @@ saveToHistory();
 // All interactive buttons and collapsible panels now have GSAP-powered Material 3 expressive animations and ripple effects.
 // No markup changes needed for most buttons, as ripple is JS/CSS driven. Collapsible panels are now fully animated and accessible.
 // Event handlers and listeners
-import { updateControlsFromState, drawFolderIcon, showCanvas, hideCanvas, handleFile, canvas, canvasPlaceholder, canvasOverlay, downloadButton, dropZone, imageInput, fileNameDisplay, resetTransformValues, animateCanvasIn, animateMessageArea } from './dom.js';
+import { updateControlsFromState, drawFolderIcon, hideCanvas, handleFile, canvas, canvasOverlay, downloadButton, dropZone, imageInput, fileNameDisplay, resetTransformValues, animateMessageArea } from './dom.js';
 import { settings, loadedImage, loadedImageBase64, resetLoadedImage } from './state.ts';
 import { renderGradientStopsUI, updateGradientPreview } from './gradients.js';
 import { renderShadowControls } from './shadow.js';
@@ -122,6 +119,7 @@ import { updateCustomPresetsUI, loadPreset, saveCurrentAsPreset } from './preset
 import { loadSettings, saveSettings, copyToClipboard, debounce, setMessage } from './utils.js';
 import { setupHarmonyControls } from './harmony.js';
 import { setupGeminiApiControls, suggestColorsFromImage, isGeminiApiKeyConfigured } from './gemini-api.js';
+import { downloadIcon } from './download.js';
 
 // Setup shadow toggle functionality
 function setupShadowToggle() {
@@ -930,249 +928,6 @@ function enhanceAccessibility() {
         }
     `;
     document.head.appendChild(style);
-}
-
-// Download function to handle icon download
-function downloadIcon() {
-    animateCanvasIn();
-    const downloadSize = document.getElementById('downloadSize');
-    const downloadFormat = document.getElementById('downloadFormat');
-    const downloadLink = document.getElementById('downloadLink');
-    const canvas = document.getElementById('outputCanvas');
-    if (!canvas || !downloadLink) {
-        setMessage('❌ No icon to download. Please generate an icon first.', 'error');
-        return;
-    }
-    // Check if canvas has content
-    const ctx = canvas.getContext('2d');
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const hasContent = imageData.data.some(pixel => pixel !== 0);
-    if (!hasContent) {
-        setMessage('❌ No icon to download. Please generate an icon first.', 'error');
-        return;
-    }
-    try {
-        const baseSize = parseInt(downloadSize?.value || DEFAULT_DOWNLOAD_SIZE);
-        const format = downloadFormat?.value || 'png';
-        
-        if (format === 'png') {
-            downloadAsPNG(canvas, downloadLink, baseSize);
-        } else if (format === 'webp') {
-            downloadAsWebP(canvas, downloadLink, baseSize);
-        } else if (format === 'svg') {
-            downloadAsSVG(downloadLink, baseSize);
-        } else if (format === 'ico') {
-            downloadAsICO(canvas, downloadLink);
-        }
-    } catch (error) {
-        console.error('Download error:', error);
-        setMessage('❌ Failed to download icon.', 'error');
-    }
-}
-
-function downloadAsPNG(canvas, downloadLink, baseSize) {
-    const originalWidth = canvas.width;
-    const originalHeight = canvas.height;
-    const aspectRatio = originalWidth / originalHeight;
-    let downloadWidth, downloadHeight;
-    if (aspectRatio >= 1) {
-        downloadWidth = baseSize;
-        downloadHeight = Math.round(baseSize / aspectRatio);
-    } else {
-        downloadHeight = baseSize;
-        downloadWidth = Math.round(baseSize * aspectRatio);
-    }
-    
-    const downloadCanvas = document.createElement('canvas');
-    const scaleFactor = Math.max(downloadWidth / originalWidth, downloadHeight / originalHeight);
-    if (scaleFactor <= 1) {
-        downloadCanvas.width = downloadWidth;
-        downloadCanvas.height = downloadHeight;
-        const downloadCtx = downloadCanvas.getContext('2d');
-        downloadCtx.imageSmoothingEnabled = true;
-        downloadCtx.imageSmoothingQuality = 'high';
-        downloadCtx.drawImage(canvas, 0, 0, downloadWidth, downloadHeight);
-    } else {
-        const superScale = Math.ceil(scaleFactor * SUPER_SCALE_FACTOR);
-        const superWidth = originalWidth * superScale;
-        const superHeight = originalHeight * superScale;
-        const superCanvas = document.createElement('canvas');
-        superCanvas.width = superWidth;
-        superCanvas.height = superHeight;
-        const superCtx = superCanvas.getContext('2d');
-        superCtx.imageSmoothingEnabled = true;
-        superCtx.imageSmoothingQuality = 'high';
-        superCtx.scale(superScale, superScale);
-        superCtx.drawImage(canvas, 0, 0);
-        downloadCanvas.width = downloadWidth;
-        downloadCanvas.height = downloadHeight;
-        const downloadCtx = downloadCanvas.getContext('2d');
-        downloadCtx.imageSmoothingEnabled = true;
-        downloadCtx.imageSmoothingQuality = 'high';
-        downloadCtx.drawImage(superCanvas, 0, 0, downloadWidth, downloadHeight);
-    }
-    downloadCanvas.toBlob((blob) => {
-        if (blob) {
-            const url = URL.createObjectURL(blob);
-            downloadLink.href = url;
-            downloadLink.download = `folder-icon-${downloadWidth}x${downloadHeight}.png`;
-            downloadLink.click();
-            setTimeout(() => URL.revokeObjectURL(url), 100);
-            setMessage(`✅ Icon downloaded as ${downloadWidth}x${downloadHeight} PNG!`, 'success');
-        } else {
-            setMessage('❌ Failed to generate download file.', 'error');
-        }
-    }, 'image/png', 1.0);
-}
-
-function downloadAsWebP(canvas, downloadLink, baseSize) {
-    const originalWidth = canvas.width;
-    const originalHeight = canvas.height;
-    const aspectRatio = originalWidth / originalHeight;
-    let downloadWidth, downloadHeight;
-    if (aspectRatio >= 1) {
-        downloadWidth = baseSize;
-        downloadHeight = Math.round(baseSize / aspectRatio);
-    } else {
-        downloadHeight = baseSize;
-        downloadWidth = Math.round(baseSize * aspectRatio);
-    }
-    
-    const downloadCanvas = document.createElement('canvas');
-    const scaleFactor = Math.max(downloadWidth / originalWidth, downloadHeight / originalHeight);
-    if (scaleFactor <= 1) {
-        downloadCanvas.width = downloadWidth;
-        downloadCanvas.height = downloadHeight;
-        const downloadCtx = downloadCanvas.getContext('2d');
-        downloadCtx.imageSmoothingEnabled = true;
-        downloadCtx.imageSmoothingQuality = 'high';
-        downloadCtx.drawImage(canvas, 0, 0, downloadWidth, downloadHeight);
-    } else {
-        const superScale = Math.ceil(scaleFactor * SUPER_SCALE_FACTOR);
-        const superWidth = originalWidth * superScale;
-        const superHeight = originalHeight * superScale;
-        const superCanvas = document.createElement('canvas');
-        superCanvas.width = superWidth;
-        superCanvas.height = superHeight;
-        const superCtx = superCanvas.getContext('2d');
-        superCtx.imageSmoothingEnabled = true;
-        superCtx.imageSmoothingQuality = 'high';
-        superCtx.scale(superScale, superScale);
-        superCtx.drawImage(canvas, 0, 0);
-        downloadCanvas.width = downloadWidth;
-        downloadCanvas.height = downloadHeight;
-        const downloadCtx = downloadCanvas.getContext('2d');
-        downloadCtx.imageSmoothingEnabled = true;
-        downloadCtx.imageSmoothingQuality = 'high';
-        downloadCtx.drawImage(superCanvas, 0, 0, downloadWidth, downloadHeight);
-    }
-    downloadCanvas.toBlob((blob) => {
-        if (blob) {
-            const url = URL.createObjectURL(blob);
-            downloadLink.href = url;
-            downloadLink.download = `folder-icon-${downloadWidth}x${downloadHeight}.webp`;
-            downloadLink.click();
-            setTimeout(() => URL.revokeObjectURL(url), 100);
-            setMessage(`✅ Icon downloaded as ${downloadWidth}x${downloadHeight} WebP!`, 'success');
-        } else {
-            setMessage('❌ Failed to generate WebP file.', 'error');
-        }
-    }, 'image/webp', 0.9); // 0.9 quality for WebP
-}
-
-function downloadAsICO(canvas, downloadLink) {
-    const downloadCanvas = document.createElement('canvas');
-    downloadCanvas.width = ICO_SIZE;
-    downloadCanvas.height = ICO_SIZE;
-    const downloadCtx = downloadCanvas.getContext('2d');
-    downloadCtx.imageSmoothingEnabled = true;
-    downloadCtx.imageSmoothingQuality = 'high';
-    downloadCtx.drawImage(canvas, 0, 0, ICO_SIZE, ICO_SIZE);
-    downloadCanvas.toBlob(async (blob) => {
-        if (blob) {
-            const arrayBuffer = await blob.arrayBuffer();
-            const icoBlob = pngToIco([new Uint8Array(arrayBuffer)]);
-            const url = URL.createObjectURL(icoBlob);
-            downloadLink.href = url;
-            downloadLink.download = `folder-icon.ico`;
-            downloadLink.click();
-            setTimeout(() => URL.revokeObjectURL(url), 100);
-            setMessage(`✅ Icon downloaded as ICO!`, 'success');
-        } else {
-            setMessage('❌ Failed to generate ICO file.', 'error');
-        }
-    }, 'image/png', 1.0);
-}
-
-// --- SVG generator for folder icon ---
-function generateFolderIconSVG(width, height) {
-    // Only gradients and shapes, no image support for SVG export (for now)
-    // You can extend this to embed images as data URIs if needed
-    const border = settings.borderWidth;
-    const corner = settings.cornerRadius;
-    const tabW = settings.dynamicTabWidth;
-    const tabO = settings.dynamicTabOffset;
-    const tabH = 45;
-    const frontY = settings.frontPartOffsetY;
-    // Gradients
-    const gradIdFront = 'frontGrad';
-    const gradIdBack = 'backGrad';
-    const gradIdBorder = 'borderGrad';
-    // SVG string
-    return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-  <defs>
-    <linearGradient id="${gradIdBack}" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="${settings.backGradientStops[0]}"/>
-      <stop offset="100%" stop-color="${settings.backGradientStops[settings.backGradientStops.length-1]}"/>
-    </linearGradient>
-    <linearGradient id="${gradIdFront}" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="${settings.frontGradientStops[0]}"/>
-      <stop offset="100%" stop-color="${settings.frontGradientStops[settings.frontGradientStops.length-1]}"/>
-    </linearGradient>
-    <linearGradient id="${gradIdBorder}" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="${settings.borderGradientStops[0]}"/>
-      <stop offset="100%" stop-color="${settings.borderGradientStops[settings.borderGradientStops.length-1]}"/>
-    </linearGradient>
-  </defs>
-  <!-- Back panel -->
-  <rect x="5" y="5" width="${width-10}" height="${height-10}" rx="${corner}" fill="url(#${gradIdBack})"/>
-  <!-- Front panel -->
-  <rect x="0" y="${frontY}" width="${width}" height="${height-frontY}" rx="${corner}" fill="url(#${gradIdFront})"/>
-  <!-- Tab -->
-  <rect x="${tabO}" y="${frontY-tabH}" width="${tabW}" height="${tabH+corner}" rx="${Math.floor(corner/2)}" fill="url(#${gradIdFront})"/>
-  <!-- Border -->
-  <rect x="0" y="${frontY}" width="${width}" height="${height-frontY}" rx="${corner}" fill="none" stroke="url(#${gradIdBorder})" stroke-width="${border}"/>
-</svg>`;
-}
-
-// --- Minimal PNG to ICO encoder (single 256x256 PNG) ---
-function pngToIco(pngBuffers) {
-    // Only supports one PNG buffer, 256x256, browser only
-    // See https://en.wikipedia.org/wiki/ICO_(file_format)
-    const png = pngBuffers[0];
-    const header = new Uint8Array(6);
-    header[0] = 0; header[1] = 0; // Reserved
-    header[2] = 1; header[3] = 0; // Type: icon
-    header[4] = 1; header[5] = 0; // Count: 1
-    const dir = new Uint8Array(16);
-    dir[0] = 256 % 256; // width
-    dir[1] = 256 % 256; // height
-    dir[2] = 0; // colors
-    dir[3] = 0; // reserved
-    dir[4] = 1; dir[5] = 0; // color planes
-    dir[6] = 32; dir[7] = 0; // bits per pixel
-    const pngSize = png.length;
-    dir[8] = pngSize & 0xFF;
-    dir[9] = (pngSize >> 8) & 0xFF;
-    dir[10] = (pngSize >> 16) & 0xFF;
-    dir[11] = (pngSize >> 24) & 0xFF;
-    dir[12] = 22; dir[13] = 0; dir[14] = 0; dir[15] = 0; // offset
-    const ico = new Uint8Array(6 + 16 + png.length);
-    ico.set(header, 0);
-    ico.set(dir, 6);
-    ico.set(png, 22);
-    return new Blob([ico], { type: 'image/x-icon' });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
