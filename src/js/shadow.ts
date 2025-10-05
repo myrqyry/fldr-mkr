@@ -1,13 +1,14 @@
 // --- Enhanced Shadow Controls UI Rendering ---
 import { settings } from './state.ts';
-import { drawFolderIcon, shadowPreview, shadowToggle } from './dom.js';
-import { saveSettings, debounce, hexToRgba } from './utils.js';
+import { drawFolderIcon } from './canvas.ts';
+import { shadowPreview, shadowToggle } from './dom-elements.ts';
+import { saveSettings, debounce, hexToRgba } from './utils.ts';
 
 // Initialize the shadow toggle functionality
 export function initShadowToggle() {
     console.log('🔧 Initializing shadow toggle functionality...');
     
-    const toggle = document.getElementById('shadowToggle');
+    const toggle = shadowToggle;
     if (!toggle) {
         console.error('❌ Shadow toggle element not found!');
         return;
@@ -17,7 +18,7 @@ export function initShadowToggle() {
     toggle.checked = settings.dropShadowEnabled;
     
     // Add event listener with a named handler function to avoid scope issues
-    toggle.addEventListener('change', function shadowToggleHandler(e) {
+    toggle.addEventListener('change', function shadowToggleHandler() {
         settings.dropShadowEnabled = toggle.checked;
         console.log(`🔔 Shadow ${toggle.checked ? 'enabled' : 'disabled'}`);
         saveSettings();
@@ -104,11 +105,14 @@ export function renderShadowControls() {
     const blurInput = document.createElement('input');
     blurInput.type = 'range';
     blurInput.id = 'shadowBlurRange';
-    blurInput.min = 0; blurInput.max = 50; blurInput.value = settings.shadowBlur;
+    blurInput.min = '0';
+    blurInput.max = '50';
+    blurInput.value = settings.shadowBlur.toString();
     blurInput.className = 'w-full accent-[var(--blue)] h-2 bg-[var(--surface0)] rounded-lg appearance-none cursor-pointer';
     blurInput.oninput = () => {
         settings.shadowBlur = parseInt(blurInput.value);
-        document.getElementById('shadowBlurValueDisplay').textContent = blurInput.value;
+        const blurValueDisplay = document.getElementById('shadowBlurValueDisplay');
+        if (blurValueDisplay) blurValueDisplay.textContent = blurInput.value;
         updateShadowPreview();
         saveSettings();
         drawFolderIcon();
@@ -126,11 +130,14 @@ export function renderShadowControls() {
     const offsetXInput = document.createElement('input');
     offsetXInput.type = 'range';
     offsetXInput.id = 'shadowOffsetXRange';
-    offsetXInput.min = -25; offsetXInput.max = 25; offsetXInput.value = settings.shadowOffsetX;
+    offsetXInput.min = '-25';
+    offsetXInput.max = '25';
+    offsetXInput.value = settings.shadowOffsetX.toString();
     offsetXInput.className = 'w-full accent-[var(--green)] h-2 bg-[var(--surface0)] rounded-lg appearance-none cursor-pointer';
     offsetXInput.oninput = () => {
         settings.shadowOffsetX = parseInt(offsetXInput.value);
-        document.getElementById('shadowOffsetXValueDisplay').textContent = offsetXInput.value;
+        const offsetXDisplay = document.getElementById('shadowOffsetXValueDisplay');
+        if (offsetXDisplay) offsetXDisplay.textContent = offsetXInput.value;
         updateShadowPreview();
         saveSettings();
         drawFolderIcon();
@@ -148,11 +155,14 @@ export function renderShadowControls() {
     const offsetYInput = document.createElement('input');
     offsetYInput.type = 'range';
     offsetYInput.id = 'shadowOffsetYRange';
-    offsetYInput.min = -25; offsetYInput.max = 25; offsetYInput.value = settings.shadowOffsetY;
+    offsetYInput.min = '-25';
+    offsetYInput.max = '25';
+    offsetYInput.value = settings.shadowOffsetY.toString();
     offsetYInput.className = 'w-full accent-[var(--yellow)] h-2 bg-[var(--surface0)] rounded-lg appearance-none cursor-pointer';
     offsetYInput.oninput = () => {
         settings.shadowOffsetY = parseInt(offsetYInput.value);
-        document.getElementById('shadowOffsetYValueDisplay').textContent = offsetYInput.value;
+        const offsetYDisplay = document.getElementById('shadowOffsetYValueDisplay');
+        if (offsetYDisplay) offsetYDisplay.textContent = offsetYInput.value;
         updateShadowPreview();
         saveSettings();
         drawFolderIcon();
@@ -170,11 +180,15 @@ export function renderShadowControls() {
     const opacityInput = document.createElement('input');
     opacityInput.type = 'range';
     opacityInput.id = 'shadowOpacityRange';
-    opacityInput.min = 0; opacityInput.max = 1; opacityInput.step = 0.01; opacityInput.value = settings.shadowOpacity;
+    opacityInput.min = '0';
+    opacityInput.max = '1';
+    opacityInput.step = '0.01';
+    opacityInput.value = settings.shadowOpacity.toString();
     opacityInput.className = 'w-full accent-[var(--mauve)] h-2 bg-[var(--surface0)] rounded-lg appearance-none cursor-pointer';
     opacityInput.oninput = () => {
         settings.shadowOpacity = parseFloat(opacityInput.value);
-        document.getElementById('shadowOpacityValueDisplay').textContent = opacityInput.value;
+        const opacityDisplay = document.getElementById('shadowOpacityValueDisplay');
+        if (opacityDisplay) opacityDisplay.textContent = opacityInput.value;
         updateShadowPreview();
         saveSettings();
         drawFolderIcon();
@@ -192,12 +206,15 @@ export function renderShadowControls() {
     const spreadInput = document.createElement('input');
     spreadInput.type = 'range';
     spreadInput.id = 'shadowSpreadRange';
-    spreadInput.min = 0; spreadInput.max = 25; spreadInput.value = settings.shadowSpread || 0;
-    if(settings.shadowSpread === undefined) settings.shadowSpread = 0; // Initialize
+    spreadInput.min = '0';
+    spreadInput.max = '25';
+    spreadInput.value = (settings.shadowSpread || 0).toString();
+    if (settings.shadowSpread === undefined) settings.shadowSpread = 0; // Initialize
     spreadInput.className = 'w-full accent-[var(--pink)] h-2 bg-[var(--surface0)] rounded-lg appearance-none cursor-pointer';
     spreadInput.oninput = () => {
         settings.shadowSpread = parseInt(spreadInput.value);
-        document.getElementById('shadowSpreadValueDisplay').textContent = spreadInput.value;
+        const spreadDisplay = document.getElementById('shadowSpreadValueDisplay');
+        if (spreadDisplay) spreadDisplay.textContent = spreadInput.value;
         updateShadowPreview();
         saveSettings();
         drawFolderIcon();
@@ -241,12 +258,13 @@ export function renderShadowControls() {
                 settings.dropShadowEnabled = false;
             } else {
                 settings.dropShadowEnabled = true;
-                settings.shadowColor = preset.color;
-                settings.shadowBlur = preset.blur;
-                settings.shadowOffsetX = preset.offsetX;
-                settings.shadowOffsetY = preset.offsetY;
-                settings.shadowOpacity = preset.opacity;
-                settings.shadowSpread = preset.spread;
+                const presetConfig = preset as typeof shadowPresets.soft;
+                settings.shadowColor = presetConfig.color;
+                settings.shadowBlur = presetConfig.blur;
+                settings.shadowOffsetX = presetConfig.offsetX;
+                settings.shadowOffsetY = presetConfig.offsetY;
+                settings.shadowOpacity = presetConfig.opacity;
+                settings.shadowSpread = presetConfig.spread;
                 // Note: True inner shadow requires different canvas drawing logic, not just settings.
                 // This preset button for 'Inner' will apply settings that mimic an inner feel.
             }

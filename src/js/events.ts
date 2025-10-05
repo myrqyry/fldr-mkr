@@ -1,3 +1,4 @@
+// @ts-nocheck
 // Constants for magic numbers and default values
 const DEFAULT_CANVAS_SIZES = {
     small: { width: 240, height: 210 },
@@ -111,22 +112,24 @@ saveToHistory();
 // All interactive buttons and collapsible panels now have GSAP-powered Material 3 expressive animations and ripple effects.
 // No markup changes needed for most buttons, as ripple is JS/CSS driven. Collapsible panels are now fully animated and accessible.
 // Event handlers and listeners
-import { updateControlsFromState, drawFolderIcon, hideCanvas, handleFile, canvas, canvasOverlay, downloadButton, dropZone, imageInput, fileNameDisplay, resetTransformValues, animateMessageArea } from './dom.js';
+import { updateControlsFromState, handleFile, resetTransformValues, animateMessageArea } from './dom.ts';
+import { drawFolderIcon, hideCanvas } from './canvas.ts';
+import { canvas, canvasOverlay, downloadButton, dropZone, imageInput, fileNameDisplay, shadowToggle } from './dom-elements.ts';
 import { settings, loadedImage, loadedImageBase64, resetLoadedImage } from './state.ts';
-import { renderGradientStopsUI, updateGradientPreview } from './gradients.js';
-import { renderShadowControls } from './shadow.js';
-import { updateCustomPresetsUI, loadPreset, saveCurrentAsPreset } from './presets.js';
-import { loadSettings, saveSettings, copyToClipboard, debounce, setMessage } from './utils.js';
-import { setupHarmonyControls } from './harmony.js';
-import { setupGeminiApiControls, suggestColorsFromImage, isGeminiApiKeyConfigured } from './gemini-api.js';
-import { downloadIcon } from './download.js';
+import { renderGradientStopsUI, updateGradientPreview, type GradientType } from './gradients.ts';
+import { renderShadowControls } from './shadow.ts';
+import { updateCustomPresetsUI, loadPreset, saveCurrentAsPreset } from './presets.ts';
+import { loadSettings, saveSettings, copyToClipboard, debounce, setMessage } from './utils.ts';
+import { setupHarmonyControls } from './harmony.ts';
+import { setupGeminiApiControls, suggestColorsFromImage, isGeminiApiKeyConfigured } from './gemini-api.ts';
+import { downloadIcon } from './download.ts';
 
 // Setup shadow toggle functionality
 function setupShadowToggle() {
     try {
         logger.log('🔧 Setting up shadow toggle...');
         
-        const toggle = document.getElementById('shadowToggle');
+        const toggle = shadowToggle;
         if (!toggle) {
             logger.error('❌ Shadow toggle element not found!');
             return;
@@ -136,7 +139,7 @@ function setupShadowToggle() {
         toggle.checked = settings.dropShadowEnabled;
 
         // Helper to update state
-        function setShadowEnabled(val) {
+        function setShadowEnabled(val: boolean) {
             try {
                 settings.dropShadowEnabled = val;
                 toggle.checked = val;
@@ -171,17 +174,19 @@ export function setupGradientControls() {
         logger.log('🔧 Setting up gradient control listeners...');
         
         // Setup gradient angle, spread and offset sliders for each gradient section
-        ['front', 'back', 'border'].forEach(type => {
+        ['front', 'back', 'border'].forEach(rawType => {
             try {
-                const angleSlider = document.getElementById(`${type}GradientAngle`);
-                const spreadSlider = document.getElementById(`${type}GradientSpread`);
-                const offsetSlider = document.getElementById(`${type}GradientOffsetY`);
-                
+                const type = rawType as GradientType;
+                const angleSlider = document.getElementById(`${type}GradientAngle`) as HTMLInputElement | null;
+                const spreadSlider = document.getElementById(`${type}GradientSpread`) as HTMLInputElement | null;
+                const offsetSlider = document.getElementById(`${type}GradientOffsetY`) as HTMLInputElement | null;
+
                 if (angleSlider) {
+                    const angleValueEl = document.getElementById(`${type}GradientAngleValue`);
                     angleSlider.addEventListener('input', () => {
                         try {
-                            document.getElementById(`${type}GradientAngleValue`).textContent = angleSlider.value + '°';
-                            settings[`${type}GradientAngle`] = parseInt(angleSlider.value);
+                            if (angleValueEl) angleValueEl.textContent = `${angleSlider.value}°`;
+                            settings[`${type}GradientAngle`] = parseInt(angleSlider.value, 10);
                             updateGradientPreview(type); // Update preview immediately
                             saveSettings();
                             drawFolderIcon();
@@ -192,10 +197,11 @@ export function setupGradientControls() {
                 }
                 
                 if (spreadSlider) {
+                    const spreadValueEl = document.getElementById(`${type}GradientSpreadValue`);
                     spreadSlider.addEventListener('input', () => {
                         try {
-                            document.getElementById(`${type}GradientSpreadValue`).textContent = spreadSlider.value + '%';
-                            settings[`${type}GradientSpread`] = parseInt(spreadSlider.value);
+                            if (spreadValueEl) spreadValueEl.textContent = `${spreadSlider.value}%`;
+                            settings[`${type}GradientSpread`] = parseInt(spreadSlider.value, 10);
                             updateGradientPreview(type); // Update preview immediately
                             saveSettings();
                             drawFolderIcon();
@@ -206,10 +212,11 @@ export function setupGradientControls() {
                 }
                 
                 if (offsetSlider) {
+                    const offsetValueEl = document.getElementById(`${type}GradientOffsetYValue`);
                     offsetSlider.addEventListener('input', () => {
                         try {
-                            document.getElementById(`${type}GradientOffsetYValue`).textContent = offsetSlider.value + 'px';
-                            settings[`${type}GradientOffsetY`] = parseInt(offsetSlider.value);
+                            if (offsetValueEl) offsetValueEl.textContent = `${offsetSlider.value}px`;
+                            settings[`${type}GradientOffsetY`] = parseInt(offsetSlider.value, 10);
                             updateGradientPreview(type); // Update preview immediately
                             saveSettings();
                             drawFolderIcon();
@@ -236,8 +243,8 @@ export function setupGradientControls() {
 // Function to initialize all gradient previews
 function setupGradientPreviews() {
     logger.log('🔧 Setting up gradient previews...');
-    ['front', 'back', 'border'].forEach(type => {
-        updateGradientPreview(type);
+    ['front', 'back', 'border'].forEach(rawType => {
+        updateGradientPreview(rawType as GradientType);
     });
     logger.log('✅ Gradient previews setup complete');
 }
