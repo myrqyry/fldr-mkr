@@ -1,39 +1,31 @@
 // Gradient controls and rendering
 import { settings } from './state.ts';
-import { drawFolderIcon } from './dom.ts';
+import { drawFolderIcon } from './canvas.ts';
 import { saveSettings, debounce } from './utils.ts';
 
 // Function to update the gradient preview display
-export function updateGradientPreview(type) {
+export function updateGradientPreview(type: string): void {
     const stopsKey = `${type}GradientStops`;
     const angleKey = `${type}GradientAngle`;
-    const previewEl = document.getElementById(`${type}GradientPreview`);
-    
-    if (!previewEl || !settings[stopsKey]) {
+    const previewEl = document.getElementById(`${type}GradientPreview`) as HTMLElement | null;
+    const stops = settings[stopsKey] as string[] | undefined;
+
+    if (!previewEl || !stops || stops.length === 0) {
         return;
     }
-    
-    // Generate the CSS gradient string based on the stops
-    let gradientColors = '';
-    if (settings[stopsKey].length === 1) {
-        // Solid color for single stop
-        gradientColors = settings[stopsKey][0];
-        previewEl.style.background = gradientColors;
+
+    if (stops.length === 1) {
+        previewEl.style.background = stops[0];
     } else {
-        // Linear gradient for multiple stops
-        const angle = settings[angleKey] || 90;
-        
-        // Create color stops
-        const colorStopsArray = settings[stopsKey].map((color, index) => {
-            const percentage = (index / (settings[stopsKey].length - 1)) * 100;
+        const angle = (settings[angleKey] as number) || 90;
+        const colorStopsArray = stops.map((color: string, index: number) => {
+            const percentage = (index / (stops.length - 1)) * 100;
             return `${color} ${percentage}%`;
         });
-        
-        gradientColors = `linear-gradient(${angle}deg, ${colorStopsArray.join(', ')})`;
-        previewEl.style.background = gradientColors;
+        previewEl.style.background = `linear-gradient(${angle}deg, ${colorStopsArray.join(', ')})`;
     }
-    
-    // Add some styling to the preview element
+
+    // Apply consistent styling to preview element
     previewEl.style.height = '40px';
     previewEl.style.borderRadius = '0.375rem';
     previewEl.style.boxShadow = '0 2px 6px rgba(0, 0, 0, 0.1)';
@@ -41,7 +33,7 @@ export function updateGradientPreview(type) {
     previewEl.style.transition = 'all 0.3s ease';
 }
 
-export function renderGradientStopsUI(type) {
+export function renderGradientStopsUI(type: string): void {
     const stopsKey = `${type}GradientStops`;
     const angleKey = `${type}GradientAngle`;
     const spreadKey = `${type}GradientSpread`;
@@ -61,44 +53,52 @@ export function renderGradientStopsUI(type) {
     }
 
     // Get existing sliders to update them with current settings
-    const angleSlider = document.getElementById(`${type}GradientAngle`) as HTMLInputElement;
-    const spreadSlider = document.getElementById(`${type}GradientSpread`) as HTMLInputElement;
-    const offsetYSlider = document.getElementById(`${type}GradientOffsetY`) as HTMLInputElement;
+    const angleSlider = document.getElementById(`${type}GradientAngle`) as HTMLInputElement | null;
+    const spreadSlider = document.getElementById(`${type}GradientSpread`) as HTMLInputElement | null;
+    const offsetYSlider = document.getElementById(`${type}GradientOffsetY`) as HTMLInputElement | null;
     
     // Update the existing slider values from settings
     if (angleSlider) {
-        angleSlider.value = settings[angleKey];
-        document.getElementById(`${type}GradientAngleValue`).textContent = settings[angleKey] + '°';
-        
-        // Make sure the event listeners are attached
+        const angleDisplay = document.getElementById(`${type}GradientAngleValue`);
+        const currentAngle = (settings[angleKey] as number) ?? 90;
+        angleSlider.value = currentAngle.toString();
+        if (angleDisplay) angleDisplay.textContent = `${currentAngle}°`;
+
         angleSlider.addEventListener('input', () => {
-            document.getElementById(`${type}GradientAngleValue`)!.textContent = angleSlider.value + '°';
-            settings[angleKey] = parseInt(angleSlider.value);
-            updateGradientPreview(type); // Update preview immediately
+            const newAngle = parseInt(angleSlider.value, 10);
+            if (angleDisplay) angleDisplay.textContent = `${angleSlider.value}°`;
+            settings[angleKey] = newAngle;
+            updateGradientPreview(type);
             saveSettings();
             drawFolderIcon();
         });
     }
-    
+
     if (spreadSlider) {
-        spreadSlider.value = settings[spreadKey] || 100;
-        document.getElementById(`${type}GradientSpreadValue`)!.textContent = (settings[spreadKey] || 100) + '%';
-        
+        const spreadDisplay = document.getElementById(`${type}GradientSpreadValue`);
+        const currentSpread = (settings[spreadKey] as number) ?? 100;
+        spreadSlider.value = currentSpread.toString();
+        if (spreadDisplay) spreadDisplay.textContent = `${currentSpread}%`;
+
         spreadSlider.addEventListener('input', () => {
-            document.getElementById(`${type}GradientSpreadValue`)!.textContent = spreadSlider.value + '%';
-            settings[spreadKey] = parseInt(spreadSlider.value);
+            const newSpread = parseInt(spreadSlider.value, 10);
+            if (spreadDisplay) spreadDisplay.textContent = `${spreadSlider.value}%`;
+            settings[spreadKey] = newSpread;
             saveSettings();
             drawFolderIcon();
         });
     }
-    
+
     if (offsetYSlider) {
-        offsetYSlider.value = settings[offsetKey] || 0;
-        document.getElementById(`${type}GradientOffsetYValue`)!.textContent = (settings[offsetKey] || 0) + 'px';
-        
+        const offsetDisplay = document.getElementById(`${type}GradientOffsetYValue`);
+        const currentOffset = (settings[offsetKey] as number) ?? 0;
+        offsetYSlider.value = currentOffset.toString();
+        if (offsetDisplay) offsetDisplay.textContent = `${currentOffset}px`;
+
         offsetYSlider.addEventListener('input', () => {
-            document.getElementById(`${type}GradientOffsetYValue`)!.textContent = offsetYSlider.value + 'px';
-            settings[offsetKey] = parseInt(offsetYSlider.value);
+            const newOffset = parseInt(offsetYSlider.value, 10);
+            if (offsetDisplay) offsetDisplay.textContent = `${offsetYSlider.value}px`;
+            settings[offsetKey] = newOffset;
             saveSettings();
             drawFolderIcon();
         });
@@ -115,10 +115,11 @@ export function renderGradientStopsUI(type) {
     }
 
     // Ensure there's always at least one stop
-    if (!settings[stopsKey] || settings[stopsKey].length === 0) {
+    const stops = settings[stopsKey] as string[] | undefined;
+    if (!stops || stops.length === 0) {
         settings[stopsKey] = [defaultColors[type]];
-    } else if (settings[stopsKey].length === 1 && !settings[stopsKey][0]) {
-         settings[stopsKey][0] = defaultColors[type]; // Ensure the single stop has a valid color if it was somehow cleared
+    } else if (stops.length === 1 && !stops[0]) {
+        stops[0] = defaultColors[type];
     }
     
     // Update the gradient preview
@@ -132,31 +133,32 @@ export function renderGradientStopsUI(type) {
     stopsContainer.id = `${type}GradientStopsContainer`;
     stopsContainer.className = 'flex flex-wrap items-center gap-1';
 
-    settings[stopsKey].forEach((color, idx) => {
+    const gradientStops = settings[stopsKey] as string[];
+    gradientStops.forEach((color: string, idx: number) => {
         const stopGroup = document.createElement('div');
         stopGroup.className = 'gradient-stop-group flex items-center'; // Added flex and items-center
 
         const input = document.createElement('input');
         input.type = 'color';
-        input.value = color || defaultColors[type]; // Fallback if color is undefined
+        input.value = color || defaultColors[type];
         input.className = 'dynamic-color-picker w-8 h-8 p-0 border border-[var(--overlay0)]'; // Adjusted class for consistency
         input.addEventListener('input', debounce(() => { // Added debounce
-            settings[stopsKey][idx] = input.value;
+            gradientStops[idx] = input.value;
             updateGradientPreview(type); // Update preview immediately
             saveSettings(); // in utils.js
             drawFolderIcon(); // in dom.js
         }, 150));
         stopGroup.appendChild(input);
 
-        if (settings[stopsKey].length > 1) { // Only allow removing if more than one stop
+        if (gradientStops.length > 1) { // Only allow removing if more than one stop
             const removeBtn = document.createElement('button');
             removeBtn.textContent = '✖';
             removeBtn.className = 'ml-1 text-xs text-[var(--red)] hover:text-[var(--flamingo)] gradient-action-button !bg-transparent !border-0 !p-0 transition-colors';
             removeBtn.title = 'Remove Color Stop';
             removeBtn.onclick = () => {
-                settings[stopsKey].splice(idx, 1);
-                if (settings[stopsKey].length === 1 && !settings[stopsKey][0]) {
-                    settings[stopsKey][0] = defaultColors[type];
+                gradientStops.splice(idx, 1);
+                if (gradientStops.length === 1 && !gradientStops[0]) {
+                    gradientStops[0] = defaultColors[type];
                 }
                 saveSettings(); // in utils.js
                 renderGradientStopsUI(type); // Re-render this section
@@ -174,8 +176,9 @@ export function renderGradientStopsUI(type) {
     addBtn.textContent = '➕';
     addBtn.title = 'Add Color Stop';
     addBtn.onclick = () => {
-        const lastColor = settings[stopsKey].length > 0 ? settings[stopsKey][settings[stopsKey].length - 1] : defaultColors[type];
-        settings[stopsKey].push(lastColor);
+        const currentStops = settings[stopsKey] as string[];
+        const lastColor = currentStops.length > 0 ? currentStops[currentStops.length - 1] : defaultColors[type];
+        currentStops.push(lastColor);
         saveSettings(); // in utils.js
         renderGradientStopsUI(type);
         drawFolderIcon(); // in dom.js

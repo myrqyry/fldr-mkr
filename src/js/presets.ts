@@ -1,11 +1,30 @@
 // --- Preset System ---
-import { settings, CUSTOM_PRESETS_KEY } from './state.ts';
-import { customPresetsContainer, customPresetsList, updateControlsFromState, drawFolderIcon } from './dom.ts';
+import { settings, CUSTOM_PRESETS_KEY, type FolderIconSettings } from './state.ts';
+import { updateControlsFromState } from './dom.ts';
+import { drawFolderIcon } from './canvas.ts';
+import { customPresetsContainer, customPresetsList } from './dom-elements.ts';
 import { setMessage } from './utils.ts';
 import { renderGradientStopsUI } from './gradients.ts';
 import { renderShadowControls } from './shadow.ts';
 
-const presets = {
+type PresetSettings = Partial<FolderIconSettings>;
+
+interface PresetDefinition {
+    name: string;
+    settings: PresetSettings;
+}
+
+type PresetCollection = Record<string, PresetDefinition>;
+type CustomPresetMap = Record<string, PresetDefinition>;
+
+declare global {
+    interface Window {
+        loadCustomPreset?: (key: string) => void;
+        deleteCustomPreset?: (key: string) => void;
+    }
+}
+
+const presets: PresetCollection = {
     'pastel-dream': {
         name: '🌸 Pastel Dream',
         settings: {
@@ -215,14 +234,14 @@ const presets = {
     }
 };
 
-function loadCustomPresets() {
+function loadCustomPresets(): CustomPresetMap {
     try {
         const saved = localStorage.getItem(CUSTOM_PRESETS_KEY); // CUSTOM_PRESETS_KEY is in dom.js
-        return saved ? JSON.parse(saved) : {};
+        return saved ? (JSON.parse(saved) as CustomPresetMap) : {} as CustomPresetMap;
     } catch (error) {
         console.error('Error loading custom presets:', error);
         setMessage('⚠️ Error loading custom presets', 'error'); // setMessage is in utils.js
-        return {};
+        return {} as CustomPresetMap;
     }
 }
 
@@ -230,7 +249,7 @@ function loadCustomPresets() {
 window.loadCustomPreset = loadCustomPreset;
 window.deleteCustomPreset = deleteCustomPreset;
 
-function saveCustomPresets(customPresets) {
+function saveCustomPresets(customPresets: CustomPresetMap): void {
     try {
         localStorage.setItem(CUSTOM_PRESETS_KEY, JSON.stringify(customPresets)); // CUSTOM_PRESETS_KEY is in dom.js
     } catch (error) {
@@ -239,17 +258,20 @@ function saveCustomPresets(customPresets) {
     }
 }
 
-export function updateCustomPresetsUI() {
+export function updateCustomPresetsUI(): void {
     const customPresets = loadCustomPresets();
     const hasCustomPresets = Object.keys(customPresets).length > 0;
     
     // customPresetsContainer and customPresetsList are in dom.js
-    if (!customPresetsContainer || !customPresetsList) return;
+    const presetsContainer = customPresetsContainer;
+    const presetsList = customPresetsList;
+    if (!presetsContainer || !presetsList) return;
 
-    customPresetsContainer.classList.toggle('hidden', !hasCustomPresets);
-    customPresetsList.innerHTML = '';
+    presetsContainer.classList.toggle('hidden', !hasCustomPresets);
+    presetsList.innerHTML = '';
     
     Object.entries(customPresets).forEach(([key, preset]) => {
+        if (!preset) return;
         const presetItem = document.createElement('div');
         presetItem.className = 'flex items-center gap-2 text-xs';
         presetItem.innerHTML = `
@@ -260,11 +282,11 @@ export function updateCustomPresetsUI() {
                 🗑️
             </button>
         `;
-        customPresetsList.appendChild(presetItem);
+    presetsList.appendChild(presetItem);
     });
 }
 
-function loadCustomPreset(key) {
+function loadCustomPreset(key: string): void {
     const customPresets = loadCustomPresets();
     if (customPresets[key]) {
         // Deep merge to ensure all settings are applied, especially for nested objects like gradients
@@ -279,12 +301,14 @@ function loadCustomPreset(key) {
         drawFolderIcon(); // in dom.js
         setMessage(`✨ Loaded preset: ${customPresets[key].name}`, 'success'); // in utils.js
         // Re-render UI for dynamic controls like gradients and shadows
-        ['front', 'back', 'border'].forEach(renderGradientStopsUI); // in gradients.js
+        renderGradientStopsUI('front' as any);
+        renderGradientStopsUI('back' as any);
+        renderGradientStopsUI('border' as any);
         renderShadowControls(); // in shadow.js
     }
 }
 
-function deleteCustomPreset(key) {
+function deleteCustomPreset(key: string): void {
     if (confirm('Are you sure you want to delete this preset?')) {
         const customPresets = loadCustomPresets();
         delete customPresets[key];
@@ -294,7 +318,7 @@ function deleteCustomPreset(key) {
     }
 }
 
-export function loadPreset(presetKey) {
+export function loadPreset(presetKey: keyof typeof presets): void {
     if (presets[presetKey]) {
         // Deep merge for presets as well
         Object.keys(presets[presetKey].settings).forEach(settingKey => {
@@ -308,7 +332,9 @@ export function loadPreset(presetKey) {
         drawFolderIcon(); // in dom.js
         setMessage(`✨ Loaded preset: ${presets[presetKey].name}`, 'success'); // in utils.js
         // Re-render UI for dynamic controls
-        ['front', 'back', 'border'].forEach(renderGradientStopsUI); // in gradients.js
+        renderGradientStopsUI('front' as any);
+        renderGradientStopsUI('back' as any);
+        renderGradientStopsUI('border' as any);
         renderShadowControls(); // in shadow.js
     }
 }
