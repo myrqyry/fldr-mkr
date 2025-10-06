@@ -1,6 +1,3 @@
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-
 /**
  * @file Centralized state management using Zustand for the folder icon generator app.
  * @module state
@@ -186,98 +183,62 @@ export const defaultSettings: FolderIconSettings = {
   badgeShadowBlur: 8,
 };
 
-interface AppState {
-  settings: FolderIconSettings;
-  loadedImage: HTMLImageElement | null;
-  loadedImageBase64: string | null;
-  updateSettings: (newSettings: Partial<FolderIconSettings>) => void;
-  resetSettingsToDefaults: () => void;
-  setLoadedImage: (image: HTMLImageElement, base64Data: string) => void;
-  resetLoadedImage: () => void;
-  getSettings: () => FolderIconSettings;
+// Load settings from localStorage
+function loadSettings(): FolderIconSettings {
+  try {
+    const stored = localStorage.getItem(SETTINGS_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      return { ...defaultSettings, ...parsed };
+    }
+  } catch (error) {
+    console.error('Error loading settings:', error);
+  }
+  return { ...defaultSettings };
+}
+
+// Save settings to localStorage
+function saveSettingsToStorage(settings: FolderIconSettings): void {
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch (error) {
+    console.error('Error saving settings:', error);
+  }
 }
 
 /**
- * Zustand store for app state management
+ * App state management
  */
-export const useAppStore = create<AppState>()(
-  persist(
-    (set, get) => ({
-      settings: { ...defaultSettings },
-      loadedImage: null,
-      loadedImageBase64: null,
+export let settings: FolderIconSettings = loadSettings();
+export let loadedImage: HTMLImageElement | null = null;
+export let loadedImageBase64: string | null = null;
 
-      updateSettings: (newSettings: Partial<FolderIconSettings>) =>
-        set((state) => ({
-          settings: { ...state.settings, ...newSettings },
-        })),
+export function updateSettings(newSettings: Partial<FolderIconSettings>): void {
+  settings = { ...settings, ...newSettings };
+  saveSettingsToStorage(settings);
+}
 
-      resetSettingsToDefaults: () =>
-        set(() => ({
-          settings: { ...defaultSettings },
-        })),
+export function resetSettingsToDefaults(): void {
+  settings = { ...defaultSettings };
+  saveSettingsToStorage(settings);
+}
 
-      setLoadedImage: (image: HTMLImageElement, base64Data: string) =>
-        set(() => ({
-          loadedImage: image,
-          loadedImageBase64: base64Data,
-        })),
+export function setLoadedImage(image: HTMLImageElement, base64Data: string): void {
+  loadedImage = image;
+  loadedImageBase64 = base64Data;
+}
 
-      resetLoadedImage: () =>
-        set(() => ({
-          loadedImage: null,
-          loadedImageBase64: null,
-        })),
+export function resetLoadedImage(): void {
+  loadedImage = null;
+  loadedImageBase64 = null;
+}
 
-      getSettings: () => get().settings,
-    }),
-    {
-      name: SETTINGS_KEY,
-      partialize: (state) => ({ settings: state.settings }),
-    }
-  )
-);
+export function getSettings(): FolderIconSettings {
+  return settings;
+}
 
 /**
  * API Key for Gemini features (configure as needed).
  * @type {string}
  */
 export const API_KEY = ''; // IMPORTANT: Add your Gemini API Key here if you want to use the AI features.
-
-/**
- * Legacy exports for backward compatibility
- * TODO: Remove these once all files are updated to use the store
- */
-export let settings = useAppStore.getState().settings;
-export let loadedImage = useAppStore.getState().loadedImage;
-export let loadedImageBase64 = useAppStore.getState().loadedImageBase64;
-
-/**
- * Legacy functions for backward compatibility
- * TODO: Remove these once all files are updated to use the store
- */
-export function getSettings(): FolderIconSettings {
-  return useAppStore.getState().getSettings();
-}
-
-export function updateSettings(newSettings: Partial<FolderIconSettings>): void {
-  useAppStore.getState().updateSettings(newSettings);
-  settings = useAppStore.getState().settings;
-}
-
-export function resetSettingsToDefaults(): void {
-  useAppStore.getState().resetSettingsToDefaults();
-  settings = useAppStore.getState().settings;
-}
-
-export function setLoadedImage(image: HTMLImageElement, base64Data: string): void {
-  useAppStore.getState().setLoadedImage(image, base64Data);
-  loadedImage = image;
-  loadedImageBase64 = base64Data;
-}
-
-export function resetLoadedImage(): void {
-  useAppStore.getState().resetLoadedImage();
-  loadedImage = null;
-  loadedImageBase64 = null;
-}
