@@ -1,4 +1,3 @@
-
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
@@ -118,7 +117,7 @@ export const defaultSettings: FolderIconSettings = {
   shadowOffsetX: 3,
   shadowOffsetY: 4,
   shadowOpacity: 0.4,
-  shadowSpread: 0
+  shadowSpread: 0,
 };
 
 interface AppState {
@@ -144,31 +143,31 @@ export const useAppStore = create<AppState>()(
 
       updateSettings: (newSettings: Partial<FolderIconSettings>) =>
         set((state) => ({
-          settings: { ...state.settings, ...newSettings }
+          settings: { ...state.settings, ...newSettings },
         })),
 
       resetSettingsToDefaults: () =>
         set(() => ({
-          settings: { ...defaultSettings }
+          settings: { ...defaultSettings },
         })),
 
       setLoadedImage: (image: HTMLImageElement, base64Data: string) =>
         set(() => ({
           loadedImage: image,
-          loadedImageBase64: base64Data
+          loadedImageBase64: base64Data,
         })),
 
       resetLoadedImage: () =>
         set(() => ({
           loadedImage: null,
-          loadedImageBase64: null
+          loadedImageBase64: null,
         })),
 
-      getSettings: () => get().settings
+      getSettings: () => get().settings,
     }),
     {
       name: SETTINGS_KEY,
-      partialize: (state) => ({ settings: state.settings })
+      partialize: (state) => ({ settings: state.settings }),
     }
   )
 );
@@ -177,7 +176,7 @@ export const useAppStore = create<AppState>()(
  * API Key for Gemini features (configure as needed).
  * @type {string}
  */
-export const API_KEY = ""; // IMPORTANT: Add your Gemini API Key here if you want to use the AI features.
+export const API_KEY = ''; // IMPORTANT: Add your Gemini API Key here if you want to use the AI features.
 
 /**
  * Legacy exports for backward compatibility
