@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Folder Icon Generator 📁✨ (Multi-Stop Gradients)</title>
     <link rel="stylesheet" href="src/styles/style.palette.css">
+    <link rel="stylesheet" href="src/styles/style.themes.css">
     <link rel="stylesheet" href="src/styles/style.animations.css">
     <link rel="stylesheet" href="src/styles/style.layout.css">
     <link rel="stylesheet" href="src/styles/style.controls.css">
@@ -13,7 +14,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
-<body class="h-screen p-2 md:p-4 overflow-hidden">
+<body class="h-screen p-2 md:p-4 overflow-hidden"  data-theme="catppuccin-mocha">
 
     <input type="file" id="imageInput" accept="image/*" class="hidden">
 
@@ -158,14 +159,21 @@
                         <select id="presetSelect" class="w-full text-sm">
                             <option value="">-- Select a Preset --</option>
                             <option value="pastel-dream">🌸 Pastel Dream</option>
-                            <option value="aurora-flare">🌌 Aurora Flare</option>
-                            <option value="crimson-depth">🌹 Crimson Depth</option>
-                            <option value="emerald-forest">🌲 Emerald Forest</option>
                             <option value="lavender-sky">💜 Lavender Sky</option>
                             <option value="mint-breeze">🌿 Mint Breeze</option>
                             <option value="sunset-glow">🌅 Sunset Glow</option>
                             <option value="ocean-mist">🌊 Ocean Mist</option>
                             <option value="rose-garden">🌹 Rose Garden</option>
+                            <option value="aurora-flare">🌌 Aurora Flare</option>
+                            <option value="crimson-depth">🌹 Crimson Depth</option>
+                            <option value="emerald-forest">🌲 Emerald Forest</option>
+                            <option value="cosmic-fire">🔥 Cosmic Fire</option>
+                            <option value="matrix-code">💚 Matrix Code</option>
+                            <option value="rainbow-prism">🌈 Rainbow Prism</option>
+                            <option value="golden-luxury">✨ Golden Luxury</option>
+                            <option value="cyber-neon">⚡ Cyber Neon</option>
+                            <option value="deep-ocean">🌊 Deep Ocean</option>
+                            <option value="volcanic-glass">🌋 Volcanic Glass</option>
                         </select>
                     </div>
                     
@@ -187,6 +195,36 @@
                                 Save Current
                             </span>
                         </button>
+                    </div>
+                    
+                    <div class="advanced-control mt-2">
+                        <div class="advanced-control-title">
+                            <span>⏮️</span>
+                            History Navigation
+                        </div>
+                        <div class="advanced-control-description">
+                            Undo and redo changes (Ctrl+Z / Ctrl+Y)
+                        </div>
+                        <div class="flex gap-2">
+                            <button id="undoButton" 
+                                    class="flex-1 text-xs py-2 px-3 rounded bg-[var(--surface1)] hover:bg-[var(--surface2)] text-[var(--text)] transition-all duration-200 button-3d" 
+                                    title="Undo last change (Ctrl+Z)"
+                                    >
+                                <span class="flex items-center justify-center gap-1">
+                                    <span>↶</span>
+                                    Undo
+                                </span>
+                            </button>
+                            <button id="redoButton" 
+                                    class="flex-1 text-xs py-2 px-3 rounded bg-[var(--surface1)] hover:bg-[var(--surface2)] text-[var(--text)] transition-all duration-200 button-3d" 
+                                    title="Redo last undone change (Ctrl+Y)"
+                                    >
+                                <span class="flex items-center justify-center gap-1">
+                                    <span>↷</span>
+                                    Redo
+                                </span>
+                            </button>
+                        </div>
                     </div>
                     
                     <div class="advanced-control">
@@ -596,17 +634,28 @@
                 <div class="panel-section">
                     <div class="panel-header">
                         <span>🎨</span>
-                        Theme Selection (Coming Soon)
+                        Theme Selection
                     </div>
                     <div class="text-xs text-[var(--subtext0)] mb-2">
-                        Switch between Catppuccin and other color themes here in the future.
+                        Choose your preferred color theme for the interface
                     </div>
-                    <!-- Placeholder for future theme selector -->
-                    <select class="w-full text-sm" disabled>
-                        <option selected>Catppuccin (current)</option>
-                        <option disabled>Latte (coming soon)</option>
-                        <option disabled>Mocha (coming soon)</option>
-                        <option disabled>Other themes...</option>
+                    <select id="themeSelector" class="w-full text-sm">
+                        <option value="catppuccin-mocha">🌙 Catppuccin Mocha (Default)</option>
+                        <option value="catppuccin-latte">☕ Catppuccin Latte</option>
+                        <option value="catppuccin-frappe">🥤 Catppuccin Frappé</option>
+                        <option value="catppuccin-macchiato">🍵 Catppuccin Macchiato</option>
+                        <option value="nord">❄️ Nord</option>
+                        <option value="dracula">🧛 Dracula</option>
+                        <option value="gruvbox-dark">🌲 Gruvbox Dark</option>
+                        <option value="gruvbox-light">🌻 Gruvbox Light</option>
+                        <option value="tokyo-night">🌃 Tokyo Night</option>
+                        <option value="one-dark">🌌 One Dark</option>
+                        <option value="solarized-dark">🌊 Solarized Dark</option>
+                        <option value="solarized-light">☀️ Solarized Light</option>
+                        <option value="ayu-dark">🌑 Ayu Dark</option>
+                        <option value="ayu-mirage">🌆 Ayu Mirage</option>
+                        <option value="rose-pine">🌹 Rosé Pine</option>
+                        <option value="everforest">🌿 Everforest</option>
                     </select>
                 </div>
                 

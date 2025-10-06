@@ -8,8 +8,10 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "lint": "echo 'Linting would go here'",
-    "format": "echo 'Formatting would go here'"
+    "lint": "eslint src --ext .ts,.js",
+    "lint:fix": "eslint src --ext .ts,.js --fix",
+    "format": "prettier --write 'src/**/*.{ts,js,css}'",
+    "format:check": "prettier --check 'src/**/*.{ts,js,css}'"
   },
   "keywords": [
     "icon-generator",
@@ -28,6 +30,7 @@
     "url": "."
   },
   "dependencies": {
+    "@google/genai": "^0.3.1",
     "@tailwindcss/postcss": "^4.1.13",
     "gsap": "^3.13.0"
   },
@@ -36,8 +39,14 @@
   },
   "devDependencies": {
     "@types/node": "^24.4.0",
+    "@typescript-eslint/eslint-plugin": "^8.45.0",
+    "@typescript-eslint/parser": "^8.45.0",
     "autoprefixer": "^10.4.21",
+    "eslint": "^9.37.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.4",
     "postcss": "^8.5.6",
+    "prettier": "^3.6.2",
     "tailwindcss": "^4.1.13",
     "typescript": "^5.9.2",
     "vite": "^7.1.5",
