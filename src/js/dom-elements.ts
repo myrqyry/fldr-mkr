@@ -47,6 +47,7 @@ export const pasteSettingsBtn = document.getElementById(
   'pasteSettingsBtn'
 ) as HTMLButtonElement | null;
 // Shape Controls
+export const iconShapeSelect = document.getElementById('iconShapeSelect') as HTMLSelectElement | null;
 export const strokeWidthSlider = document.getElementById(
   'strokeWidthSlider'
 ) as HTMLInputElement | null;
