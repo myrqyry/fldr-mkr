@@ -1,0 +1,408 @@
+// Text Overlay System
+import { settings } from './state.ts';
+import { drawFolderIcon } from './canvas.ts';
+import { saveSettings } from './utils.ts';
+
+// Common system fonts to detect
+const COMMON_FONTS = [
+  'Arial',
+  'Arial Black',
+  'Helvetica',
+  'Helvetica Neue',
+  'Times New Roman',
+  'Times',
+  'Georgia',
+  'Courier New',
+  'Courier',
+  'Verdana',
+  'Trebuchet MS',
+  'Comic Sans MS',
+  'Impact',
+  'Lucida Console',
+  'Lucida Sans Unicode',
+  'Tahoma',
+  'Palatino',
+  'Palatino Linotype',
+  'Garamond',
+  'Bookman',
+  'Century Gothic',
+  'Franklin Gothic Medium',
+  'Monaco',
+  'Consolas',
+  'Segoe UI',
+  'Roboto',
+  'Ubuntu',
+  'Cantarell',
+  'Open Sans',
+  'Calibri',
+  'Cambria',
+  'Baskerville',
+  'Optima',
+  'Gill Sans',
+  'Futura',
+  'Rockwell',
+  'Copperplate',
+  'Brush Script MT',
+];
+
+// Detect if a font is available on the system
+async function isFontAvailable(fontName: string): Promise<boolean> {
+  try {
+    // Use the Font Loading API
+    await document.fonts.load(`12px "${fontName}"`);
+    
+    // Create a test using canvas
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) return false;
+    
+    // Measure text width with a baseline font
+    context.font = '72px monospace';
+    const baselineWidth = context.measureText('abcdefghijklmnopqrstuvwxyz').width;
+    
+    // Measure with the test font (with monospace fallback)
+    context.font = `72px "${fontName}", monospace`;
+    const testWidth = context.measureText('abcdefghijklmnopqrstuvwxyz').width;
+    
+    // If widths differ, the font is available
+    return baselineWidth !== testWidth;
+  } catch {
+    return false;
+  }
+}
+
+// Populate font selector with available system fonts
+async function populateSystemFonts(selectElement: HTMLSelectElement): Promise<void> {
+  const availableFonts: string[] = [];
+  
+  // Check each common font
+  for (const font of COMMON_FONTS) {
+    if (await isFontAvailable(font)) {
+      availableFonts.push(font);
+    }
+  }
+  
+  // Add generic font families at the end
+  const genericFonts = ['monospace', 'sans-serif', 'serif', 'cursive', 'fantasy'];
+  
+  // Clear existing options
+  selectElement.innerHTML = '';
+  
+  // Add available fonts
+  availableFonts.forEach(font => {
+    const option = document.createElement('option');
+    option.value = font;
+    option.textContent = font;
+    option.style.fontFamily = font;
+    selectElement.appendChild(option);
+  });
+  
+  // Add separator
+  if (availableFonts.length > 0) {
+    const separator = document.createElement('option');
+    separator.disabled = true;
+    separator.textContent = '────────────────';
+    selectElement.appendChild(separator);
+  }
+  
+  // Add generic fonts
+  genericFonts.forEach(font => {
+    const option = document.createElement('option');
+    option.value = font;
+    option.textContent = font.charAt(0).toUpperCase() + font.slice(1);
+    option.style.fontFamily = font;
+    selectElement.appendChild(option);
+  });
+  
+  // Set current value if it exists
+  if (settings.textOverlayFont) {
+    selectElement.value = settings.textOverlayFont;
+  }
+}
+
+// Initialize text overlay controls
+export function initTextOverlay(): void {
+  const textToggle = document.getElementById('textOverlayToggle') as HTMLInputElement;
+  const textControls = document.getElementById('textOverlayControls');
+  const textContent = document.getElementById('textOverlayContent') as HTMLInputElement;
+  const textFont = document.getElementById('textOverlayFont') as HTMLSelectElement;
+  const textSize = document.getElementById('textOverlaySize') as HTMLInputElement;
+  const textSizeValue = document.getElementById('textOverlaySizeValue');
+  const textColor = document.getElementById('textOverlayColor') as HTMLInputElement;
+  const textX = document.getElementById('textOverlayX') as HTMLInputElement;
+  const textXValue = document.getElementById('textOverlayXValue');
+  const textY = document.getElementById('textOverlayY') as HTMLInputElement;
+  const textYValue = document.getElementById('textOverlayYValue');
+  const textOpacity = document.getElementById('textOverlayOpacity') as HTMLInputElement;
+  const textOpacityValue = document.getElementById('textOverlayOpacityValue');
+  const textRotation = document.getElementById('textOverlayRotation') as HTMLInputElement;
+  const textRotationValue = document.getElementById('textOverlayRotationValue');
+  const textBold = document.getElementById('textOverlayBold') as HTMLInputElement;
+  const textItalic = document.getElementById('textOverlayItalic') as HTMLInputElement;
+  const textStrokeEnabled = document.getElementById('textOverlayStrokeEnabled') as HTMLInputElement;
+  const textStrokeControls = document.getElementById('textStrokeControls');
+  const textStrokeColor = document.getElementById('textOverlayStrokeColor') as HTMLInputElement;
+  const textStrokeWidth = document.getElementById('textOverlayStrokeWidth') as HTMLInputElement;
+  const textStrokeWidthValue = document.getElementById('textOverlayStrokeWidthValue');
+  const textShadowToggle = document.getElementById('textOverlayShadowToggle') as HTMLInputElement;
+  const textShadowControls = document.getElementById('textShadowControls');
+  const textShadowColor = document.getElementById('textOverlayShadowColor') as HTMLInputElement;
+  const textShadowBlur = document.getElementById('textOverlayShadowBlur') as HTMLInputElement;
+  const textShadowBlurValue = document.getElementById('textOverlayShadowBlurValue');
+
+  if (!textToggle) return;
+
+  // Populate font selector with system fonts
+  if (textFont) {
+    populateSystemFonts(textFont).then(() => {
+      // Set value after fonts are loaded
+      if (settings.textOverlayFont) {
+        textFont.value = settings.textOverlayFont;
+      }
+    });
+  }
+
+  // Initialize values from state
+  textToggle.checked = settings.textOverlayEnabled;
+  if (textControls) {
+    textControls.classList.toggle('hidden', !settings.textOverlayEnabled);
+  }
+  if (textContent) textContent.value = settings.textOverlayContent;
+  if (textFont) textFont.value = settings.textOverlayFont;
+  if (textSize) textSize.value = settings.textOverlaySize.toString();
+  if (textSizeValue) textSizeValue.textContent = settings.textOverlaySize.toString();
+  if (textColor) textColor.value = settings.textOverlayColor;
+  if (textX) textX.value = settings.textOverlayX.toString();
+  if (textXValue) textXValue.textContent = settings.textOverlayX.toString();
+  if (textY) textY.value = settings.textOverlayY.toString();
+  if (textYValue) textYValue.textContent = settings.textOverlayY.toString();
+  if (textOpacity) textOpacity.value = (settings.textOverlayOpacity * 100).toString();
+  if (textOpacityValue) textOpacityValue.textContent = (settings.textOverlayOpacity * 100).toString();
+  if (textRotation) textRotation.value = settings.textOverlayRotation.toString();
+  if (textRotationValue) textRotationValue.textContent = settings.textOverlayRotation.toString();
+  if (textBold) textBold.checked = settings.textOverlayBold;
+  if (textItalic) textItalic.checked = settings.textOverlayItalic;
+  if (textStrokeEnabled) textStrokeEnabled.checked = settings.textOverlayStrokeEnabled;
+  if (textStrokeControls) {
+    textStrokeControls.classList.toggle('hidden', !settings.textOverlayStrokeEnabled);
+  }
+  if (textStrokeColor) textStrokeColor.value = settings.textOverlayStrokeColor;
+  if (textStrokeWidth) textStrokeWidth.value = settings.textOverlayStrokeWidth.toString();
+  if (textStrokeWidthValue) textStrokeWidthValue.textContent = settings.textOverlayStrokeWidth.toString();
+  if (textShadowToggle) textShadowToggle.checked = settings.textOverlayShadowEnabled;
+  if (textShadowControls) {
+    textShadowControls.classList.toggle('hidden', !settings.textOverlayShadowEnabled);
+  }
+  if (textShadowColor) textShadowColor.value = settings.textOverlayShadowColor;
+  if (textShadowBlur) textShadowBlur.value = settings.textOverlayShadowBlur.toString();
+  if (textShadowBlurValue) textShadowBlurValue.textContent = settings.textOverlayShadowBlur.toString();
+
+  // Toggle text overlay
+  textToggle.addEventListener('change', () => {
+    settings.textOverlayEnabled = textToggle.checked;
+    if (textControls) {
+      textControls.classList.toggle('hidden', !textToggle.checked);
+    }
+    saveSettings();
+    drawFolderIcon();
+  });
+
+  // Text content
+  if (textContent) {
+    textContent.addEventListener('input', () => {
+      settings.textOverlayContent = textContent.value;
+      saveSettings();
+      drawFolderIcon();
+    });
+  }
+
+  // Font family
+  if (textFont) {
+    textFont.addEventListener('change', () => {
+      settings.textOverlayFont = textFont.value;
+      saveSettings();
+      drawFolderIcon();
+    });
+  }
+
+  // Font size
+  if (textSize && textSizeValue) {
+    textSize.addEventListener('input', () => {
+      settings.textOverlaySize = parseFloat(textSize.value);
+      textSizeValue.textContent = textSize.value;
+      drawFolderIcon();
+    });
+    textSize.addEventListener('change', saveSettings);
+  }
+
+  // Text color
+  if (textColor) {
+    textColor.addEventListener('input', () => {
+      settings.textOverlayColor = textColor.value;
+      drawFolderIcon();
+    });
+    textColor.addEventListener('change', saveSettings);
+  }
+
+  // Position X
+  if (textX && textXValue) {
+    textX.addEventListener('input', () => {
+      settings.textOverlayX = parseFloat(textX.value);
+      textXValue.textContent = textX.value;
+      drawFolderIcon();
+    });
+    textX.addEventListener('change', saveSettings);
+  }
+
+  // Position Y
+  if (textY && textYValue) {
+    textY.addEventListener('input', () => {
+      settings.textOverlayY = parseFloat(textY.value);
+      textYValue.textContent = textY.value;
+      drawFolderIcon();
+    });
+    textY.addEventListener('change', saveSettings);
+  }
+
+  // Opacity
+  if (textOpacity && textOpacityValue) {
+    textOpacity.addEventListener('input', () => {
+      settings.textOverlayOpacity = parseFloat(textOpacity.value) / 100;
+      textOpacityValue.textContent = textOpacity.value;
+      drawFolderIcon();
+    });
+    textOpacity.addEventListener('change', saveSettings);
+  }
+
+  // Rotation
+  if (textRotation && textRotationValue) {
+    textRotation.addEventListener('input', () => {
+      settings.textOverlayRotation = parseFloat(textRotation.value);
+      textRotationValue.textContent = textRotation.value;
+      drawFolderIcon();
+    });
+    textRotation.addEventListener('change', saveSettings);
+  }
+
+  // Bold
+  if (textBold) {
+    textBold.addEventListener('change', () => {
+      settings.textOverlayBold = textBold.checked;
+      saveSettings();
+      drawFolderIcon();
+    });
+  }
+
+  // Italic
+  if (textItalic) {
+    textItalic.addEventListener('change', () => {
+      settings.textOverlayItalic = textItalic.checked;
+      saveSettings();
+      drawFolderIcon();
+    });
+  }
+
+  // Stroke enabled
+  if (textStrokeEnabled && textStrokeControls) {
+    textStrokeEnabled.addEventListener('change', () => {
+      settings.textOverlayStrokeEnabled = textStrokeEnabled.checked;
+      textStrokeControls.classList.toggle('hidden', !textStrokeEnabled.checked);
+      saveSettings();
+      drawFolderIcon();
+    });
+  }
+
+  // Stroke color
+  if (textStrokeColor) {
+    textStrokeColor.addEventListener('input', () => {
+      settings.textOverlayStrokeColor = textStrokeColor.value;
+      drawFolderIcon();
+    });
+    textStrokeColor.addEventListener('change', saveSettings);
+  }
+
+  // Stroke width
+  if (textStrokeWidth && textStrokeWidthValue) {
+    textStrokeWidth.addEventListener('input', () => {
+      settings.textOverlayStrokeWidth = parseFloat(textStrokeWidth.value);
+      textStrokeWidthValue.textContent = textStrokeWidth.value;
+      drawFolderIcon();
+    });
+    textStrokeWidth.addEventListener('change', saveSettings);
+  }
+
+  // Shadow toggle
+  if (textShadowToggle && textShadowControls) {
+    textShadowToggle.addEventListener('change', () => {
+      settings.textOverlayShadowEnabled = textShadowToggle.checked;
+      textShadowControls.classList.toggle('hidden', !textShadowToggle.checked);
+      saveSettings();
+      drawFolderIcon();
+    });
+  }
+
+  // Shadow color
+  if (textShadowColor) {
+    textShadowColor.addEventListener('input', () => {
+      settings.textOverlayShadowColor = textShadowColor.value;
+      drawFolderIcon();
+    });
+    textShadowColor.addEventListener('change', saveSettings);
+  }
+
+  // Shadow blur
+  if (textShadowBlur && textShadowBlurValue) {
+    textShadowBlur.addEventListener('input', () => {
+      settings.textOverlayShadowBlur = parseFloat(textShadowBlur.value);
+      textShadowBlurValue.textContent = textShadowBlur.value;
+      drawFolderIcon();
+    });
+    textShadowBlur.addEventListener('change', saveSettings);
+  }
+}
+
+// Draw text overlay on canvas
+export function drawTextOverlay(ctx: CanvasRenderingContext2D, width: number, height: number): void {
+  if (!settings.textOverlayEnabled || !settings.textOverlayContent) return;
+
+  ctx.save();
+
+  // Calculate position
+  const x = (settings.textOverlayX / 100) * width;
+  const y = (settings.textOverlayY / 100) * height;
+
+  // Move to position and rotate
+  ctx.translate(x, y);
+  ctx.rotate((settings.textOverlayRotation * Math.PI) / 180);
+
+  // Set font
+  const fontWeight = settings.textOverlayBold ? 'bold' : 'normal';
+  const fontStyle = settings.textOverlayItalic ? 'italic' : 'normal';
+  ctx.font = `${fontStyle} ${fontWeight} ${settings.textOverlaySize}px ${settings.textOverlayFont}`;
+  ctx.textAlign = settings.textOverlayAlign as CanvasTextAlign;
+  ctx.textBaseline = settings.textOverlayBaseline as CanvasTextBaseline;
+
+  // Set opacity
+  ctx.globalAlpha = settings.textOverlayOpacity;
+
+  // Apply text shadow if enabled
+  if (settings.textOverlayShadowEnabled) {
+    ctx.shadowColor = settings.textOverlayShadowColor;
+    ctx.shadowBlur = settings.textOverlayShadowBlur;
+    ctx.shadowOffsetX = settings.textOverlayShadowOffsetX;
+    ctx.shadowOffsetY = settings.textOverlayShadowOffsetY;
+  }
+
+  // Draw stroke if enabled
+  if (settings.textOverlayStrokeEnabled) {
+    ctx.strokeStyle = settings.textOverlayStrokeColor;
+    ctx.lineWidth = settings.textOverlayStrokeWidth;
+    ctx.strokeText(settings.textOverlayContent, 0, 0);
+  }
+
+  // Draw fill
+  ctx.fillStyle = settings.textOverlayColor;
+  ctx.fillText(settings.textOverlayContent, 0, 0);
+
+  ctx.restore();
+}

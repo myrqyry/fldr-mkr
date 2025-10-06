@@ -4,6 +4,8 @@ import { canvas, ctx } from './dom-elements.js';
 import { settings, loadedImage, TAB_HEIGHT, BACK_PANEL_INSET } from './state.js';
 import { setMessage, hexToRgba } from './utils.js';
 import { renderGradientStopsUI } from './gradients.js';
+import { drawTextOverlay } from './text-overlay.js';
+import { drawBadge } from './badge.js';
 // Canvas control functions
 export function showCanvas() {
   const canvasPlaceholder = document.getElementById('canvasPlaceholder');
@@ -534,7 +536,13 @@ export function drawFolderIcon() {
         offCtx.stroke();
       }
 
-      // STEP 4: Composite to main canvas with shadow
+      // STEP 5: Draw text overlay on offscreen canvas (after borders, before shadow composite)
+      drawTextOverlay(offCtx, effW, effH);
+
+      // STEP 6: Draw badge overlay on offscreen canvas (after text overlay)
+      drawBadge(offCtx, effW, effH);
+
+      // STEP 7: Composite to main canvas with shadow
       // Shadows in Canvas only work with paths/shapes, NOT with drawImage()
       // So we need to draw shadow shapes first, then composite content on top
       if (settings.dropShadowEnabled) {

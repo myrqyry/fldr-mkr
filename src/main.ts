@@ -8,10 +8,17 @@ import './js/gradients.ts';
 import './js/shadow.ts';
 import './js/events.ts';
 import { initTheme } from './js/theme.ts';
+import { initTextOverlay } from './js/text-overlay.ts';
+import { initBadge } from './js/badge.ts';
 
 // Import harmony and gemini modules if they exist
 import './js/harmony.ts';
 import './js/gemini-api.ts';
-
 // Initialize theme system
 initTheme();
+
+// Initialize text overlay system
+initTextOverlay();
+
+// Initialize badge system
+initBadge();

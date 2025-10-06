@@ -48,6 +48,39 @@ export interface FolderIconSettings {
   shadowOffsetY: number;
   shadowOpacity: number;
   shadowSpread: number;
+  textOverlayEnabled: boolean;
+  textOverlayContent: string;
+  textOverlayFont: string;
+  textOverlaySize: number;
+  textOverlayColor: string;
+  textOverlayX: number;
+  textOverlayY: number;
+  textOverlayAlign: string;
+  textOverlayBaseline: string;
+  textOverlayBold: boolean;
+  textOverlayItalic: boolean;
+  textOverlayOpacity: number;
+  textOverlayShadowEnabled: boolean;
+  textOverlayShadowColor: string;
+  textOverlayShadowBlur: number;
+  textOverlayShadowOffsetX: number;
+  textOverlayShadowOffsetY: number;
+  textOverlayStrokeEnabled: boolean;
+  textOverlayStrokeColor: string;
+  textOverlayStrokeWidth: number;
+  textOverlayRotation: number;
+  badgeEnabled: boolean;
+  badgeType: string;
+  badgeEmoji: string;
+  badgeSvgPath: string;
+  badgeSize: number;
+  badgeX: number;
+  badgeY: number;
+  badgeOpacity: number;
+  badgeRotation: number;
+  badgeShadowEnabled: boolean;
+  badgeShadowColor: string;
+  badgeShadowBlur: number;
   [key: string]: any; // For dynamic access
 }
 
@@ -118,6 +151,39 @@ export const defaultSettings: FolderIconSettings = {
   shadowOffsetY: 4,
   shadowOpacity: 0.4,
   shadowSpread: 0,
+  textOverlayEnabled: false,
+  textOverlayContent: 'Folder',
+  textOverlayFont: 'Inter, sans-serif',
+  textOverlaySize: 48,
+  textOverlayColor: '#ffffff',
+  textOverlayX: 50,
+  textOverlayY: 50,
+  textOverlayAlign: 'center',
+  textOverlayBaseline: 'middle',
+  textOverlayBold: true,
+  textOverlayItalic: false,
+  textOverlayOpacity: 1.0,
+  textOverlayShadowEnabled: true,
+  textOverlayShadowColor: '#000000',
+  textOverlayShadowBlur: 4,
+  textOverlayShadowOffsetX: 2,
+  textOverlayShadowOffsetY: 2,
+  textOverlayStrokeEnabled: false,
+  textOverlayStrokeColor: '#000000',
+  textOverlayStrokeWidth: 2,
+  textOverlayRotation: 0,
+  badgeEnabled: false,
+  badgeType: 'emoji',
+  badgeEmoji: '⭐',
+  badgeSvgPath: '',
+  badgeSize: 64,
+  badgeX: 85,
+  badgeY: 15,
+  badgeOpacity: 1.0,
+  badgeRotation: 0,
+  badgeShadowEnabled: true,
+  badgeShadowColor: '#000000',
+  badgeShadowBlur: 8,
 };
 
 interface AppState {

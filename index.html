@@ -599,30 +599,325 @@
 
                 </div>
 
-                <button type="button" class="collapsible settings-shadow">
+                <!-- Overlays Section -->
+                <button type="button" class="collapsible settings-overlays">
                     <span class="flex items-center gap-2">
-                        <span >☀️</span>
-                        Drop Shadow
+                        <span>🎭</span>
+                        Overlays
                     </span>
                 </button>
-                <div class="collapsible-content settings-shadow-content" aria-hidden="true">
-                    <!-- Live shadow preview with checkbox side by side -->
-                    <div class="flex items-center gap-3 mb-3">
-                        <div class="flex-1">
-                            <div id="shadowPreview"></div>
-                        </div>
-                        <div class="flex items-center gap-2">
-                            <label class="flex items-center gap-2 cursor-pointer text-sm font-medium text-[var(--text)]" for="shadowToggle">
-                                <input type="checkbox" id="shadowToggle" class="shadow-checkbox" aria-label="Enable Drop Shadow">
-                                <span>☀️ Enable</span>
+                <div class="collapsible-content settings-overlays-content" aria-hidden="true">
+                    <!-- Text Overlay -->
+                    <div class="panel-section">
+                    <div class="panel-header">
+                        <span>📝</span>
+                        Text Overlay
+                    </div>
+                    <div class="text-xs text-[var(--subtext0)] mb-3">
+                        Add custom text overlay to your folder icon
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label for="textOverlayToggle" class="text-xs font-medium text-[var(--subtext1)]">
+                                Enable Text Overlay
                             </label>
+                            <input type="checkbox" id="textOverlayToggle" class="toggle-checkbox">
+                        </div>
+                        
+                        <div id="textOverlayControls" class="space-y-3 hidden">
+                            <div>
+                                <label for="textOverlayContent" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                    Text Content
+                                </label>
+                                <input 
+                                    type="text" 
+                                    id="textOverlayContent" 
+                                    class="w-full px-3 py-2 text-sm bg-[var(--surface0)] border border-[var(--surface1)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--lavender)] focus:border-transparent"
+                                    placeholder="Enter text..."
+                                    value="Folder"
+                                >
+                            </div>
+                            
+                            <div>
+                                <label for="textOverlayFont" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                    Font Family
+                                </label>
+                                <select id="textOverlayFont" class="w-full px-3 py-2 text-sm bg-[var(--surface0)] border border-[var(--surface1)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--lavender)] focus:border-transparent">
+                                    <option value="Arial">Loading fonts...</option>
+                                </select>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="textOverlaySize" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                        Font Size: <span id="textOverlaySizeValue">48</span>px
+                                    </label>
+                                    <input type="range" id="textOverlaySize" min="12" max="200" value="48" class="slider w-full">
+                                </div>
+                                
+                                <div>
+                                    <label for="textOverlayColor" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                        Text Color
+                                    </label>
+                                    <input type="color" id="textOverlayColor" value="#ffffff" class="color-picker-small">
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="textOverlayX" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                        Position X: <span id="textOverlayXValue">50</span>%
+                                    </label>
+                                    <input type="range" id="textOverlayX" min="0" max="100" value="50" class="slider w-full">
+                                </div>
+                                
+                                <div>
+                                    <label for="textOverlayY" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                        Position Y: <span id="textOverlayYValue">50</span>%
+                                    </label>
+                                    <input type="range" id="textOverlayY" min="0" max="100" value="50" class="slider w-full">
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label for="textOverlayOpacity" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                    Opacity: <span id="textOverlayOpacityValue">100</span>%
+                                </label>
+                                <input type="range" id="textOverlayOpacity" min="0" max="100" value="100" class="slider w-full">
+                            </div>
+                            
+                            <div>
+                                <label for="textOverlayRotation" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                    Rotation: <span id="textOverlayRotationValue">0</span>°
+                                </label>
+                                <input type="range" id="textOverlayRotation" min="-180" max="180" value="0" class="slider w-full">
+                            </div>
+                            
+                            <div class="grid grid-cols-3 gap-2">
+                                <label class="flex items-center gap-1 text-xs">
+                                    <input type="checkbox" id="textOverlayBold" checked class="toggle-checkbox-small">
+                                    <span>Bold</span>
+                                </label>
+                                <label class="flex items-center gap-1 text-xs">
+                                    <input type="checkbox" id="textOverlayItalic" class="toggle-checkbox-small">
+                                    <span>Italic</span>
+                                </label>
+                                <label class="flex items-center gap-1 text-xs">
+                                    <input type="checkbox" id="textOverlayStrokeEnabled" class="toggle-checkbox-small">
+                                    <span>Stroke</span>
+                                </label>
+                            </div>
+                            
+                            <div id="textStrokeControls" class="hidden space-y-2">
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label for="textOverlayStrokeColor" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                            Stroke Color
+                                        </label>
+                                        <input type="color" id="textOverlayStrokeColor" value="#000000" class="color-picker-small">
+                                    </div>
+                                    <div>
+                                        <label for="textOverlayStrokeWidth" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                            Width: <span id="textOverlayStrokeWidthValue">2</span>px
+                                        </label>
+                                        <input type="range" id="textOverlayStrokeWidth" min="1" max="20" value="2" class="slider w-full">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <label for="textOverlayShadowToggle" class="text-xs font-medium text-[var(--subtext1)]">
+                                    Text Shadow
+                                </label>
+                                <input type="checkbox" id="textOverlayShadowToggle" checked class="toggle-checkbox">
+                            </div>
+                            
+                            <div id="textShadowControls" class="space-y-2">
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label for="textOverlayShadowColor" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                            Shadow Color
+                                        </label>
+                                        <input type="color" id="textOverlayShadowColor" value="#000000" class="color-picker-small">
+                                    </div>
+                                    <div>
+                                        <label for="textOverlayShadowBlur" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                            Blur: <span id="textOverlayShadowBlurValue">4</span>px
+                                        </label>
+                                        <input type="range" id="textOverlayShadowBlur" min="0" max="50" value="4" class="slider w-full">
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
-
-                    <div id="shadowControls" class="space-y-4">
+                </div>
+                
+                <!-- Badge Overlay -->
+                <div class="panel-section mt-4">
+                    <div class="panel-header">
+                        <span>🏅</span>
+                        Badge Overlay
+                    </div>
+                    <div class="text-xs text-[var(--subtext0)] mb-3">
+                        Add an emoji or SVG badge to your folder icon
+                    </div>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <label for="badgeToggle" class="text-xs font-medium text-[var(--subtext1)]">
+                                Enable Badge
+                            </label>
+                            <input type="checkbox" id="badgeToggle" class="toggle-checkbox">
+                        </div>
+                        
+                        <div id="badgeControls" class="space-y-3 hidden">
+                            <div>
+                                <label class="block text-xs font-medium text-[var(--subtext1)] mb-2">
+                                    Badge Type
+                                </label>
+                                <div class="flex gap-2">
+                                    <label class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-[var(--surface0)] border border-[var(--surface1)] rounded-md cursor-pointer hover:bg-[var(--surface1)] transition-colors">
+                                        <input type="radio" name="badgeType" value="emoji" id="badgeTypeEmoji" checked class="accent-[var(--lavender)]">
+                                        <span class="text-sm">😀 Emoji</span>
+                                    </label>
+                                    <label class="flex-1 flex items-center justify-center gap-2 px-3 py-2 bg-[var(--surface0)] border border-[var(--surface1)] rounded-md cursor-pointer hover:bg-[var(--surface1)] transition-colors">
+                                        <input type="radio" name="badgeType" value="svg" id="badgeTypeSvg" class="accent-[var(--lavender)]">
+                                        <span class="text-sm">🎨 SVG</span>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div id="badgeEmojiControls">
+                                <label for="badgeEmoji" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                    Emoji
+                                </label>
+                                <input 
+                                    type="text" 
+                                    id="badgeEmoji" 
+                                    class="w-full px-3 py-2 text-2xl text-center bg-[var(--surface0)] border border-[var(--surface1)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--lavender)] focus:border-transparent"
+                                    placeholder="⭐"
+                                    value="⭐"
+                                    maxlength="2"
+                                >
+                                <div class="mt-2 flex flex-wrap gap-1">
+                                    <button type="button" class="badge-preset-emoji px-2 py-1 text-xl bg-[var(--surface0)] hover:bg-[var(--surface1)] rounded border border-[var(--surface1)] transition-colors">⭐</button>
+                                    <button type="button" class="badge-preset-emoji px-2 py-1 text-xl bg-[var(--surface0)] hover:bg-[var(--surface1)] rounded border border-[var(--surface1)] transition-colors">❤️</button>
+                                    <button type="button" class="badge-preset-emoji px-2 py-1 text-xl bg-[var(--surface0)] hover:bg-[var(--surface1)] rounded border border-[var(--surface1)] transition-colors">🔥</button>
+                                    <button type="button" class="badge-preset-emoji px-2 py-1 text-xl bg-[var(--surface0)] hover:bg-[var(--surface1)] rounded border border-[var(--surface1)] transition-colors">✨</button>
+                                    <button type="button" class="badge-preset-emoji px-2 py-1 text-xl bg-[var(--surface0)] hover:bg-[var(--surface1)] rounded border border-[var(--surface1)] transition-colors">🎉</button>
+                                    <button type="button" class="badge-preset-emoji px-2 py-1 text-xl bg-[var(--surface0)] hover:bg-[var(--surface1)] rounded border border-[var(--surface1)] transition-colors">💎</button>
+                                    <button type="button" class="badge-preset-emoji px-2 py-1 text-xl bg-[var(--surface0)] hover:bg-[var(--surface1)] rounded border border-[var(--surface1)] transition-colors">🚀</button>
+                                    <button type="button" class="badge-preset-emoji px-2 py-1 text-xl bg-[var(--surface0)] hover:bg-[var(--surface1)] rounded border border-[var(--surface1)] transition-colors">💯</button>
+                                    <button type="button" class="badge-preset-emoji px-2 py-1 text-xl bg-[var(--surface0)] hover:bg-[var(--surface1)] rounded border border-[var(--surface1)] transition-colors">🏆</button>
+                                    <button type="button" class="badge-preset-emoji px-2 py-1 text-xl bg-[var(--surface0)] hover:bg-[var(--surface1)] rounded border border-[var(--surface1)] transition-colors">👑</button>
+                                    <button type="button" class="badge-preset-emoji px-2 py-1 text-xl bg-[var(--surface0)] hover:bg-[var(--surface1)] rounded border border-[var(--surface1)] transition-colors">🎯</button>
+                                    <button type="button" class="badge-preset-emoji px-2 py-1 text-xl bg-[var(--surface0)] hover:bg-[var(--surface1)] rounded border border-[var(--surface1)] transition-colors">📌</button>
+                                </div>
+                            </div>
+                            
+                            <div id="badgeSvgControls" class="hidden">
+                                <label for="badgeSvgPath" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                    SVG Path or Data URL
+                                </label>
+                                <textarea 
+                                    id="badgeSvgPath" 
+                                    class="w-full px-3 py-2 text-xs bg-[var(--surface0)] border border-[var(--surface1)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--lavender)] focus:border-transparent font-mono"
+                                    placeholder="Paste SVG path or data:image/svg+xml,..."
+                                    rows="3"
+                                ></textarea>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="badgeSize" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                        Size: <span id="badgeSizeValue">64</span>px
+                                    </label>
+                                    <input type="range" id="badgeSize" min="20" max="150" value="64" class="slider w-full">
+                                </div>
+                                
+                                <div>
+                                    <label for="badgeOpacity" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                        Opacity: <span id="badgeOpacityValue">100</span>%
+                                    </label>
+                                    <input type="range" id="badgeOpacity" min="0" max="100" value="100" class="slider w-full">
+                                </div>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label for="badgeX" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                        Position X: <span id="badgeXValue">85</span>%
+                                    </label>
+                                    <input type="range" id="badgeX" min="0" max="100" value="85" class="slider w-full">
+                                </div>
+                                
+                                <div>
+                                    <label for="badgeY" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                        Position Y: <span id="badgeYValue">15</span>%
+                                    </label>
+                                    <input type="range" id="badgeY" min="0" max="100" value="15" class="slider w-full">
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label for="badgeRotation" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                    Rotation: <span id="badgeRotationValue">0</span>°
+                                </label>
+                                <input type="range" id="badgeRotation" min="-180" max="180" value="0" class="slider w-full">
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <label for="badgeShadowToggle" class="text-xs font-medium text-[var(--subtext1)]">
+                                    Badge Shadow
+                                </label>
+                                <input type="checkbox" id="badgeShadowToggle" checked class="toggle-checkbox">
+                            </div>
+                            
+                            <div id="badgeShadowControls" class="space-y-2">
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label for="badgeShadowColor" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                            Shadow Color
+                                        </label>
+                                        <input type="color" id="badgeShadowColor" value="#000000" class="color-picker-small">
+                                    </div>
+                                    <div>
+                                        <label for="badgeShadowBlur" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
+                                            Blur: <span id="badgeShadowBlurValue">8</span>px
+                                        </label>
+                                        <input type="range" id="badgeShadowBlur" min="0" max="50" value="8" class="slider w-full">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
+
+            <!-- Drop Shadow Section -->
+            <button type="button" class="collapsible settings-shadow">
+                <span class="flex items-center gap-2">
+                    <span>☀️</span>
+                    Drop Shadow
+                </span>
+            </button>
+            <div class="collapsible-content settings-shadow-content" aria-hidden="true">
+                <!-- Live shadow preview with checkbox side by side -->
+                <div class="flex items-center gap-3 mb-3">
+                    <div class="flex-1">
+                        <div id="shadowPreview"></div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label class="flex items-center gap-2 cursor-pointer text-sm font-medium text-[var(--text)]" for="shadowToggle">
+                            <input type="checkbox" id="shadowToggle" class="shadow-checkbox" aria-label="Enable Drop Shadow">
+                            <span>☀️ Enable</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="shadowControls" class="space-y-4">
+                </div>
+            </div>
+
             <!-- Advanced Section -->
             <button type="button" class="collapsible settings-advanced mt-4">
                 <span class="flex items-center gap-2">
