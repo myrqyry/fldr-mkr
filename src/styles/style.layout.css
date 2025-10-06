@@ -311,7 +311,7 @@ canvas:hover {
 /* Generic collapsible active state - only for non-colored buttons */
 .collapsible.active:not(.settings-presets):not(.settings-shape):not(.settings-colors):not(
     .settings-shadow
-  ):not(.settings-advanced):not(.settings-image) {
+  ):not(.settings-advanced):not(.settings-image):not(.settings-overlays) {
   background: linear-gradient(135deg, var(--surface2), var(--surface1));
   transform: translateY(-2px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
@@ -1087,6 +1087,20 @@ canvas:hover {
     0 8px 32px rgba(148, 226, 213, 0.2);
 }
 
+.settings-overlays {
+  background: linear-gradient(135deg, var(--pink), var(--mauve));
+  color: var(--base);
+  border: 1px solid var(--pink);
+}
+
+.settings-overlays:hover,
+.settings-overlays.active {
+  background: linear-gradient(135deg, var(--mauve), var(--pink));
+  box-shadow:
+    0 4px 16px rgba(245, 194, 231, 0.3),
+    0 8px 32px rgba(203, 166, 247, 0.2);
+}
+
 .settings-shadow {
   background: linear-gradient(135deg, var(--red), var(--maroon));
   color: var(--base);
@@ -1153,6 +1167,16 @@ canvas:hover {
   box-shadow:
     0 4px 16px rgba(137, 180, 250, 0.1),
     inset 0 1px 0 rgba(137, 180, 250, 0.1);
+  backdrop-filter: blur(5px);
+}
+
+.settings-overlays-content {
+  background: linear-gradient(135deg, rgba(245, 194, 231, 0.15), rgba(203, 166, 247, 0.15));
+  border: 1px solid rgba(245, 194, 231, 0.3);
+  border-top: none;
+  box-shadow:
+    0 4px 16px rgba(245, 194, 231, 0.1),
+    inset 0 1px 0 rgba(245, 194, 231, 0.1);
   backdrop-filter: blur(5px);
 }
 

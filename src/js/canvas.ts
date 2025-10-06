@@ -9,6 +9,8 @@ import {
   ctx,
 } from './dom-elements.ts';
 import { settings, loadedImage, TAB_HEIGHT, BACK_PANEL_INSET } from './state.ts';
+import { drawTextOverlay } from './text-overlay.ts';
+import { drawBadge } from './badge.ts';
 
 type RenderContext = CanvasRenderingContext2D & { textRendering?: string };
 function showDownloadLoading(): void {
@@ -542,6 +544,18 @@ export function drawFolderIcon(): void {
         context.strokeStyle = `rgba(255, 255, 255, ${settings.highlightStrength})`;
         context.stroke();
       }
+      context.restore();
+
+      // Draw text overlay (after folder is complete)
+      context.save();
+      context.translate(translateX, translateY);
+      drawTextOverlay(context, effW, effH);
+      context.restore();
+
+      // Draw badge overlay (after text overlay)
+      context.save();
+      context.translate(translateX, translateY);
+      drawBadge(context, effW, effH);
       context.restore();
 
       context.restore();
