@@ -223,7 +223,14 @@ export function updateSettings(newSettings: Partial<FolderIconSettings>): void {
 }
 
 export function resetSettingsToDefaults(): void {
-  settings = { ...defaultSettings };
+  // Clear the existing settings object
+  for (const key in settings) {
+    if (Object.prototype.hasOwnProperty.call(settings, key)) {
+      delete settings[key];
+    }
+  }
+  // Assign the default settings to the existing object
+  Object.assign(settings, defaultSettings);
   saveSettingsToStorage(settings);
 }
 
