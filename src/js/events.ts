@@ -12,30 +12,6 @@ const BREAKPOINTS = {
   large: 1280,
 };
 
-const DEFAULT_SETTINGS = {
-  borderWidth: 3,
-  cornerRadius: 20,
-  taperAmount: 15,
-  frontPartOffsetY: 8,
-  dynamicTabWidth: 180,
-  dynamicTabOffset: 25,
-  frontGradientStops: ['#45475a', '#585b70'],
-  frontGradientAngle: 135,
-  backGradientStops: ['#313244', '#45475a'],
-  backGradientAngle: 315,
-  borderGradientStops: ['#cba6f7'],
-  borderGradientAngle: 0,
-  highlightStrength: 0.3,
-  currentImageOpacity: 0.8,
-  imageFit: 'cover',
-  currentBlendMode: 'soft-light',
-  dropShadowEnabled: false,
-  shadowColor: '#000000',
-  shadowBlur: 10,
-  shadowOffsetX: 2,
-  shadowOffsetY: 4,
-  shadowOpacity: 0.3,
-};
 
 const RIPPLE_DURATION = 0.44;
 const COLLAPSE_DURATION = 0.32;
@@ -125,7 +101,7 @@ import {
   shadowToggle,
   iconShapeSelect,
 } from './dom-elements.ts';
-import { loadedImage, loadedImageBase64, resetLoadedImage, getSettings, updateSettings } from './state.ts';
+import { loadedImage, loadedImageBase64, resetLoadedImage, getSettings, updateSettings, defaultSettings } from './state.ts';
 import { renderGradientStopsUI, updateGradientPreview } from './gradients.ts';
 type GradientType = 'front' | 'back' | 'border';
 import { renderShadowControls } from './shadow.ts';
@@ -420,7 +396,7 @@ async function suggestColorsFromImageButton() {
 
 function resetToDefault() {
   if (confirm('Reset all settings to default? This will clear your current configuration.')) {
-    updateSettings(DEFAULT_SETTINGS);
+    updateSettings(defaultSettings);
     updateControlsFromState();
     ['front', 'back', 'border'].forEach(renderGradientStopsUI);
     renderShadowControls();
