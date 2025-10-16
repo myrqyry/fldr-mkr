@@ -3,7 +3,10 @@ import { settings } from './state.ts';
 import { drawFolderIcon } from './canvas.ts';
 import { saveSettings, debounce } from './utils.ts';
 
-// Function to update the gradient preview display
+/**
+ * Updates the background of a gradient preview element to reflect the current gradient settings.
+ * @param {string} type - The type of gradient to update ('front', 'back', or 'border').
+ */
 export function updateGradientPreview(type: string): void {
   const stopsKey = `${type}GradientStops`;
   const angleKey = `${type}GradientAngle`;
@@ -33,6 +36,11 @@ export function updateGradientPreview(type: string): void {
   previewEl.style.transition = 'all 0.3s ease';
 }
 
+/**
+ * Dynamically renders the UI controls for a specific gradient type (front, back, or border).
+ * This includes color stop pickers, add/remove buttons, and connects them to the global state.
+ * @param {string} type - The type of gradient to render controls for.
+ */
 export function renderGradientStopsUI(type: string): void {
   const stopsKey = `${type}GradientStops`;
   const angleKey = `${type}GradientAngle`;

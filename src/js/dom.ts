@@ -101,9 +101,12 @@ export {
   shadowToggle,
 } from './dom-elements.ts';
 import { drawFolderIcon } from './drawing.ts';
-import { getSettings, resetLoadedImage, setLoadedImage } from './state.ts';
+import { getSettings, resetLoadedImage, setLoadedImage, updateSettings } from './state.ts';
 
-// Example: Animate the canvas in when shown
+/**
+ * Animates the canvas entrance using GSAP.
+ * Fades and scales the canvas into view.
+ */
 export function animateCanvasIn() {
   if (canvas) {
     gsap.fromTo(
@@ -114,7 +117,10 @@ export function animateCanvasIn() {
   }
 }
 
-// Example: Animate message area for feedback
+/**
+ * Animates the message area entrance using GSAP.
+ * Slides up and fades in the message area.
+ */
 export function animateMessageArea() {
   if (messageArea) {
     gsap.fromTo(
@@ -125,7 +131,11 @@ export function animateMessageArea() {
   }
 }
 
-// --- Update UI from State ---
+/**
+ * Updates all UI controls (sliders, color pickers, etc.) to reflect the current state.
+ * This function is crucial for ensuring the UI is in sync with the underlying settings object,
+ * especially after loading a preset or resetting values.
+ */
 export function updateControlsFromState() {
   const settings = getSettings();
 
@@ -222,7 +232,10 @@ export function updateControlsFromState() {
   if (shadowSpreadValue) shadowSpreadValue.textContent = (settings.shadowSpread ?? 0).toString();
 }
 
-// Reset transform values to defaults
+/**
+ * Resets all image transform-related settings to their default values.
+ * It updates the settings object, refreshes the UI controls, and redraws the icon.
+ */
 export function resetTransformValues() {
   const defaults = {
     imageScaleX: 100,
@@ -239,7 +252,11 @@ export function resetTransformValues() {
   drawFolderIcon();
 }
 
-// --- File Handling Function ---
+/**
+ * Handles the file input (from selection or drag-and-drop).
+ * It validates the file type, reads the image data, and triggers the icon generation process.
+ * @param {File | null} file - The file to be processed. Can be null if no file is selected.
+ */
 export function handleFile(file: File | null): void {
   if (!file) {
     setMessage('No file provided.', 'error');
