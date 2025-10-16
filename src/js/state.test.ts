@@ -30,4 +30,5 @@ describe('state management', () => {
     expect(settingsRef.borderWidth).toBe(defaultSettings.borderWidth);
   });
 
+
 });

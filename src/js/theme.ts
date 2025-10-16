@@ -1,3 +1,4 @@
+import { setMessage } from './utils';
 // Theme Management System
 const THEME_STORAGE_KEY = 'folder-icon-generator-theme';
 
@@ -47,7 +48,6 @@ function applyTheme(theme: string): void {
   
   // Optional: show a message when theme changes (can be commented out if not using message system)
   try {
-    const { setMessage } = require('./utils.js');
     setMessage(`🎨 Theme changed to ${themeNames[theme] || theme}`, 'success');
   } catch (e) {
     // Message system not available, silently continue
