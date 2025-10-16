@@ -33,17 +33,19 @@ A sophisticated web-based folder icon generator with AI-powered color suggestion
 
 1. **Open the Application**
    ```bash
-   # Clone or download this repository
+   # Clone this repository
+   git clone https://github.com/your-username/folder-icon-generator-v2.git
    cd folder-icon-generator-v2
    
-   # Start a local server (choose one)
-   npm run dev          # Port 3000
-   npm start           # Port 8080
-   python3 -m http.server 8080
+   # Install dependencies
+   npm install
+
+   # Start the development server
+   npm run dev
    ```
 
 2. **Generate Your First Icon**
-   - Open your browser to `http://localhost:8080`
+   - Open your browser to the local URL provided by Vite (usually `http://localhost:5173`)
    - Drag and drop an image onto the canvas area
    - Customize colors, shape, and effects using the settings panel
    - Click "Download Icon" to save your creation
@@ -81,34 +83,29 @@ A sophisticated web-based folder icon generator with AI-powered color suggestion
 folder-icon-generator-v2/
 ├── index.html              # Main application interface
 ├── src/
-│   ├── js/                 # JavaScript modules
-│   │   ├── state.js        # Application state management
-│   │   ├── drawing.js      # Canvas drawing and icon generation
-│   │   ├── events.js       # Event handling and user interactions
-│   │   ├── presets.js      # Preset management system
-│   │   ├── gradients.js    # Gradient creation and management
-│   │   ├── shadow.js       # Drop shadow system
-│   │   ├── harmony.js      # Color harmony algorithms
-│   │   ├── gemini-api.js   # AI integration
-│   │   ├── dom-elements.js # DOM element references
-│   │   └── utils.js        # Utility functions
+│   ├── js/                 # TypeScript modules
+│   │   ├── state.ts        # Application state management
+│   │   ├── drawing.ts      # Canvas drawing and icon generation
+│   │   ├── events.ts       # Event handling and user interactions
+│   │   ├── presets.ts      # Preset management system
+│   │   ├── gradients.ts    # Gradient creation and management
+│   │   ├── shadow.ts       # Drop shadow system
+│   │   ├── harmony.ts      # Color harmony algorithms
+│   │   ├── gemini-api.ts   # AI integration
+│   │   ├── dom-elements.ts # DOM element references
+│   │   └── utils.ts        # Utility functions
 │   └── styles/             # CSS stylesheets
-│       ├── style.palette.css    # Color system (Catppuccin theme)
-│       ├── style.layout.css     # Layout and structure
-│       ├── style.controls.css   # UI controls and components
-│       ├── style.animations.css # Animations and transitions
-│       └── style.responsive.css # Mobile responsiveness
-├── docs/                   # Documentation and assets
-├── examples/               # Sample icons and presets
-└── package.json           # Project configuration
+├── main.ts                 # Main application entry point
+├── vite.config.ts          # Vite configuration
+└── package.json            # Project configuration
 ```
 
 ### Technology Stack
-- **Frontend**: Vanilla JavaScript (ES6 modules), HTML5 Canvas
+- **Frontend**: Vanilla TypeScript, Vite, HTML5 Canvas
 - **Styling**: Tailwind CSS utility classes, Custom CSS components
 - **Color System**: Catppuccin color palette
 - **AI Integration**: Google Gemini API
-- **Build System**: None required (pure client-side application)
+- **Build System**: Vite
 
 ### Browser Requirements
 - Modern browsers with ES6 module support
@@ -119,27 +116,24 @@ folder-icon-generator-v2/
 
 ### Local Development
 ```bash
-# Start development server
+# Install dependencies
+npm install
+
+# Start the development server
 npm run dev
-
-# Run on different port
-python3 -m http.server 3000
-
-# Open in browser
-# Navigate to http://localhost:3000
 ```
 
 ### Code Organization
 - **Modular Architecture**: Each feature is separated into its own module
-- **State Management**: Centralized state in `state.js`
-- **Event Handling**: Clean separation of UI events in `events.js`
-- **Drawing Engine**: Optimized canvas operations in `drawing.js`
+- **State Management**: Centralized state in `src/js/state.ts`
+- **Event Handling**: Clean separation of UI events in `src/js/events.ts`
+- **Drawing Engine**: Optimized canvas operations in `src/js/drawing.ts`
 
 ### Adding New Features
-1. Create new module in `src/js/`
-2. Import in `index.html`
-3. Add corresponding CSS in appropriate style file
-4. Update state management if needed
+1. Create a new module in `src/js/`.
+2. Import the new module in `src/main.ts`.
+3. Add corresponding CSS in the appropriate style file under `src/styles/`.
+4. Update state management in `src/js/state.ts` if needed.
 
 ## 🤖 AI Features Setup
 
@@ -166,7 +160,7 @@ The application is fully responsive and optimized for mobile devices:
 - [ ] **Batch Processing**: Generate multiple icons at once
 - [ ] **Template System**: Pre-made folder icon templates
 - [ ] **Animation Preview**: Animated icon previews
-- [ ] **Export Formats**: SVG and ICO format support
+- [x] **Export Formats**: SVG and ICO format support
 - [ ] **Cloud Sync**: Save presets to cloud storage
 - [ ] **Plugin System**: Extensible architecture for custom effects
 
@@ -175,7 +169,7 @@ The application is fully responsive and optimized for mobile devices:
 - [ ] **Layer System**: Multiple image layers support
 - [ ] **Vector Support**: SVG input and manipulation
 - [ ] **Color Picker**: Enhanced color selection tools
-- [ ] **Undo/Redo**: History management system
+- [x] **Undo/Redo**: History management system
 
 ## 🤝 Contributing
 

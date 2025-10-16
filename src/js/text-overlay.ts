@@ -45,7 +45,11 @@ const COMMON_FONTS = [
   'Brush Script MT',
 ];
 
-// Detect if a font is available on the system
+/**
+ * Detects if a font is available on the user's system using the Font Loading API and canvas measurement.
+ * @param {string} fontName - The name of the font to check.
+ * @returns {Promise<boolean>} A promise that resolves to true if the font is available, false otherwise.
+ */
 async function isFontAvailable(fontName: string): Promise<boolean> {
   try {
     // Use the Font Loading API
@@ -71,7 +75,10 @@ async function isFontAvailable(fontName: string): Promise<boolean> {
   }
 }
 
-// Populate font selector with available system fonts
+/**
+ * Populates a select element with available system fonts.
+ * @param {HTMLSelectElement} selectElement - The <select> element to populate with font options.
+ */
 async function populateSystemFonts(selectElement: HTMLSelectElement): Promise<void> {
   const availableFonts: string[] = [];
   
@@ -120,7 +127,9 @@ async function populateSystemFonts(selectElement: HTMLSelectElement): Promise<vo
   }
 }
 
-// Initialize text overlay controls
+/**
+ * Initializes the text overlay controls, sets their initial values from state, and attaches event listeners.
+ */
 export function initTextOverlay(): void {
   const textToggle = document.getElementById('textOverlayToggle') as HTMLInputElement;
   const textControls = document.getElementById('textOverlayControls');
@@ -361,7 +370,12 @@ export function initTextOverlay(): void {
   }
 }
 
-// Draw text overlay on canvas
+/**
+ * Draws the text overlay onto the main canvas.
+ * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
+ * @param {number} width - The width of the canvas drawing area.
+ * @param {number} height - The height of the canvas drawing area.
+ */
 export function drawTextOverlay(ctx: CanvasRenderingContext2D, width: number, height: number): void {
   if (!settings.textOverlayEnabled || !settings.textOverlayContent) return;
 

@@ -9,6 +9,12 @@ import { drawBadge } from './badge.js';
 
 // --- Shape Definitions ---
 
+/**
+ * Defines the path for the back part of the standard folder icon.
+ * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
+ * @param {number} width - The width of the drawing area.
+ * @param {number} height - The height of the drawing area.
+ */
 function defineFolderBackPath(ctx, width, height) {
   const settings = getSettings();
   const backWidth = width - BACK_PANEL_INSET;
@@ -18,6 +24,12 @@ function defineFolderBackPath(ctx, width, height) {
   ctx.roundRect(BACK_PANEL_INSET, BACK_PANEL_INSET, backWidth, backHeight, cornerRadius);
 }
 
+/**
+ * Defines the path for the front part of the standard folder icon, including the tab.
+ * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
+ * @param {number} width - The width of the drawing area.
+ * @param {number} height - The height of the drawing area.
+ */
 function defineFolderFrontPath(ctx, width, height) {
   const settings = getSettings();
   const frontHeight = height - settings.frontPartOffsetY;
@@ -33,6 +45,12 @@ function defineFolderFrontPath(ctx, width, height) {
   }
 }
 
+/**
+ * Defines the path for the back part (main casing) of the hard drive icon.
+ * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
+ * @param {number} width - The width of the drawing area.
+ * @param {number} height - The height of the drawing area.
+ */
 function defineHardDriveBackPath(ctx, width, height) {
     const settings = getSettings();
     const cornerRadius = Math.min(settings.cornerRadius, width / 2, height / 2);
@@ -40,6 +58,12 @@ function defineHardDriveBackPath(ctx, width, height) {
     ctx.roundRect(0, 0, width, height, cornerRadius);
 }
 
+/**
+ * Defines the path for the front part (platter) of the hard drive icon.
+ * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
+ * @param {number} width - The width of the drawing area.
+ * @param {number} height - The height of the drawing area.
+ */
 function defineHardDriveFrontPath(ctx, width, height) {
     const settings = getSettings();
     const inset = width * 0.1;
@@ -50,6 +74,12 @@ function defineHardDriveFrontPath(ctx, width, height) {
     ctx.roundRect(inset, inset, frontWidth, frontHeight, cornerRadius);
 }
 
+/**
+ * Defines the path for the back part (body) of the USB stick icon.
+ * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
+ * @param {number} width - The width of the drawing area.
+ * @param {number} height - The height of the drawing area.
+ */
 function defineUsbStickBackPath(ctx, width, height) {
     const settings = getSettings();
     const bodyWidth = width * 0.7;
@@ -59,6 +89,12 @@ function defineUsbStickBackPath(ctx, width, height) {
     ctx.roundRect(width - bodyWidth, 0, bodyWidth, bodyHeight, cornerRadius);
 }
 
+/**
+ * Defines the path for the front part (connector) of the USB stick icon.
+ * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
+ * @param {number} width - The width of the drawing area.
+ * @param {number} height - The height of the drawing area.
+ */
 function defineUsbStickFrontPath(ctx, width, height) {
     const connectorWidth = width * 0.35;
     const connectorHeight = height * 0.6;
@@ -67,6 +103,12 @@ function defineUsbStickFrontPath(ctx, width, height) {
     ctx.rect(0, connectorY, connectorWidth, connectorHeight);
 }
 
+/**
+ * Defines the path for the back part (main casing) of the network drive icon.
+ * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
+ * @param {number} width - The width of the drawing area.
+ * @param {number} height - The height of the drawing area.
+ */
 function defineNetworkDriveBackPath(ctx, width, height) {
     const settings = getSettings();
     const cornerRadius = Math.min(settings.cornerRadius, width / 2, height / 2);
@@ -74,6 +116,12 @@ function defineNetworkDriveBackPath(ctx, width, height) {
     ctx.roundRect(0, 0, width, height, cornerRadius);
 }
 
+/**
+ * Defines the path for the front part of the network drive icon, including an indicator light.
+ * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
+ * @param {number} width - The width of the drawing area.
+ * @param {number} height - The height of the drawing area.
+ */
 function defineNetworkDriveFrontPath(ctx, width, height) {
     const settings = getSettings();
     const inset = width * 0.15;
@@ -90,6 +138,12 @@ function defineNetworkDriveFrontPath(ctx, width, height) {
 
 // --- Path Dispatchers ---
 
+/**
+ * Calls the appropriate path definition function for the icon's back part based on the current shape setting.
+ * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
+ * @param {number} width - The width of the drawing area.
+ * @param {number} height - The height of the drawing area.
+ */
 function dispatchBackPath(ctx, width, height) {
     const { iconShape } = getSettings();
     switch (iconShape) {
@@ -109,6 +163,12 @@ function dispatchBackPath(ctx, width, height) {
     }
 }
 
+/**
+ * Calls the appropriate path definition function for the icon's front part based on the current shape setting.
+ * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
+ * @param {number} width - The width of the drawing area.
+ * @param {number} height - The height of the drawing area.
+ */
 function dispatchFrontPath(ctx, width, height) {
     const { iconShape } = getSettings();
     switch (iconShape) {
@@ -131,6 +191,14 @@ function dispatchFrontPath(ctx, width, height) {
 
 // --- Core Drawing Logic ---
 
+/**
+ * Main function to draw the complete folder icon on the canvas.
+ * This function orchestrates the entire rendering process. It sets up the canvas,
+ * calculates dimensions, and then draws the back and front parts of the folder,
+ * including gradients, borders, shadows, and any clipped background image.
+ * It also triggers the drawing of text and badge overlays.
+ * Finally, it generates a data URL for downloading the created icon.
+ */
 export function drawFolderIcon() {
   if (!ctx || !canvas) {
     console.error('Canvas or context not available');
@@ -216,6 +284,13 @@ export function drawFolderIcon() {
   }, 10);
 }
 
+/**
+ * Fills the current path on the context with a solid color or a gradient.
+ * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
+ * @param {('front'|'back'|'border')} type - The type of part being filled, to access correct settings.
+ * @param {number} width - The width of the drawing area for gradient calculation.
+ * @param {number} height - The height of the drawing area for gradient calculation.
+ */
 function fillCurrentPath(ctx, type, width, height) {
     const settings = getSettings();
     const gradientStops = settings[`${type}GradientStops`];
@@ -233,6 +308,12 @@ function fillCurrentPath(ctx, type, width, height) {
     ctx.fill();
 }
 
+/**
+ * Strokes the current path on the context, applying border color/gradient and highlight.
+ * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
+ * @param {number} width - The width of the drawing area for gradient calculation.
+ * @param {number} height - The height of the drawing area for gradient calculation.
+ */
 function strokeCurrentPath(ctx, width, height) {
     const settings = getSettings();
     if (settings.borderWidth <= 0) return;
@@ -257,6 +338,15 @@ function strokeCurrentPath(ctx, width, height) {
     }
 }
 
+/**
+ * Calculates the start and end points for a linear gradient.
+ * @param {number} angle - The gradient angle in degrees.
+ * @param {number} width - The width of the area.
+ * @param {number} height - The height of the area.
+ * @param {number} [spread=100] - The spread of the gradient as a percentage.
+ * @param {number} [offsetY=0] - The vertical offset in pixels.
+ * @returns {{x0: number, y0: number, x1: number, y1: number}} The start and end points.
+ */
 function getGradientPoints(angle, width, height, spread = 100, offsetY = 0) {
   const radians = (angle * Math.PI) / 180;
   const cos = Math.cos(radians);
@@ -273,6 +363,15 @@ function getGradientPoints(angle, width, height, spread = 100, offsetY = 0) {
   return { x0, y0, x1, y1 };
 }
 
+/**
+ * Draws a user-provided image onto the canvas, clipped to a specified path.
+ * This function handles image fitting, transformations, and filters.
+ * @param {CanvasRenderingContext2D} ctx - The main canvas rendering context.
+ * @param {HTMLImageElement | null} image - The image to draw.
+ * @param {number} pathWidth - The width of the clipping path area.
+ * @param {number} pathHeight - The height of the clipping path area.
+ * @param {Function} clipPathFn - A function that defines the clipping path.
+ */
 function drawClippedImage(ctx, image, pathWidth, pathHeight, clipPathFn) {
   const settings = getSettings();
   if (!image || !settings.currentImageOpacity || settings.currentImageOpacity === 0) return;
@@ -360,6 +459,9 @@ function drawClippedImage(ctx, image, pathWidth, pathHeight, clipPathFn) {
   ctx.restore();
 }
 
+/**
+ * Shows the main canvas and hides the placeholder.
+ */
 export function showCanvas() {
   const canvasPlaceholder = document.getElementById('canvasPlaceholder');
   const canvasOverlay = document.getElementById('canvasOverlay');
@@ -370,6 +472,9 @@ export function showCanvas() {
     canvasOverlay.style.opacity = '0';
   }
 }
+/**
+ * Hides the main canvas and shows the placeholder.
+ */
 export function hideCanvas() {
   const canvasPlaceholder = document.getElementById('canvasPlaceholder');
   const canvasOverlay = document.getElementById('canvasOverlay');
@@ -380,6 +485,9 @@ export function hideCanvas() {
     canvasOverlay.style.opacity = '0';
   }
 }
+/**
+ * Shows the loading state on the download button.
+ */
 export function showDownloadLoading() {
   const downloadButton = document.getElementById('downloadButton');
   const downloadButtonText = document.getElementById('downloadButtonText');
@@ -388,6 +496,9 @@ export function showDownloadLoading() {
   if (downloadButtonText) downloadButtonText.style.opacity = '0';
   if (downloadSpinner) downloadSpinner.classList.add('active');
 }
+/**
+ * Hides the loading state on the download button.
+ */
 export function hideDownloadLoading() {
   const downloadButton = document.getElementById('downloadButton');
   const downloadButtonText = document.getElementById('downloadButtonText');

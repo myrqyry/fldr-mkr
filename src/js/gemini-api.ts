@@ -16,7 +16,9 @@ const testApiKeyBtn = document.getElementById('testApiKey') as HTMLButtonElement
 const clearApiKeyBtn = document.getElementById('clearApiKey') as HTMLButtonElement | null;
 const apiKeyStatus = document.getElementById('apiKeyStatus') as HTMLElement | null;
 
-// Load saved API key on page load
+/**
+ * Loads the Gemini API key from local storage and populates the input field.
+ */
 export function loadGeminiApiKey() {
   try {
     const savedKey = localStorage.getItem(GEMINI_API_KEY_STORAGE);
@@ -29,7 +31,9 @@ export function loadGeminiApiKey() {
   }
 }
 
-// Save API key to localStorage
+/**
+ * Saves the Gemini API key from the input field to local storage after validation.
+ */
 function saveGeminiApiKey() {
   const apiKey = apiKeyInput?.value?.trim();
 
@@ -56,7 +60,10 @@ function saveGeminiApiKey() {
   }
 }
 
-// Test API key connection using official SDK
+/**
+ * Tests the provided Gemini API key by making a simple request to the API.
+ * Updates the status message with the result of the test.
+ */
 async function testGeminiApiKey() {
   const apiKey = apiKeyInput?.value?.trim();
 
@@ -102,7 +109,9 @@ async function testGeminiApiKey() {
   }
 }
 
-// Clear API key
+/**
+ * Clears the API key from the input field and local storage.
+ */
 function clearGeminiApiKey() {
   if (apiKeyInput) {
     apiKeyInput.value = '';
@@ -120,7 +129,9 @@ function clearGeminiApiKey() {
   }
 }
 
-// Toggle password visibility
+/**
+ * Toggles the visibility of the API key input field between 'text' and 'password'.
+ */
 function toggleApiKeyVisibility() {
   if (!apiKeyInput || !eyeIcon) return;
 
@@ -133,7 +144,11 @@ function toggleApiKeyVisibility() {
   }
 }
 
-// Update status message
+/**
+ * Updates the status message displayed below the API key input field.
+ * @param {string} message - The message to display.
+ * @param {'success' | 'error' | 'warning' | 'info'} [type='info'] - The type of message, which determines its styling.
+ */
 function updateApiKeyStatus(
   message: string,
   type: 'success' | 'error' | 'warning' | 'info' = 'info'
@@ -154,7 +169,11 @@ function updateApiKeyStatus(
   }
 }
 
-// Get CSS class for status type
+/**
+ * Returns the appropriate CSS class string based on the message type.
+ * @param {'success' | 'error' | 'warning' | 'info'} type - The type of message.
+ * @returns {string} The corresponding CSS classes.
+ */
 function getStatusClass(type: 'success' | 'error' | 'warning' | 'info') {
   switch (type) {
     case 'success':
@@ -169,18 +188,29 @@ function getStatusClass(type: 'success' | 'error' | 'warning' | 'info') {
   }
 }
 
-// Get current API key
+/**
+ * Retrieves the currently stored Gemini API key.
+ * @returns {string | null} The API key, or null if not set.
+ */
 export function getGeminiApiKey(): string | null {
   return localStorage.getItem(GEMINI_API_KEY_STORAGE);
 }
 
-// Check if API key is configured
+/**
+ * Checks if a Gemini API key is currently stored and valid.
+ * @returns {boolean} True if an API key is configured, false otherwise.
+ */
 export function isGeminiApiKeyConfigured(): boolean {
   const key = getGeminiApiKey();
   return key !== null && key.trim().length > 0;
 }
 
-// Suggest colors from image using official Gemini SDK with structured output
+/**
+ * Uses the Gemini API to suggest a color palette based on a provided image.
+ * @param {string} imageBase64 - The base64-encoded string of the image.
+ * @returns {Promise<string[]>} A promise that resolves to an array of suggested hex color strings.
+ * @throws {Error} If the API key is not configured, or if the API call fails.
+ */
 export async function suggestColorsFromImage(imageBase64: string): Promise<string[]> {
   const apiKey = getGeminiApiKey();
 
@@ -273,7 +303,9 @@ export async function suggestColorsFromImage(imageBase64: string): Promise<strin
   }
 }
 
-// Setup event listeners
+/**
+ * Sets up all event listeners for the Gemini API key management controls.
+ */
 export function setupGeminiApiControls() {
   console.log('🔧 Setting up Gemini API controls...');
 
