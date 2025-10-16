@@ -4,7 +4,6 @@
  */
 
 export interface FolderIconSettings {
-  iconShape: string;
   borderWidth: number;
   cornerRadius: number;
   taperAmount: number;
@@ -108,7 +107,6 @@ export const BACK_PANEL_INSET = 5;
  * @type {FolderIconSettings}
  */
 export const defaultSettings: FolderIconSettings = {
-  iconShape: 'folder',
   borderWidth: 6,
   cornerRadius: 15,
   taperAmount: 20,
@@ -226,9 +224,7 @@ export let loadedImageBase64: string | null = null;
  * @param {Partial<FolderIconSettings>} newSettings - An object containing the settings to update.
  */
 export function updateSettings(newSettings: Partial<FolderIconSettings>): void {
-  // Mutate the existing settings object instead of reassigning it
-  // This ensures all modules that import 'settings' see the changes.
-  Object.assign(settings, newSettings);
+  settings = { ...settings, ...newSettings };
   saveSettingsToStorage(settings);
 }
 

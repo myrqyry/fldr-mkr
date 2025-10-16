@@ -19,7 +19,6 @@ import {
   tabWidthValue,
   tabOffsetSlider,
   tabOffsetValue,
-  iconShapeSelect,
   frontGradientAngle,
   frontGradientAngleValue,
   frontGradientSpread,
@@ -100,8 +99,14 @@ export {
   shadowPreview,
   shadowToggle,
 } from './dom-elements.ts';
+<<<<<<< HEAD
 import { drawFolderIcon } from './drawing.ts';
 import { getSettings, resetLoadedImage, setLoadedImage, updateSettings } from './state.ts';
+=======
+export { drawFolderIcon, hideCanvas, showCanvas, hideDownloadLoading } from './canvas.ts';
+import { drawFolderIcon } from './canvas.ts';
+import { settings, resetLoadedImage, setLoadedImage } from './state.ts';
+>>>>>>> main
 
 /**
  * Animates the canvas entrance using GSAP.
@@ -131,16 +136,37 @@ export function animateMessageArea() {
   }
 }
 
+<<<<<<< HEAD
 /**
  * Updates all UI controls (sliders, color pickers, etc.) to reflect the current state.
  * This function is crucial for ensuring the UI is in sync with the underlying settings object,
  * especially after loading a preset or resetting values.
  */
-export function updateControlsFromState() {
-  const settings = getSettings();
+=======
+// --- Utility functions (moved to utils.js) ---
+// function setMessage(msg, type = 'default') { ... }
+// function saveSettings() { ... }
+// function loadSettings() { ... }
 
+// --- Preset System (moved to presets.js) ---
+// const presets = { ... };
+// function loadCustomPresets() { ... }
+// function saveCustomPresets(customPresets) { ... }
+// function updateCustomPresetsUI() { ... }
+// function loadCustomPreset(key) { ... }
+// function deleteCustomPreset(key) { ... }
+// function loadPreset(presetKey) { ... }
+// function saveCurrentAsPreset() { ... }
+
+// --- Render Multi-Stop Gradient Controls (moved to gradients.js) ---
+// function renderGradientStopsUI(type) { ... }
+
+// DOM Update and Drawing functions
+
+// --- Update UI from State ---
+>>>>>>> main
+export function updateControlsFromState() {
   // Shape controls
-  if (iconShapeSelect) iconShapeSelect.value = settings.iconShape;
   if (strokeWidthSlider) strokeWidthSlider.value = settings.borderWidth.toString();
   if (strokeWidthValue) strokeWidthValue.textContent = settings.borderWidth.toString();
   if (cornerRadiusSlider) cornerRadiusSlider.value = settings.cornerRadius.toString();
@@ -161,75 +187,116 @@ export function updateControlsFromState() {
 
   // Gradient controls
   if (frontGradientAngle) frontGradientAngle.value = settings.frontGradientAngle.toString();
-  if (frontGradientAngleValue) frontGradientAngleValue.textContent = `${settings.frontGradientAngle}°`;
+  if (frontGradientAngleValue)
+    frontGradientAngleValue.textContent = `${settings.frontGradientAngle}°`;
   if (frontGradientSpread) frontGradientSpread.value = settings.frontGradientSpread.toString();
-  if (frontGradientSpreadValue) frontGradientSpreadValue.textContent = `${settings.frontGradientSpread}%`;
+  if (frontGradientSpreadValue)
+    frontGradientSpreadValue.textContent = `${settings.frontGradientSpread}%`;
   if (frontGradientOffsetY) frontGradientOffsetY.value = settings.frontGradientOffsetY.toString();
-  if (frontGradientOffsetYValue) frontGradientOffsetYValue.textContent = `${settings.frontGradientOffsetY}px`;
+  if (frontGradientOffsetYValue)
+    frontGradientOffsetYValue.textContent = `${settings.frontGradientOffsetY}px`;
 
   if (backGradientAngle) backGradientAngle.value = settings.backGradientAngle.toString();
   if (backGradientAngleValue) backGradientAngleValue.textContent = `${settings.backGradientAngle}°`;
   if (backGradientSpread) backGradientSpread.value = settings.backGradientSpread.toString();
-  if (backGradientSpreadValue) backGradientSpreadValue.textContent = `${settings.backGradientSpread}%`;
+  if (backGradientSpreadValue)
+    backGradientSpreadValue.textContent = `${settings.backGradientSpread}%`;
   if (backGradientOffsetY) backGradientOffsetY.value = settings.backGradientOffsetY.toString();
-  if (backGradientOffsetYValue) backGradientOffsetYValue.textContent = `${settings.backGradientOffsetY}px`;
+  if (backGradientOffsetYValue)
+    backGradientOffsetYValue.textContent = `${settings.backGradientOffsetY}px`;
 
   if (borderGradientAngle) borderGradientAngle.value = settings.borderGradientAngle.toString();
-  if (borderGradientAngleValue) borderGradientAngleValue.textContent = `${settings.borderGradientAngle}°`;
+  if (borderGradientAngleValue)
+    borderGradientAngleValue.textContent = `${settings.borderGradientAngle}°`;
   if (borderGradientSpread) borderGradientSpread.value = settings.borderGradientSpread.toString();
-  if (borderGradientSpreadValue) borderGradientSpreadValue.textContent = `${settings.borderGradientSpread}%`;
-  if (borderGradientOffsetY) borderGradientOffsetY.value = settings.borderGradientOffsetY.toString();
-  if (borderGradientOffsetYValue) borderGradientOffsetYValue.textContent = `${settings.borderGradientOffsetY}px`;
+  if (borderGradientSpreadValue)
+    borderGradientSpreadValue.textContent = `${settings.borderGradientSpread}%`;
+  if (borderGradientOffsetY)
+    borderGradientOffsetY.value = settings.borderGradientOffsetY.toString();
+  if (borderGradientOffsetYValue)
+    borderGradientOffsetYValue.textContent = `${settings.borderGradientOffsetY}px`;
 
   // Image & effects
-  if (highlightStrengthSlider) highlightStrengthSlider.value = String(settings.highlightStrength * 100);
-  if (highlightStrengthValue) highlightStrengthValue.textContent = Math.round(settings.highlightStrength * 100).toString();
+  if (highlightStrengthSlider)
+    highlightStrengthSlider.value = String(settings.highlightStrength * 100);
+  if (highlightStrengthValue)
+    highlightStrengthValue.textContent = Math.round(settings.highlightStrength * 100).toString();
   if (imageOpacitySlider) imageOpacitySlider.value = String(settings.currentImageOpacity * 100);
-  if (imageOpacityValue) imageOpacityValue.textContent = Math.round(settings.currentImageOpacity * 100).toString();
+  if (imageOpacityValue)
+    imageOpacityValue.textContent = Math.round(settings.currentImageOpacity * 100).toString();
   if (imageFitSelect) imageFitSelect.value = settings.imageFit;
   if (blendModeSelect) blendModeSelect.value = settings.currentBlendMode;
 
   // Image filter controls
-  if (imageBlurSlider) imageBlurSlider.value = (settings.imageBlur ?? 0).toString();
-  if (imageBlurValue) imageBlurValue.textContent = (settings.imageBlur ?? 0).toString();
-  if (imageBrightnessSlider) imageBrightnessSlider.value = (settings.imageBrightness ?? 100).toString();
-  if (imageBrightnessValue) imageBrightnessValue.textContent = (settings.imageBrightness ?? 100).toString();
-  if (imageContrastSlider) imageContrastSlider.value = (settings.imageContrast ?? 100).toString();
-  if (imageContrastValue) imageContrastValue.textContent = (settings.imageContrast ?? 100).toString();
-  if (imageSaturationSlider) imageSaturationSlider.value = (settings.imageSaturation ?? 100).toString();
-  if (imageSaturationValue) imageSaturationValue.textContent = (settings.imageSaturation ?? 100).toString();
+  const blur = settings.imageBlur ?? 0;
+  if (imageBlurSlider) imageBlurSlider.value = blur.toString();
+  if (imageBlurValue) imageBlurValue.textContent = blur.toString();
+
+  const brightness = settings.imageBrightness ?? 100;
+  if (imageBrightnessSlider) imageBrightnessSlider.value = brightness.toString();
+  if (imageBrightnessValue) imageBrightnessValue.textContent = brightness.toString();
+
+  const contrast = settings.imageContrast ?? 100;
+  if (imageContrastSlider) imageContrastSlider.value = contrast.toString();
+  if (imageContrastValue) imageContrastValue.textContent = contrast.toString();
+
+  const saturation = settings.imageSaturation ?? 100;
+  if (imageSaturationSlider) imageSaturationSlider.value = saturation.toString();
+  if (imageSaturationValue) imageSaturationValue.textContent = saturation.toString();
 
   // Image transform controls
-  if (imageScaleXSlider) imageScaleXSlider.value = (settings.imageScaleX ?? 100).toString();
-  if (imageScaleXValue) imageScaleXValue.textContent = (settings.imageScaleX ?? 100).toString();
-  if (imageScaleYSlider) imageScaleYSlider.value = (settings.imageScaleY ?? 100).toString();
-  if (imageScaleYValue) imageScaleYValue.textContent = (settings.imageScaleY ?? 100).toString();
-  if (imageOffsetXSlider) imageOffsetXSlider.value = (settings.imageOffsetX ?? 0).toString();
-  if (imageOffsetXValue) imageOffsetXValue.textContent = (settings.imageOffsetX ?? 0).toString();
-  if (imageOffsetYSlider) imageOffsetYSlider.value = (settings.imageOffsetY ?? 0).toString();
-  if (imageOffsetYValue) imageOffsetYValue.textContent = (settings.imageOffsetY ?? 0).toString();
-  if (imageSkewXSlider) imageSkewXSlider.value = (settings.imageSkewX ?? 0).toString();
-  if (imageSkewXValue) imageSkewXValue.textContent = (settings.imageSkewX ?? 0).toString();
-  if (imageSkewYSlider) imageSkewYSlider.value = (settings.imageSkewY ?? 0).toString();
-  if (imageSkewYValue) imageSkewYValue.textContent = (settings.imageSkewY ?? 0).toString();
-  if (imageSkewZSlider) imageSkewZSlider.value = (settings.imageSkewZ ?? 0).toString();
-  if (imageSkewZValue) imageSkewZValue.textContent = (settings.imageSkewZ ?? 0).toString();
-  if (imageRotationSlider) imageRotationSlider.value = (settings.imageRotation ?? 0).toString();
-  if (imageRotationValue) imageRotationValue.textContent = (settings.imageRotation ?? 0).toString();
+  const scaleX = settings.imageScaleX ?? 100;
+  if (imageScaleXSlider) imageScaleXSlider.value = scaleX.toString();
+  if (imageScaleXValue) imageScaleXValue.textContent = scaleX.toString();
+
+  const scaleY = settings.imageScaleY ?? 100;
+  if (imageScaleYSlider) imageScaleYSlider.value = scaleY.toString();
+  if (imageScaleYValue) imageScaleYValue.textContent = scaleY.toString();
+
+  const offsetX = settings.imageOffsetX ?? 0;
+  if (imageOffsetXSlider) imageOffsetXSlider.value = offsetX.toString();
+  if (imageOffsetXValue) imageOffsetXValue.textContent = offsetX.toString();
+
+  const offsetY = settings.imageOffsetY ?? 0;
+  if (imageOffsetYSlider) imageOffsetYSlider.value = offsetY.toString();
+  if (imageOffsetYValue) imageOffsetYValue.textContent = offsetY.toString();
+
+  const skewX = settings.imageSkewX ?? 0;
+  if (imageSkewXSlider) imageSkewXSlider.value = skewX.toString();
+  if (imageSkewXValue) imageSkewXValue.textContent = skewX.toString();
+
+  const skewY = settings.imageSkewY ?? 0;
+  if (imageSkewYSlider) imageSkewYSlider.value = skewY.toString();
+  if (imageSkewYValue) imageSkewYValue.textContent = skewY.toString();
+
+  const skewZ = settings.imageSkewZ ?? 0;
+  if (imageSkewZSlider) imageSkewZSlider.value = skewZ.toString();
+  if (imageSkewZValue) imageSkewZValue.textContent = skewZ.toString();
+
+  const rotation = settings.imageRotation ?? 0;
+  if (imageRotationSlider) imageRotationSlider.value = rotation.toString();
+  if (imageRotationValue) imageRotationValue.textContent = rotation.toString();
 
   // Shadow controls
   if (shadowToggle) shadowToggle.checked = settings.dropShadowEnabled;
   if (shadowColorPicker) shadowColorPicker.value = settings.shadowColor;
+
   if (shadowBlurSlider) shadowBlurSlider.value = settings.shadowBlur.toString();
   if (shadowBlurValue) shadowBlurValue.textContent = settings.shadowBlur.toString();
+
   if (shadowOffsetXSlider) shadowOffsetXSlider.value = settings.shadowOffsetX.toString();
   if (shadowOffsetXValue) shadowOffsetXValue.textContent = settings.shadowOffsetX.toString();
+
   if (shadowOffsetYSlider) shadowOffsetYSlider.value = settings.shadowOffsetY.toString();
   if (shadowOffsetYValue) shadowOffsetYValue.textContent = settings.shadowOffsetY.toString();
+
   if (shadowOpacitySlider) shadowOpacitySlider.value = String(settings.shadowOpacity * 100);
-  if (shadowOpacityValue) shadowOpacityValue.textContent = Math.round(settings.shadowOpacity * 100).toString();
-  if (shadowSpreadSlider) shadowSpreadSlider.value = (settings.shadowSpread ?? 0).toString();
-  if (shadowSpreadValue) shadowSpreadValue.textContent = (settings.shadowSpread ?? 0).toString();
+  if (shadowOpacityValue)
+    shadowOpacityValue.textContent = Math.round(settings.shadowOpacity * 100).toString();
+
+  const shadowSpread = settings.shadowSpread ?? 0;
+  if (shadowSpreadSlider) shadowSpreadSlider.value = shadowSpread.toString();
+  if (shadowSpreadValue) shadowSpreadValue.textContent = shadowSpread.toString();
 }
 
 /**
@@ -237,19 +304,56 @@ export function updateControlsFromState() {
  * It updates the settings object, refreshes the UI controls, and redraws the icon.
  */
 export function resetTransformValues() {
-  const defaults = {
-    imageScaleX: 100,
-    imageScaleY: 100,
-    imageOffsetX: 0,
-    imageOffsetY: 0,
-    imageSkewX: 0,
-    imageSkewY: 0,
-    imageSkewZ: 0,
-    imageRotation: 0,
-  };
-  updateSettings(defaults);
-  updateControlsFromState();
-  drawFolderIcon();
+  // Reset scale controls
+  if (imageScaleXSlider) {
+    imageScaleXSlider.value = '100';
+    if (imageScaleXValue) imageScaleXValue.textContent = '100';
+    // Trigger change event to update settings
+    imageScaleXSlider.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  if (imageScaleYSlider) {
+    imageScaleYSlider.value = '100';
+    if (imageScaleYValue) imageScaleYValue.textContent = '100';
+    imageScaleYSlider.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // Reset offset controls
+  if (imageOffsetXSlider) {
+    imageOffsetXSlider.value = '0';
+    if (imageOffsetXValue) imageOffsetXValue.textContent = '0';
+    imageOffsetXSlider.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  if (imageOffsetYSlider) {
+    imageOffsetYSlider.value = '0';
+    if (imageOffsetYValue) imageOffsetYValue.textContent = '0';
+    imageOffsetYSlider.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // Reset skew controls
+  if (imageSkewXSlider) {
+    imageSkewXSlider.value = '0';
+    if (imageSkewXValue) imageSkewXValue.textContent = '0';
+    imageSkewXSlider.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  if (imageSkewYSlider) {
+    imageSkewYSlider.value = '0';
+    if (imageSkewYValue) imageSkewYValue.textContent = '0';
+    imageSkewYSlider.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  if (imageSkewZSlider) {
+    imageSkewZSlider.value = '0';
+    if (imageSkewZValue) imageSkewZValue.textContent = '0';
+    imageSkewZSlider.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // Reset rotation control
+  if (imageRotationSlider) {
+    imageRotationSlider.value = '0';
+    if (imageRotationValue) imageRotationValue.textContent = '0';
+    imageRotationSlider.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  // The canvas will be updated by the event listeners triggered above
 }
 
 /**
@@ -276,7 +380,7 @@ export function handleFile(file: File | null): void {
     img.onload = () => {
       setLoadedImage(img, (e.target!.result as string).split(',')[1]);
       setMessage('✅ Image loaded. Generating icon...', 'success');
-      drawFolderIcon();
+      drawFolderIcon(); // Draw immediately after image loads
     };
     img.onerror = () => {
       setMessage('❌ Error loading image data.', 'error');
@@ -291,3 +395,16 @@ export function handleFile(file: File | null): void {
   };
   reader.readAsDataURL(file);
 }
+
+// --- Event Listeners (moved to events.js) ---
+// document.addEventListener('DOMContentLoaded', () => { ... });
+// imageInput.addEventListener('change', handleImageUpload);
+// ... and all other event listeners ...
+
+// --- Initialization (will be in events.js or a main app.js if created) ---
+// loadSettings();
+// updateControlsFromState();
+// drawFolderIcon();
+// updateCustomPresetsUI();
+// ['front', 'back', 'border'].forEach(renderGradientStopsUI);
+// renderShadowControls();
