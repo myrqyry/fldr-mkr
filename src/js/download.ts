@@ -7,6 +7,12 @@ const DEFAULT_DOWNLOAD_SIZE = 512;
 const SUPER_SCALE_FACTOR = 2;
 const ICO_SIZE = 256;
 
+/**
+ * Initiates the icon download process.
+ * This function serves as the main entry point for downloading the generated icon.
+ * It checks for the existence of the canvas and its content, then delegates
+ * the download to a specific function based on the selected format (PNG, WebP, SVG, ICO).
+ */
 export function downloadIcon(): void {
   animateCanvasIn();
 
@@ -55,6 +61,14 @@ export function downloadIcon(): void {
   }
 }
 
+/**
+ * Handles the download process for PNG format.
+ * It scales the canvas to the desired size, using a high-quality resizing
+ * algorithm (super-scaling if necessary), and triggers the download.
+ * @param {HTMLCanvasElement} sourceCanvas - The original canvas element with the icon.
+ * @param {HTMLAnchorElement} link - The anchor element to trigger the download.
+ * @param {number} baseSize - The target size (width or height) for the download.
+ */
 function downloadAsPNG(
   sourceCanvas: HTMLCanvasElement,
   link: HTMLAnchorElement,
@@ -87,6 +101,14 @@ function downloadAsPNG(
   );
 }
 
+/**
+ * Handles the download process for WebP format.
+ * Similar to PNG download, it scales the canvas and triggers the download,
+ * but encodes the image as WebP.
+ * @param {HTMLCanvasElement} sourceCanvas - The original canvas element with the icon.
+ * @param {HTMLAnchorElement} link - The anchor element to trigger the download.
+ * @param {number} baseSize - The target size (width or height) for the download.
+ */
 function downloadAsWebP(
   sourceCanvas: HTMLCanvasElement,
   link: HTMLAnchorElement,
@@ -119,6 +141,13 @@ function downloadAsWebP(
   );
 }
 
+/**
+ * Handles the download process for ICO format.
+ * It resizes the canvas to the standard ICO size (256x256), converts the
+ * PNG data to an ICO file structure, and triggers the download.
+ * @param {HTMLCanvasElement} sourceCanvas - The original canvas element with the icon.
+ * @param {HTMLAnchorElement} link - The anchor element to trigger the download.
+ */
 function downloadAsICO(sourceCanvas: HTMLCanvasElement, link: HTMLAnchorElement): void {
   const downloadCanvas = document.createElement('canvas');
   downloadCanvas.width = ICO_SIZE;
@@ -147,6 +176,13 @@ function downloadAsICO(sourceCanvas: HTMLCanvasElement, link: HTMLAnchorElement)
   );
 }
 
+/**
+ * Handles the download process for SVG format.
+ * It generates an SVG string representing the icon based on current settings
+ * and triggers the download.
+ * @param {HTMLAnchorElement} link - The anchor element to trigger the download.
+ * @param {number} baseSize - The target size for the SVG's width and height.
+ */
 function downloadAsSVG(link: HTMLAnchorElement, baseSize: number): void {
   const svgContent = generateFolderIconSVG(baseSize, baseSize);
   const svgBlob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
@@ -154,6 +190,12 @@ function downloadAsSVG(link: HTMLAnchorElement, baseSize: number): void {
   setMessage(`✅ Icon downloaded as ${baseSize}px SVG!`, 'success');
 }
 
+/**
+ * Calculates the final dimensions for a downloaded image while maintaining aspect ratio.
+ * @param {HTMLCanvasElement} sourceCanvas - The source canvas to get the original aspect ratio from.
+ * @param {number} baseSize - The target size for the longest edge of the image.
+ * @returns {{downloadWidth: number, downloadHeight: number}} The calculated width and height.
+ */
 function getScaledDimensions(
   sourceCanvas: HTMLCanvasElement,
   baseSize: number
@@ -171,6 +213,14 @@ function getScaledDimensions(
   };
 }
 
+/**
+ * Resizes a canvas to a specific width and height and draws a source canvas onto it.
+ * This is used for simple downscaling.
+ * @param {HTMLCanvasElement} targetCanvas - The canvas to resize and draw into.
+ * @param {number} width - The target width.
+ * @param {number} height - The target height.
+ * @param {HTMLCanvasElement} sourceCanvas - The canvas to draw from.
+ */
 function resizeCanvas(
   targetCanvas: HTMLCanvasElement,
   width: number,
@@ -188,6 +238,17 @@ function resizeCanvas(
   targetCtx.drawImage(sourceCanvas, 0, 0, width, height);
 }
 
+/**
+ * A high-quality image resizing function for upscaling.
+ * It first scales the image up to a much larger size in a temporary canvas,
+ * and then scales it down to the final target size. This two-step process
+ * results in a smoother, higher-quality image than a direct upscale.
+ * @param {HTMLCanvasElement} targetCanvas - The final canvas to draw the result to.
+ * @param {HTMLCanvasElement} sourceCanvas - The original, smaller canvas.
+ * @param {number} width - The final target width.
+ * @param {number} height - The final target height.
+ * @param {number} scaleFactor - The amount of upscaling required.
+ */
 function superScaleAndResize(
   targetCanvas: HTMLCanvasElement,
   sourceCanvas: HTMLCanvasElement,
@@ -221,6 +282,12 @@ function superScaleAndResize(
   targetCtx.drawImage(superCanvas, 0, 0, width, height);
 }
 
+/**
+ * Triggers a file download in the browser.
+ * @param {Blob} blob - The Blob object containing the file data.
+ * @param {HTMLAnchorElement} link - The anchor element to use for the download.
+ * @param {string} filename - The desired filename for the downloaded file.
+ */
 function triggerBlobDownload(blob: Blob, link: HTMLAnchorElement, filename: string): void {
   const url = URL.createObjectURL(blob);
   link.href = url;
@@ -229,6 +296,14 @@ function triggerBlobDownload(blob: Blob, link: HTMLAnchorElement, filename: stri
   setTimeout(() => URL.revokeObjectURL(url), 100);
 }
 
+/**
+ * Generates an SVG string representation of the folder icon.
+ * This is a simplified representation and may not capture all visual details
+ * from the canvas version, but provides a scalable vector alternative.
+ * @param {number} width - The width of the SVG.
+ * @param {number} height - The height of the SVG.
+ * @returns {string} The SVG content as a string.
+ */
 function generateFolderIconSVG(width: number, height: number): string {
   const border = settings.borderWidth;
   const corner = settings.cornerRadius;
@@ -263,6 +338,12 @@ function generateFolderIconSVG(width: number, height: number): string {
 </svg>`;
 }
 
+/**
+ * Converts a PNG buffer into a basic ICO file format.
+ * This function creates the necessary headers for a single-image ICO file.
+ * @param {Uint8Array[]} pngBuffers - An array containing the PNG data as a Uint8Array.
+ * @returns {Blob} A Blob representing the ICO file.
+ */
 function pngToIco(pngBuffers: Uint8Array[]): Blob {
   const png = pngBuffers[0];
   const header = new Uint8Array(6);

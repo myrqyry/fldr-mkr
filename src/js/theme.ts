@@ -1,7 +1,10 @@
 // Theme Management System
 const THEME_STORAGE_KEY = 'folder-icon-generator-theme';
 
-// Initialize theme on page load
+/**
+ * Initializes the theme system.
+ * It loads the saved theme from local storage, applies it, and sets up the theme selector dropdown.
+ */
 export function initTheme(): void {
   const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'catppuccin-mocha';
   applyTheme(savedTheme);
@@ -18,7 +21,10 @@ export function initTheme(): void {
   }
 }
 
-// Apply theme to document
+/**
+ * Applies a specified theme to the document by setting the 'data-theme' attribute on the body.
+ * @param {string} theme - The name of the theme to apply.
+ */
 function applyTheme(theme: string): void {
   document.body.setAttribute('data-theme', theme);
   
@@ -55,7 +61,10 @@ function applyTheme(theme: string): void {
   }
 }
 
-// Export current theme getter
+/**
+ * Gets the currently applied theme from the document body's 'data-theme' attribute.
+ * @returns {string} The name of the current theme.
+ */
 export function getCurrentTheme(): string {
   return document.body.getAttribute('data-theme') || 'catppuccin-mocha';
 }

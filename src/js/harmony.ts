@@ -6,7 +6,11 @@ import { saveSettings, setMessage } from './utils.ts';
 
 type HarmonyType = 'complementary' | 'analogous' | 'triadic' | 'monochromatic';
 
-// Color conversion utilities
+/**
+ * Converts a HEX color string to an HSL color array.
+ * @param {string} hex - The hex color string (e.g., '#RRGGBB').
+ * @returns {[number, number, number]} An array containing the HSL values [hue, saturation, lightness].
+ */
 function hexToHsl(hex: string): [number, number, number] {
   const r = parseInt(hex.slice(1, 3), 16) / 255;
   const g = parseInt(hex.slice(3, 5), 16) / 255;
@@ -38,6 +42,13 @@ function hexToHsl(hex: string): [number, number, number] {
   return [h * 360, s * 100, l * 100];
 }
 
+/**
+ * Converts an HSL color value to a HEX color string.
+ * @param {number} h - Hue (0-360).
+ * @param {number} s - Saturation (0-100).
+ * @param {number} l - Lightness (0-100).
+ * @returns {string} The hex color string.
+ */
 function hslToHex(h: number, s: number, l: number): string {
   h /= 360;
   s /= 100;
@@ -53,7 +64,10 @@ function hslToHex(h: number, s: number, l: number): string {
   return `#${f(0)}${f(8)}${f(4)}`;
 }
 
-// Main color harmony generation function
+/**
+ * Generates a color palette based on a specified harmony type and applies it to the icon's gradients.
+ * @param {HarmonyType} type - The type of color harmony to generate ('complementary', 'analogous', 'triadic', 'monochromatic').
+ */
 export function generateColorHarmony(type: HarmonyType): void {
   // Use the first front gradient color as the base
   const baseColor = settings.frontGradientStops[0] || '#89b4fa';
@@ -94,7 +108,9 @@ export function generateColorHarmony(type: HarmonyType): void {
   setMessage(`🌈 Applied ${type} harmony!`, 'success');
 }
 
-// Setup event listeners for harmony buttons
+/**
+ * Sets up the event listeners for the color harmony buttons.
+ */
 export function setupHarmonyControls() {
   console.log('🔧 Setting up color harmony controls...');
 

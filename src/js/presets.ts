@@ -579,6 +579,10 @@ const presets: PresetCollection = {
   },
 };
 
+/**
+ * Loads custom presets from local storage.
+ * @returns {CustomPresetMap} A map of custom presets.
+ */
 function loadCustomPresets(): CustomPresetMap {
   try {
     const saved = localStorage.getItem(CUSTOM_PRESETS_KEY); // CUSTOM_PRESETS_KEY is in dom.js
@@ -594,6 +598,10 @@ function loadCustomPresets(): CustomPresetMap {
 window.loadCustomPreset = loadCustomPreset;
 window.deleteCustomPreset = deleteCustomPreset;
 
+/**
+ * Saves the custom presets map to local storage.
+ * @param {CustomPresetMap} customPresets - The map of custom presets to save.
+ */
 function saveCustomPresets(customPresets: CustomPresetMap): void {
   try {
     localStorage.setItem(CUSTOM_PRESETS_KEY, JSON.stringify(customPresets)); // CUSTOM_PRESETS_KEY is in dom.js
@@ -603,6 +611,10 @@ function saveCustomPresets(customPresets: CustomPresetMap): void {
   }
 }
 
+/**
+ * Renders the list of custom presets in the UI.
+ * Hides the custom presets section if none exist.
+ */
 export function updateCustomPresetsUI(): void {
   const customPresets = loadCustomPresets();
   const hasCustomPresets = Object.keys(customPresets).length > 0;
@@ -631,6 +643,10 @@ export function updateCustomPresetsUI(): void {
   });
 }
 
+/**
+ * Loads a specific custom preset by its key and applies its settings.
+ * @param {string} key - The key of the custom preset to load.
+ */
 function loadCustomPreset(key: string): void {
   const customPresets = loadCustomPresets();
   if (customPresets[key]) {
@@ -657,6 +673,10 @@ function loadCustomPreset(key: string): void {
   }
 }
 
+/**
+ * Deletes a custom preset after user confirmation.
+ * @param {string} key - The key of the custom preset to delete.
+ */
 function deleteCustomPreset(key: string): void {
   if (confirm('Are you sure you want to delete this preset?')) {
     const customPresets = loadCustomPresets();
@@ -667,6 +687,10 @@ function deleteCustomPreset(key: string): void {
   }
 }
 
+/**
+ * Loads a built-in preset by its key and applies its settings.
+ * @param {keyof typeof presets} presetKey - The key of the built-in preset to load.
+ */
 export function loadPreset(presetKey: keyof typeof presets): void {
   if (presets[presetKey]) {
     // Deep merge for presets as well
@@ -692,6 +716,10 @@ export function loadPreset(presetKey: keyof typeof presets): void {
   }
 }
 
+/**
+ * Saves the current icon settings as a new custom preset.
+ * Prompts the user for a name and saves the preset to local storage.
+ */
 export function saveCurrentAsPreset() {
   const name = prompt('Enter a name for this preset:');
   if (name && name.trim()) {

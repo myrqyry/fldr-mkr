@@ -34,6 +34,9 @@ let settingsHistory: string[] = [];
 let currentHistoryIndex = -1;
 const MAX_HISTORY_SIZE = 50;
 
+/**
+ * Saves the current application state to the history stack for undo/redo functionality.
+ */
 function saveToHistory() {
   const currentState = JSON.stringify(settings);
   // Remove any history after current index (for when we undo then make new changes)
@@ -49,6 +52,9 @@ function saveToHistory() {
   logger.log(`📝 Saved state to history (index: ${currentHistoryIndex})`);
 }
 
+/**
+ * Reverts the application state to the previous state in the history stack.
+ */
 function undo() {
   if (currentHistoryIndex > 0) {
     currentHistoryIndex--;
@@ -65,6 +71,9 @@ function undo() {
   }
 }
 
+/**
+ * Advances the application state to the next state in the history stack (re-applies an undone change).
+ */
 function redo() {
   if (currentHistoryIndex < settingsHistory.length - 1) {
     currentHistoryIndex++;
@@ -87,6 +96,9 @@ saveToHistory();
 // All interactive buttons and collapsible panels now have GSAP-powered Material 3 expressive animations and ripple effects.
 // No markup changes needed for most buttons, as ripple is JS/CSS driven. Collapsible panels are now fully animated and accessible.
 // Event handlers and listeners
+/**
+ * Sets up the event listener for the main shadow enable/disable toggle switch.
+ */
 import {
   updateControlsFromState,
   handleFile,
@@ -118,6 +130,9 @@ import {
 import { downloadIcon } from './download.ts';
 
 // Setup shadow toggle functionality
+/**
+ * Sets up the event listener for the main shadow enable/disable toggle switch.
+ */
 function setupShadowToggle() {
   try {
     logger.log('🔧 Setting up shadow toggle...');
@@ -239,7 +254,9 @@ export function setupGradientControls() {
   }
 }
 
-// Function to initialize all gradient previews
+/**
+ * Initializes the gradient preview swatches for all gradient types.
+ */
 function setupGradientPreviews() {
   logger.log('🔧 Setting up gradient previews...');
   ['front', 'back', 'border'].forEach((rawType) => {
@@ -250,6 +267,11 @@ function setupGradientPreviews() {
 
 import { gsap } from 'gsap';
 
+/**
+ * Animates the expansion or collapse of a menu section.
+ * @param {HTMLElement} content - The content element to animate.
+ * @param {boolean} expand - True to expand, false to collapse.
+ */
 function animateExpandCollapse(content: HTMLElement, expand: boolean) {
   // Animate height and opacity for expressive Material 3 feel
   if (expand) {
@@ -317,6 +339,9 @@ function animateExpandCollapse(content: HTMLElement, expand: boolean) {
   }
 }
 
+/**
+ * Initializes all collapsible menu sections on the page.
+ */
 function initCollapsibleMenus() {
   logger.log('🔧 Initializing collapsible menus...');
   let attempts = 0;
@@ -391,6 +416,10 @@ function initCollapsibleMenus() {
 }
 
 // --- Material 3 Ripple Effect for Buttons ---
+/**
+ * Creates a ripple effect on a button element at the specified event location.
+ * @param {PointerEvent} e - The pointer event that triggered the ripple.
+ */
 function createRipple(e: PointerEvent) {
   const button = e.currentTarget as HTMLElement;
   if (!button) return;
@@ -434,6 +463,9 @@ function createRipple(e: PointerEvent) {
   );
 }
 
+/**
+ * Sets up the Material Design-style ripple effect for all designated buttons.
+ */
 function setupMaterialRipple() {
   // All interactive buttons
   const selectors = [
@@ -548,6 +580,13 @@ export function setupFileHandling() {
 }
 
 // Generic Control Listeners for non-color controls
+/**
+ * A helper function to set up a debounced event listener for a slider control.
+ * @param {string} sliderId - The ID of the slider input element.
+ * @param {string} valueDisplayId - The ID of the element that displays the slider's value.
+ * @param {string} settingKey - The key in the settings object to update.
+ * @param {boolean} [isPercent=false] - Whether the value should be treated as a percentage.
+ */
 function setupSimpleSliderListener(
   sliderId: string,
   valueDisplayId: string,
@@ -733,6 +772,9 @@ export function setupEnhancedFeatures() {
 }
 
 // Quick Actions Functions
+/**
+ * Randomizes the gradient colors for the front, back, and border of the icon.
+ */
 function randomizeColors() {
   saveToHistory();
   const generateRandomColor = () =>
@@ -749,6 +791,9 @@ function randomizeColors() {
   setMessage('🎨 Colors randomized!', 'success');
 }
 
+/**
+ * An async function that triggers the Gemini API to suggest colors based on the loaded image.
+ */
 async function suggestColorsFromImageButton() {
   try {
     // Check if API key is configured
@@ -821,6 +866,9 @@ async function suggestColorsFromImageButton() {
   }
 }
 
+/**
+ * Resets all settings to their default values after a confirmation prompt.
+ */
 function resetToDefault() {
   if (confirm('Reset all settings to default? This will clear your current configuration.')) {
     // Reset to defaults
@@ -833,6 +881,9 @@ function resetToDefault() {
   }
 }
 
+/**
+ * Copies the current settings object to the clipboard as a JSON string.
+ */
 function copySettings() {
   try {
     const settingsJSON = JSON.stringify(settings, null, 2);
@@ -842,6 +893,9 @@ function copySettings() {
   }
 }
 
+/**
+ * Pastes settings from the clipboard, parsing them as JSON and applying them to the application.
+ */
 async function pasteSettings() {
   try {
     const text = await navigator.clipboard.readText();
@@ -959,6 +1013,9 @@ export function setupKeyboardShortcuts() {
 }
 
 // Update canvas size based on screen size
+/**
+ * Dynamically updates the canvas dimensions based on the viewport width.
+ */
 function updateCanvasSize() {
   const canvas = document.getElementById('outputCanvas');
   const placeholder = document.getElementById('canvasPlaceholder');
@@ -998,6 +1055,9 @@ function updateCanvasSize() {
 }
 
 // Enhanced accessibility features
+/**
+ * Enhances accessibility by adding ARIA attributes and ensuring keyboard focus styles.
+ */
 function enhanceAccessibility() {
   // Add ARIA labels to controls
   const controls = document.querySelectorAll('input, button, select');
@@ -1029,6 +1089,10 @@ function enhanceAccessibility() {
   document.head.appendChild(style);
 }
 
+/**
+ * Main initialization function that runs when the DOM is fully loaded.
+ * It sets up all event listeners, loads settings, and initializes the UI.
+ */
 document.addEventListener('DOMContentLoaded', () => {
   console.log('🚀 DOMContentLoaded event fired!');
 
