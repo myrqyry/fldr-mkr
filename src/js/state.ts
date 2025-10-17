@@ -183,7 +183,10 @@ export const defaultSettings: FolderIconSettings = {
   badgeShadowBlur: 8,
 };
 
-// Load settings from localStorage
+/**
+ * Loads settings from local storage, merging them with defaults.
+ * @returns {FolderIconSettings} The loaded or default settings.
+ */
 function loadSettings(): FolderIconSettings {
   try {
     const stored = localStorage.getItem(SETTINGS_KEY);
@@ -197,7 +200,10 @@ function loadSettings(): FolderIconSettings {
   return { ...defaultSettings };
 }
 
-// Save settings to localStorage
+/**
+ * Saves the current settings object to local storage.
+ * @param {FolderIconSettings} settings - The settings object to save.
+ */
 function saveSettingsToStorage(settings: FolderIconSettings): void {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -213,11 +219,18 @@ export let settings: FolderIconSettings = loadSettings();
 export let loadedImage: HTMLImageElement | null = null;
 export let loadedImageBase64: string | null = null;
 
+/**
+ * Updates the global settings object with new values and saves it to storage.
+ * @param {Partial<FolderIconSettings>} newSettings - An object containing the settings to update.
+ */
 export function updateSettings(newSettings: Partial<FolderIconSettings>): void {
   settings = { ...settings, ...newSettings };
   saveSettingsToStorage(settings);
 }
 
+/**
+ * Resets the global settings object to the default values.
+ */
 export function resetSettingsToDefaults(): void {
   // Clear the existing settings object
   for (const key in settings) {
@@ -230,16 +243,28 @@ export function resetSettingsToDefaults(): void {
   saveSettingsToStorage(settings);
 }
 
+/**
+ * Sets the currently loaded image and its base64 representation in the state.
+ * @param {HTMLImageElement} image - The loaded image element.
+ * @param {string} base64Data - The base64-encoded string of the image.
+ */
 export function setLoadedImage(image: HTMLImageElement, base64Data: string): void {
   loadedImage = image;
   loadedImageBase64 = base64Data;
 }
 
+/**
+ * Resets the loaded image and its base64 data from the state.
+ */
 export function resetLoadedImage(): void {
   loadedImage = null;
   loadedImageBase64 = null;
 }
 
+/**
+ * Returns the current settings object.
+ * @returns {FolderIconSettings} The current settings.
+ */
 export function getSettings(): FolderIconSettings {
   return settings;
 }

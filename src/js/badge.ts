@@ -3,7 +3,12 @@ import { settings } from './state.ts';
 import { drawFolderIcon } from './canvas.ts';
 import { saveSettings } from './utils.ts';
 
-// Initialize badge overlay controls
+/**
+ * Initializes the badge overlay controls and sets up event listeners.
+ * This function gets all the DOM elements related to the badge overlay,
+ * sets their initial values based on the current settings, and adds
+ * event listeners to handle user interactions.
+ */
 export function initBadge(): void {
   const badgeToggle = document.getElementById('badgeToggle') as HTMLInputElement;
   const badgeControls = document.getElementById('badgeControls');
@@ -209,7 +214,15 @@ export function initBadge(): void {
   }
 }
 
-// Draw badge overlay on canvas
+/**
+ * Draws the badge overlay onto the canvas.
+ * This function is called during the canvas redraw process. It handles
+ * drawing either an emoji or an SVG image as a badge, applying transformations
+ * like position, size, rotation, opacity, and shadow.
+ * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
+ * @param {number} width - The width of the canvas.
+ * @param {number} height - The height of the canvas.
+ */
 export function drawBadge(ctx: CanvasRenderingContext2D, width: number, height: number): void {
   if (!settings.badgeEnabled) return;
 

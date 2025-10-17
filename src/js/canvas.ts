@@ -13,18 +13,31 @@ import { drawTextOverlay } from './text-overlay.ts';
 import { drawBadge } from './badge.ts';
 
 type RenderContext = CanvasRenderingContext2D & { textRendering?: string };
+
+/**
+ * Shows a loading indicator on the download button.
+ * Disables the button and displays a spinner.
+ */
 function showDownloadLoading(): void {
   if (downloadButton) downloadButton.disabled = true;
   if (downloadButtonText) downloadButtonText.style.opacity = '0';
   if (downloadSpinner) downloadSpinner.classList.add('active');
 }
 
+/**
+ * Hides the loading indicator on the download button.
+ * Enables the button and hides the spinner.
+ */
 export function hideDownloadLoading(): void {
   if (downloadButton) downloadButton.disabled = false;
   if (downloadButtonText) downloadButtonText.style.opacity = '1';
   if (downloadSpinner) downloadSpinner.classList.remove('active');
 }
 
+/**
+ * Makes the main canvas visible and hides the placeholder.
+ * It also prepares the canvas overlay for potential use.
+ */
 export function showCanvas(): void {
   console.log('showCanvas called');
   if (canvas) {
@@ -40,6 +53,10 @@ export function showCanvas(): void {
   console.log('Canvas hidden class removed, placeholder hidden class added');
 }
 
+/**
+ * Hides the main canvas and shows the placeholder.
+ * This is used when there is no image or icon to display.
+ */
 export function hideCanvas(): void {
   console.log('hideCanvas called');
   if (canvas) {
@@ -55,6 +72,15 @@ export function hideCanvas(): void {
   console.log('Canvas hidden class added, placeholder hidden class removed');
 }
 
+/**
+ * Calculates the start and end points for a linear gradient based on an angle and dimensions.
+ * @param {number} angleDegrees - The angle of the gradient in degrees.
+ * @param {number} width - The width of the area to apply the gradient to.
+ * @param {number} height - The height of the area to apply the gradient to.
+ * @param {number} [spreadPercent=100] - The spread of the gradient as a percentage of the container size.
+ * @param {number} [verticalOffset=0] - A vertical offset to apply to the gradient, in pixels.
+ * @returns {{x0: number, y0: number, x1: number, y1: number}} The start (x0, y0) and end (x1, y1) points of the gradient.
+ */
 function getGradientPoints(
   angleDegrees: number,
   width: number,
@@ -76,6 +102,13 @@ function getGradientPoints(
   return { x0, y0: y0 - dy, x1, y1: y1 - dy };
 }
 
+/**
+ * Defines the path for the back part of the folder icon.
+ * This path is used for filling, stroking, and clipping.
+ * @param {CanvasRenderingContext2D} context - The canvas rendering context.
+ * @param {number} w - The width of the drawing area.
+ * @param {number} h - The height of the drawing area.
+ */
 function defineFolderBackPath(context: CanvasRenderingContext2D, w: number, h: number): void {
   const halfBorder = settings.borderWidth / 2;
   const currentCornerRadius = settings.cornerRadius;
@@ -138,6 +171,13 @@ function defineFolderBackPath(context: CanvasRenderingContext2D, w: number, h: n
   context.closePath();
 }
 
+/**
+ * Defines the path for the front part of the folder icon.
+ * This path is used for filling, stroking, and clipping.
+ * @param {CanvasRenderingContext2D} context - The canvas rendering context.
+ * @param {number} w - The width of the drawing area.
+ * @param {number} h - The height of the drawing area.
+ */
 function defineFolderFrontPath(context: CanvasRenderingContext2D, w: number, h: number): void {
   const halfBorder = settings.borderWidth / 2;
   const currentCornerRadius = settings.cornerRadius;
@@ -175,6 +215,17 @@ function defineFolderFrontPath(context: CanvasRenderingContext2D, w: number, h: 
   context.closePath();
 }
 
+/**
+ * Draws an image onto the canvas, clipped to a specified path.
+ * This function handles image fitting (cover, contain), transformations (scale, rotate, skew),
+ * and filters (blur, brightness, etc.). It uses an offscreen canvas to prepare the image
+ * before drawing it to the main context.
+ * @param {CanvasRenderingContext2D} context - The main canvas rendering context.
+ * @param {HTMLImageElement | null} image - The image to draw.
+ * @param {number} pathWidth - The width of the clipping path area.
+ * @param {number} pathHeight - The height of the clipping path area.
+ * @param {(ctx: CanvasRenderingContext2D, width: number, height: number) => void} clipPathFn - A function that defines the clipping path on a given context.
+ */
 function drawClippedImage(
   context: CanvasRenderingContext2D,
   image: HTMLImageElement | null,
@@ -330,6 +381,14 @@ function drawClippedImage(
   context.restore();
 }
 
+/**
+ * Main function to draw the complete folder icon on the canvas.
+ * This function orchestrates the entire rendering process. It sets up the canvas,
+ * calculates dimensions, and then draws the back and front parts of the folder,
+ * including gradients, borders, shadows, and any clipped background image.
+ * It also triggers the drawing of text and badge overlays.
+ * Finally, it generates a data URL for downloading the created icon.
+ */
 export function drawFolderIcon(): void {
   showDownloadLoading();
   showCanvas();

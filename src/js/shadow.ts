@@ -4,7 +4,9 @@ import { drawFolderIcon } from './canvas.ts';
 import { shadowPreview, shadowToggle } from './dom-elements.ts';
 import { saveSettings, debounce, hexToRgba } from './utils.ts';
 
-// Initialize the shadow toggle functionality
+/**
+ * Initializes the main shadow toggle switch, setting its initial state and adding an event listener.
+ */
 export function initShadowToggle() {
   console.log('🔧 Initializing shadow toggle functionality...');
 
@@ -32,7 +34,9 @@ export function initShadowToggle() {
   renderShadowControls();
 }
 
-// Shadow preview update function
+/**
+ * Updates the CSS box-shadow of the preview element to reflect the current shadow settings.
+ */
 function updateShadowPreview() {
   if (shadowPreview && settings.dropShadowEnabled) {
     shadowPreview.classList.remove('hidden');
@@ -44,6 +48,11 @@ function updateShadowPreview() {
   }
 }
 
+/**
+ * Dynamically renders all shadow control UI elements (sliders, color picker, presets).
+ * This function clears and rebuilds the controls to ensure they are in sync with the current state,
+ * especially the enabled/disabled status.
+ */
 export function renderShadowControls() {
   const shadowControlsContainer = document.getElementById('shadowControls');
   if (!shadowControlsContainer) {
