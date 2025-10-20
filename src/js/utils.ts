@@ -72,9 +72,21 @@ export function loadSettings(): void {
  * @returns {string} The RGBA color string.
  */
 export function hexToRgba(hex: string, alpha: number = 1): string {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
+  if (!hex || typeof hex !== 'string') return `rgba(0,0,0,${alpha})`;
+  const normalized = hex.replace('#', '');
+  let r: number, g: number, b: number;
+  if (normalized.length === 3) {
+    r = parseInt(normalized[0] + normalized[0], 16);
+    g = parseInt(normalized[1] + normalized[1], 16);
+    b = parseInt(normalized[2] + normalized[2], 16);
+  } else if (normalized.length === 6) {
+    r = parseInt(normalized.slice(0, 2), 16);
+    g = parseInt(normalized.slice(2, 4), 16);
+    b = parseInt(normalized.slice(4, 6), 16);
+  } else {
+    return `rgba(0,0,0,${alpha})`;
+  }
+  if (Number.isNaN(r) || Number.isNaN(g) || Number.isNaN(b)) return `rgba(0,0,0,${alpha})`;
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
@@ -103,11 +115,10 @@ export function debounce<T extends (...args: any[]) => any>(
   func: T,
   delay: number
 ): (...args: Parameters<T>) => void {
-  let timeout: NodeJS.Timeout;
-  return function (...args: Parameters<T>) {
-    const context = this;
-    clearTimeout(timeout);
-    timeout = setTimeout(() => func.apply(context, args), delay);
+  let timeoutId: number | null = null;
+  return (...args: Parameters<T>) => {
+    if (timeoutId !== null) window.clearTimeout(timeoutId);
+    timeoutId = window.setTimeout(() => func(...args), delay) as unknown as number;
   };
 }
 

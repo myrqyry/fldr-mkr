@@ -5,12 +5,13 @@ const THEME_STORAGE_KEY = 'folder-icon-generator-theme';
  * Initializes the theme system.
  * It loads the saved theme from local storage, applies it, and sets up the theme selector dropdown.
  */
+import { themeSelector } from './dom-elements.ts';
+
 export function initTheme(): void {
   const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'catppuccin-mocha';
   applyTheme(savedTheme);
 
-  // Set up theme selector
-  const themeSelector = document.getElementById('themeSelector') as HTMLSelectElement;
+  // Set up theme selector from central DOM elements
   if (themeSelector) {
     themeSelector.value = savedTheme;
     themeSelector.addEventListener('change', (e) => {

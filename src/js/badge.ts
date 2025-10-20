@@ -249,7 +249,7 @@ export function drawBadge(ctx: CanvasRenderingContext2D, width: number, height: 
 
   if (settings.badgeType === 'emoji') {
     // Draw emoji
-    ctx.font = `${settings.badgeSize}px Arial`;
+    ctx.font = `${settings.badgeSize}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", Arial`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(settings.badgeEmoji, 0, 0);
@@ -260,15 +260,23 @@ export function drawBadge(ctx: CanvasRenderingContext2D, width: number, height: 
     // For now, we support data URLs
     if (settings.badgeSvgPath.startsWith('data:image/svg+xml')) {
       const img = new Image();
+      img.onload = () => {
+        try {
+          ctx.drawImage(
+            img,
+            -settings.badgeSize / 2,
+            -settings.badgeSize / 2,
+            settings.badgeSize,
+            settings.badgeSize
+          );
+        } catch (err) {
+          console.warn('Failed to draw badge SVG:', err);
+        }
+      };
+      img.onerror = (err) => {
+        console.warn('Badge SVG failed to load', err);
+      };
       img.src = settings.badgeSvgPath;
-      // Draw centered
-      ctx.drawImage(
-        img,
-        -settings.badgeSize / 2,
-        -settings.badgeSize / 2,
-        settings.badgeSize,
-        settings.badgeSize
-      );
     }
   }
 

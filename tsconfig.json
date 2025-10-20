@@ -22,5 +22,6 @@
     "strictPropertyInitialization": false
   },
   "include": ["src"],
+  "exclude": ["src/**/*.test.ts", "node_modules"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

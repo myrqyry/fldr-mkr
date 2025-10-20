@@ -2,11 +2,15 @@
 import { gsap } from 'gsap';
 import { setMessage } from './utils.ts';
 import { renderGradientStopsUI } from './gradients.ts';
-import {
-  imageInput,
-  fileNameDisplay,
+import * as domElements from './dom-elements.ts';
+
+// Only pull the DOM elements used in this file
+const {
   canvas,
   messageArea,
+  fileNameDisplay,
+  imageInput,
+  shadowToggle,
   strokeWidthSlider,
   strokeWidthValue,
   cornerRadiusSlider,
@@ -67,7 +71,6 @@ import {
   imageSkewZValue,
   imageRotationSlider,
   imageRotationValue,
-  shadowToggle,
   shadowColorPicker,
   shadowBlurSlider,
   shadowBlurValue,
@@ -79,34 +82,13 @@ import {
   shadowOpacityValue,
   shadowSpreadSlider,
   shadowSpreadValue,
-} from './dom-elements.ts';
-export {
-  imageInput,
-  fileNameDisplay,
-  canvas,
-  messageArea,
-  canvasPlaceholder,
-  canvasOverlay,
-  dropZone,
-  downloadButton,
-  downloadButtonText,
-  downloadSpinner,
-  downloadSize,
-  downloadFormat,
-  downloadLink,
-  customPresetsContainer,
-  customPresetsList,
-  shadowPreview,
-  shadowToggle,
-} from './dom-elements.ts';
-<<<<<<< HEAD
-import { drawFolderIcon } from './drawing.ts';
-import { getSettings, resetLoadedImage, setLoadedImage, updateSettings } from './state.ts';
-=======
-export { drawFolderIcon, hideCanvas, showCanvas, hideDownloadLoading } from './canvas.ts';
+} = domElements;
+
+// Re-export DOM element references from a single module for convenience
+export * from './dom-elements.ts';
+
 import { drawFolderIcon } from './canvas.ts';
 import { settings, resetLoadedImage, setLoadedImage } from './state.ts';
->>>>>>> main
 
 /**
  * Animates the canvas entrance using GSAP.
@@ -135,36 +117,11 @@ export function animateMessageArea() {
     );
   }
 }
-
-<<<<<<< HEAD
 /**
  * Updates all UI controls (sliders, color pickers, etc.) to reflect the current state.
  * This function is crucial for ensuring the UI is in sync with the underlying settings object,
  * especially after loading a preset or resetting values.
  */
-=======
-// --- Utility functions (moved to utils.js) ---
-// function setMessage(msg, type = 'default') { ... }
-// function saveSettings() { ... }
-// function loadSettings() { ... }
-
-// --- Preset System (moved to presets.js) ---
-// const presets = { ... };
-// function loadCustomPresets() { ... }
-// function saveCustomPresets(customPresets) { ... }
-// function updateCustomPresetsUI() { ... }
-// function loadCustomPreset(key) { ... }
-// function deleteCustomPreset(key) { ... }
-// function loadPreset(presetKey) { ... }
-// function saveCurrentAsPreset() { ... }
-
-// --- Render Multi-Stop Gradient Controls (moved to gradients.js) ---
-// function renderGradientStopsUI(type) { ... }
-
-// DOM Update and Drawing functions
-
-// --- Update UI from State ---
->>>>>>> main
 export function updateControlsFromState() {
   // Shape controls
   if (strokeWidthSlider) strokeWidthSlider.value = settings.borderWidth.toString();

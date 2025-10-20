@@ -93,6 +93,7 @@ export const highlightStrengthSlider = document.getElementById(
 export const highlightStrengthValue = document.getElementById(
   'highlightStrengthValue'
 ) as HTMLElement | null;
+export const themeSelector = document.getElementById('themeSelector') as HTMLSelectElement | null;
 // Image Filter Controls
 export const imageBlurSlider = document.getElementById(
   'imageBlurSlider'
@@ -194,6 +195,7 @@ export const noShadowBtn = document.getElementById('noShadowBtn') as HTMLButtonE
 // Advanced Shadow Elements
 export const shadowPreview = document.getElementById('shadowPreview') as HTMLElement | null;
 export const shadowToggle = document.getElementById('shadowToggle') as HTMLInputElement | null;
+export const shadowControls = document.getElementById('shadowControls') as HTMLElement | null;
 // Gradient Controls (these get dynamically generated)
 export const frontGradientAngle = document.getElementById(
   'frontGradientAngle'
