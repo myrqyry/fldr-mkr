@@ -1,17 +1,32 @@
-// Theme Management System
+/**
+ * @file Manages the theme (stylesheet) for the application.
+ * @module theme
+ * @description This module handles initializing, applying, and retrieving the UI theme.
+ * It persists the selected theme in localStorage.
+ */
+
+import { themeSelector } from './dom-elements.ts';
+import { setMessage } from './utils.ts';
+
+/**
+ * The key used to store the selected theme in the browser's localStorage.
+ * @type {string}
+ */
 const THEME_STORAGE_KEY = 'folder-icon-generator-theme';
 
 /**
  * Initializes the theme system.
- * It loads the saved theme from local storage, applies it, and sets up the theme selector dropdown.
+ * This function should be called once when the application starts. It performs the following actions:
+ * 1. Reads the saved theme from localStorage, defaulting to 'catppuccin-mocha'.
+ * 2. Applies the loaded theme to the document.
+ * 3. Populates the theme selector dropdown with the current theme.
+ * 4. Adds an event listener to the theme selector to apply and save the theme when it changes.
+ * @returns {void}
  */
-import { themeSelector } from './dom-elements.ts';
-
 export function initTheme(): void {
   const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'catppuccin-mocha';
   applyTheme(savedTheme);
 
-  // Set up theme selector from central DOM elements
   if (themeSelector) {
     themeSelector.value = savedTheme;
     themeSelector.addEventListener('change', (e) => {
@@ -23,23 +38,25 @@ export function initTheme(): void {
 }
 
 /**
- * Applies a specified theme to the document by setting the 'data-theme' attribute on the body.
- * @param {string} theme - The name of the theme to apply.
+ * Applies a specified theme to the entire document.
+ * It sets the `data-theme` attribute on the `<body>` element, which is used by the CSS
+ * to apply the correct theme styles. It also provides a smooth transition effect.
+ *
+ * @private
+ * @param {string} theme - The name of the theme to apply (e.g., 'catppuccin-mocha').
+ * @returns {void}
  */
 function applyTheme(theme: string): void {
   document.body.setAttribute('data-theme', theme);
-  
-  // Add smooth transition for theme change
   document.body.style.transition = 'background-color 0.3s ease, color 0.3s ease';
-  
-  // Show success message
+
   const themeNames: Record<string, string> = {
     'catppuccin-mocha': 'Catppuccin Mocha',
     'catppuccin-latte': 'Catppuccin Latte',
     'catppuccin-frappe': 'Catppuccin Frappé',
     'catppuccin-macchiato': 'Catppuccin Macchiato',
-    'nord': 'Nord',
-    'dracula': 'Dracula',
+    nord: 'Nord',
+    dracula: 'Dracula',
     'gruvbox-dark': 'Gruvbox Dark',
     'gruvbox-light': 'Gruvbox Light',
     'tokyo-night': 'Tokyo Night',
@@ -49,22 +66,17 @@ function applyTheme(theme: string): void {
     'ayu-dark': 'Ayu Dark',
     'ayu-mirage': 'Ayu Mirage',
     'rose-pine': 'Rosé Pine',
-    'everforest': 'Everforest'
+    everforest: 'Everforest',
   };
-  
-  // Optional: show a message when theme changes (can be commented out if not using message system)
-  try {
-    const { setMessage } = require('./utils.js');
-    setMessage(`🎨 Theme changed to ${themeNames[theme] || theme}`, 'success');
-  } catch (e) {
-    // Message system not available, silently continue
-    console.log(`Theme changed to ${themeNames[theme] || theme}`);
-  }
+
+  setMessage(`🎨 Theme changed to ${themeNames[theme] || theme}`, 'success');
 }
 
 /**
- * Gets the currently applied theme from the document body's 'data-theme' attribute.
- * @returns {string} The name of the current theme.
+ * Retrieves the name of the currently active theme.
+ * It reads the `data-theme` attribute from the `<body>` element.
+ *
+ * @returns {string} The name of the current theme, or 'catppuccin-mocha' as a default.
  */
 export function getCurrentTheme(): string {
   return document.body.getAttribute('data-theme') || 'catppuccin-mocha';

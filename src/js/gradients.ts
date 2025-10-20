@@ -1,16 +1,27 @@
-// Gradient controls and rendering
+/**
+ * @file Manages the UI and state for the folder icon's gradients.
+ * @module gradients
+ * @description This module is responsible for dynamically rendering the gradient controls
+ * (color pickers, sliders for angle, spread, etc.), updating the gradient preview,
+ * and handling user interactions to modify the gradient settings in the global state.
+ */
+
 import { settings } from './state.ts';
-import { drawFolderIcon } from './canvas.ts';
+import { drawFolderIcon } from './drawing.ts';
 import { saveSettings, debounce } from './utils.ts';
 
 /**
- * Updates the background of a gradient preview element to reflect the current gradient settings.
- * @param {string} type - The type of gradient to update ('front', 'back', or 'border').
+ * Updates the CSS background of a gradient preview element to visually represent
+ * the current gradient settings (colors and angle).
+ *
+ * @param {('front' | 'back' | 'border')} type - The type of gradient to update.
+ * This determines which settings to use and which preview element to target.
+ * @returns {void}
  */
-export function updateGradientPreview(type: string): void {
-  const stopsKey = `${type}GradientStops`;
-  const angleKey = `${type}GradientAngle`;
-  const previewEl = document.getElementById(`${type}GradientPreview`) as HTMLElement | null;
+export function updateGradientPreview(type: 'front' | 'back' | 'border'): void {
+  const stopsKey = `${type}GradientStops` as keyof typeof settings;
+  const angleKey = `${type}GradientAngle` as keyof typeof settings;
+  const previewEl = document.getElementById(`${type}GradientPreview`);
   const stops = settings[stopsKey] as string[] | undefined;
 
   if (!previewEl || !stops || stops.length === 0) {
@@ -21,14 +32,14 @@ export function updateGradientPreview(type: string): void {
     previewEl.style.background = stops[0];
   } else {
     const angle = (settings[angleKey] as number) || 90;
-    const colorStopsArray = stops.map((color: string, index: number) => {
+    const colorStopsArray = stops.map((color, index) => {
       const percentage = (index / (stops.length - 1)) * 100;
       return `${color} ${percentage}%`;
     });
     previewEl.style.background = `linear-gradient(${angle}deg, ${colorStopsArray.join(', ')})`;
   }
 
-  // Apply consistent styling to preview element
+  // Apply consistent styling to the preview element.
   previewEl.style.height = '40px';
   previewEl.style.borderRadius = '0.375rem';
   previewEl.style.boxShadow = '0 2px 6px rgba(0, 0, 0, 0.1)';
@@ -37,148 +48,132 @@ export function updateGradientPreview(type: string): void {
 }
 
 /**
- * Dynamically renders the UI controls for a specific gradient type (front, back, or border).
- * This includes color stop pickers, add/remove buttons, and connects them to the global state.
- * @param {string} type - The type of gradient to render controls for.
+ * Dynamically generates and manages the UI controls for a specific gradient.
+ * This includes creating color input pickers for each color stop, providing buttons
+ * to add or remove stops, and binding sliders for angle, spread, and offset.
+ * It ensures the UI is always in sync with the global `settings` object.
+ *
+ * @param {('front' | 'back' | 'border')} type - The type of gradient for which to render the UI.
+ * @returns {void}
  */
-export function renderGradientStopsUI(type: string): void {
-  const stopsKey = `${type}GradientStops`;
-  const angleKey = `${type}GradientAngle`;
-  const spreadKey = `${type}GradientSpread`;
-  const offsetKey = `${type}GradientOffsetY`;
+export function renderGradientStopsUI(type: 'front' | 'back' | 'border'): void {
+  const stopsKey = `${type}GradientStops` as keyof typeof settings;
+  const angleKey = `${type}GradientAngle` as keyof typeof settings;
+  const spreadKey = `${type}GradientSpread` as keyof typeof settings;
+  const offsetKey = `${type}GradientOffsetY` as keyof typeof settings;
 
-  // Default colors for each section (used when only one stop remains)
   const defaultColors: Record<string, string> = {
-    front: '#ff6b6b', // Vibrant coral
-    back: '#a8e6cf', // Mint green
-    border: '#ff8a80', // Light red
+    front: '#ff6b6b',
+    back: '#a8e6cf',
+    border: '#ff8a80',
   };
 
   const sectionContainer = document.getElementById(`${type}ColorSection`);
   if (!sectionContainer) {
-    console.error(`Gradient section container not found for type: ${type}ColorSection`);
+    console.error(`Gradient section container not found: ${type}ColorSection`);
     return;
   }
 
-  // Get existing sliders to update them with current settings
   const angleSlider = document.getElementById(`${type}GradientAngle`) as HTMLInputElement | null;
   const spreadSlider = document.getElementById(`${type}GradientSpread`) as HTMLInputElement | null;
-  const offsetYSlider = document.getElementById(
-    `${type}GradientOffsetY`
-  ) as HTMLInputElement | null;
+  const offsetYSlider = document.getElementById(`${type}GradientOffsetY`) as HTMLInputElement | null;
 
-  // Update the existing slider values from settings
+  // Update slider values and attach event listeners
   if (angleSlider) {
     const angleDisplay = document.getElementById(`${type}GradientAngleValue`);
     const currentAngle = (settings[angleKey] as number) ?? 90;
-    angleSlider.value = currentAngle.toString();
+    angleSlider.value = String(currentAngle);
     if (angleDisplay) angleDisplay.textContent = `${currentAngle}°`;
-
-    angleSlider.addEventListener('input', () => {
+    angleSlider.oninput = () => {
       const newAngle = parseInt(angleSlider.value, 10);
-      if (angleDisplay) angleDisplay.textContent = `${angleSlider.value}°`;
-      settings[angleKey] = newAngle;
+      if (angleDisplay) angleDisplay.textContent = `${newAngle}°`;
+      (settings[angleKey] as number) = newAngle;
       updateGradientPreview(type);
       saveSettings();
       drawFolderIcon();
-    });
+    };
   }
 
   if (spreadSlider) {
     const spreadDisplay = document.getElementById(`${type}GradientSpreadValue`);
     const currentSpread = (settings[spreadKey] as number) ?? 100;
-    spreadSlider.value = currentSpread.toString();
+    spreadSlider.value = String(currentSpread);
     if (spreadDisplay) spreadDisplay.textContent = `${currentSpread}%`;
-
-    spreadSlider.addEventListener('input', () => {
+    spreadSlider.oninput = () => {
       const newSpread = parseInt(spreadSlider.value, 10);
-      if (spreadDisplay) spreadDisplay.textContent = `${spreadSlider.value}%`;
-      settings[spreadKey] = newSpread;
+      if (spreadDisplay) spreadDisplay.textContent = `${newSpread}%`;
+      (settings[spreadKey] as number) = newSpread;
       saveSettings();
       drawFolderIcon();
-    });
+    };
   }
 
   if (offsetYSlider) {
     const offsetDisplay = document.getElementById(`${type}GradientOffsetYValue`);
     const currentOffset = (settings[offsetKey] as number) ?? 0;
-    offsetYSlider.value = currentOffset.toString();
+    offsetYSlider.value = String(currentOffset);
     if (offsetDisplay) offsetDisplay.textContent = `${currentOffset}px`;
-
-    offsetYSlider.addEventListener('input', () => {
+    offsetYSlider.oninput = () => {
       const newOffset = parseInt(offsetYSlider.value, 10);
-      if (offsetDisplay) offsetDisplay.textContent = `${offsetYSlider.value}px`;
-      settings[offsetKey] = newOffset;
+      if (offsetDisplay) offsetDisplay.textContent = `${newOffset}px`;
+      (settings[offsetKey] as number) = newOffset;
       saveSettings();
       drawFolderIcon();
-    });
+    };
   }
 
-  // Clear previous dynamic controls except the H3 title (if any) and main label
+  // Clear and recreate dynamic color stop controls
   let dynamicControlsContainer = document.getElementById(`${type}GradientDynamicControls`);
-  if (dynamicControlsContainer) {
-    dynamicControlsContainer.innerHTML = ''; // Clear previous dynamic parts
-  } else {
+  if (!dynamicControlsContainer) {
     dynamicControlsContainer = document.createElement('div');
     dynamicControlsContainer.id = `${type}GradientDynamicControls`;
     sectionContainer.appendChild(dynamicControlsContainer);
   }
+  dynamicControlsContainer.innerHTML = '';
 
-  // Ensure there's always at least one stop
   const stops = settings[stopsKey] as string[] | undefined;
   if (!stops || stops.length === 0) {
-    settings[stopsKey] = [defaultColors[type]];
-  } else if (stops.length === 1 && !stops[0]) {
-    stops[0] = defaultColors[type];
+    (settings[stopsKey] as string[]) = [defaultColors[type]];
   }
 
-  // Update the gradient preview
   updateGradientPreview(type);
 
-  // Create container for color stops and add button
   const stopsOuterContainer = document.createElement('div');
-  stopsOuterContainer.className = 'flex items-center gap-2 mb-2 flex-wrap'; // Added flex-wrap
+  stopsOuterContainer.className = 'flex items-center gap-2 mb-2 flex-wrap';
 
   const stopsContainer = document.createElement('div');
   stopsContainer.id = `${type}GradientStopsContainer`;
   stopsContainer.className = 'flex flex-wrap items-center gap-1';
 
   const gradientStops = settings[stopsKey] as string[];
-  gradientStops.forEach((color: string, idx: number) => {
+  gradientStops.forEach((color, idx) => {
     const stopGroup = document.createElement('div');
-    stopGroup.className = 'gradient-stop-group flex items-center'; // Added flex and items-center
-
+    stopGroup.className = 'gradient-stop-group flex items-center';
     const input = document.createElement('input');
     input.type = 'color';
     input.value = color || defaultColors[type];
-    input.className = 'dynamic-color-picker w-8 h-8 p-0 border border-[var(--overlay0)]'; // Adjusted class for consistency
+    input.className = 'dynamic-color-picker w-8 h-8 p-0 border border-[var(--overlay0)]';
     input.addEventListener(
       'input',
       debounce(() => {
-        // Added debounce
         gradientStops[idx] = input.value;
-        updateGradientPreview(type); // Update preview immediately
-        saveSettings(); // in utils.js
-        drawFolderIcon(); // in dom.js
+        updateGradientPreview(type);
+        saveSettings();
+        drawFolderIcon();
       }, 150)
     );
     stopGroup.appendChild(input);
 
     if (gradientStops.length > 1) {
-      // Only allow removing if more than one stop
       const removeBtn = document.createElement('button');
       removeBtn.textContent = '✖';
-      removeBtn.className =
-        'ml-1 text-xs text-[var(--red)] hover:text-[var(--flamingo)] gradient-action-button !bg-transparent !border-0 !p-0 transition-colors';
+      removeBtn.className = 'ml-1 text-xs text-[var(--red)] hover:text-[var(--flamingo)] gradient-action-button !bg-transparent !border-0 !p-0 transition-colors';
       removeBtn.title = 'Remove Color Stop';
       removeBtn.onclick = () => {
         gradientStops.splice(idx, 1);
-        if (gradientStops.length === 1 && !gradientStops[0]) {
-          gradientStops[0] = defaultColors[type];
-        }
-        saveSettings(); // in utils.js
-        renderGradientStopsUI(type); // Re-render this section
-        drawFolderIcon(); // in dom.js
+        saveSettings();
+        renderGradientStopsUI(type);
+        drawFolderIcon();
       };
       stopGroup.appendChild(removeBtn);
     }
@@ -188,20 +183,16 @@ export function renderGradientStopsUI(type: string): void {
 
   const addBtn = document.createElement('button');
   addBtn.id = `add${type.charAt(0).toUpperCase() + type.slice(1)}GradientStopButton`;
-  addBtn.className = 'gradient-action-button text-sm p-1'; // Adjusted class
+  addBtn.className = 'gradient-action-button text-sm p-1';
   addBtn.textContent = '➕';
   addBtn.title = 'Add Color Stop';
   addBtn.onclick = () => {
-    const currentStops = settings[stopsKey] as string[];
-    const lastColor =
-      currentStops.length > 0 ? currentStops[currentStops.length - 1] : defaultColors[type];
-    currentStops.push(lastColor);
-    saveSettings(); // in utils.js
+    const lastColor = gradientStops[gradientStops.length - 1] || defaultColors[type];
+    gradientStops.push(lastColor);
+    saveSettings();
     renderGradientStopsUI(type);
-    drawFolderIcon(); // in dom.js
+    drawFolderIcon();
   };
   stopsOuterContainer.appendChild(addBtn);
   dynamicControlsContainer.appendChild(stopsOuterContainer);
-
-  // We no longer need to create gradient control sliders here since they exist in the HTML
 }

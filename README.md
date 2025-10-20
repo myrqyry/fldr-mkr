@@ -1,201 +1,126 @@
-# 📁✨ Folder Icon Generator v2.0
+# 📁✨ Folder Icon Generator
 
-A sophisticated web-based folder icon generator with AI-powered color suggestions, multi-stop gradients, and comprehensive customization options.
+A powerful, open-source web application for creating stunning, custom folder icons. Built with vanilla TypeScript and Vite, this tool offers a real-time canvas preview, AI-powered color suggestions, and a deep set of customization options for developers and designers.
 
-![Folder Icon Generator](./docs/preview.png)
+![Folder Icon Generator Preview](./docs/preview.png)
 
-## 🌟 Features
+## 🌟 Key Features
 
-### Core Functionality
-- **Drag & Drop Interface**: Simply drag and drop images to generate custom folder icons
-- **Real-time Preview**: See your icon update in real-time as you adjust settings
-- **Multiple Export Sizes**: Download icons in 256px, 512px, 1024px, or 2048px resolutions
-- **High-Quality Output**: Canvas-based rendering for crisp, professional results
+*   **Real-Time Canvas Preview**: Instantly see your changes as you adjust settings.
+*   **Deep Customization**: Control everything from shape and gradients to shadows and image effects.
+*   **Multi-Stop Gradients**: Design intricate gradients for the folder body, back panel, and border.
+*   **Image Transforms**: Precisely scale, rotate, skew, and position your custom image.
+*   **Visual Effects**: Apply blend modes, opacity, and CSS-like filters (blur, brightness, contrast, saturation).
+*   **AI Color Suggestions**: Integrate with the Gemini API to generate intelligent color palettes from your image.
+*   **Color Harmony Tools**: Generate complementary, analogous, triadic, and monochromatic color schemes.
+*   **Save & Share**: Save custom presets and export/import settings via the clipboard.
+*   **High-Quality Export**: Download your final icon as a PNG in multiple resolutions (256px up to 2048px).
 
-### Advanced Customization
-- **Multi-Stop Gradients**: Create complex gradients with multiple color stops for front panel, back panel, and borders
-- **Shape Controls**: Adjust border width, corner radius, taper amount, and tab dimensions
-- **Image Transforms**: Scale, rotate, skew, and position your images with precision
-- **Visual Effects**: Apply blend modes, opacity, blur, brightness, contrast, and saturation adjustments
+## 🚀 Getting Started (Local Development)
 
-### AI-Powered Features
-- **Gemini AI Integration**: Get intelligent color suggestions based on your uploaded image
-- **Color Harmony Tools**: Generate complementary, analogous, triadic, and monochromatic color schemes
-- **Smart Presets**: Professional color combinations designed for modern aesthetics
+To run the Folder Icon Generator on your local machine, follow these steps.
 
-### Professional Tools
-- **Custom Presets**: Save and manage your own color combinations
-- **Settings Export/Import**: Share configurations via clipboard
-- **Drop Shadow System**: Add realistic shadows with customizable parameters
-- **Responsive Design**: Works perfectly on desktop and mobile devices
+1.  **Clone the Repository**
+    ```bash
+    git clone https://github.com/your-username/folder-icon-generator-v2.git
+    cd folder-icon-generator-v2
+    ```
 
-## 🚀 Quick Start
+2.  **Install Dependencies**
+    This project uses `npm` for package management.
+    ```bash
+    npm install
+    ```
 
-1. **Open the Application**
-   ```bash
-   # Clone this repository
-   git clone https://github.com/your-username/folder-icon-generator-v2.git
-   cd folder-icon-generator-v2
-   
-   # Install dependencies
-   npm install
+3.  **Run the Development Server**
+    Start the Vite development server. The application will be available at `http://localhost:5173`.
+    ```bash
+    npm run dev
+    ```
 
-   # Start the development server
-   npm run dev
-   ```
+4.  **Run Tests**
+    The project uses Vitest for testing. Run the test suite with:
+    ```bash
+    npm test
+    ```
 
-2. **Generate Your First Icon**
-   - Open your browser to the local URL provided by Vite (usually `http://localhost:5173`)
-   - Drag and drop an image onto the canvas area
-   - Customize colors, shape, and effects using the settings panel
-   - Click "Download Icon" to save your creation
+5.  **Build for Production**
+    To create a production-ready build in the `dist/` directory, run:
+    ```bash
+    npm run build
+    ```
 
-## 🎨 Usage Guide
+## 🛠️ Project Structure
 
-### Basic Workflow
-1. **Load Image**: Drag & drop or click to browse for an image file
-2. **Choose Colors**: Select from presets or customize gradients manually
-3. **Adjust Shape**: Modify border width, corner radius, and proportions
-4. **Apply Effects**: Add shadows, adjust opacity, apply filters
-5. **Export**: Download in your preferred size
+The codebase is organized into a modular architecture to keep features decoupled and maintainable.
 
-### Advanced Features
-
-#### AI Color Suggestions
-1. Add your Gemini API key in Advanced Settings
-2. Upload an image
-3. Click "✨ AI Colors" for intelligent color recommendations
-
-#### Custom Presets
-1. Configure your desired settings
-2. Click "💾 Save Current" in the Presets section
-3. Give your preset a custom name
-4. Access it anytime from "Your Custom Presets"
-
-#### Settings Transfer
-- **Copy Settings**: Export current configuration to clipboard
-- **Paste Settings**: Import configuration from another session
-
-## 🛠️ Technical Details
-
-### Project Structure
 ```
-folder-icon-generator-v2/
-├── index.html              # Main application interface
+/
+├── index.html              # Main HTML entry point
 ├── src/
-│   ├── js/                 # TypeScript modules
-│   │   ├── state.ts        # Application state management
-│   │   ├── drawing.ts      # Canvas drawing and icon generation
-│   │   ├── events.ts       # Event handling and user interactions
-│   │   ├── presets.ts      # Preset management system
-│   │   ├── gradients.ts    # Gradient creation and management
-│   │   ├── shadow.ts       # Drop shadow system
-│   │   ├── harmony.ts      # Color harmony algorithms
-│   │   ├── gemini-api.ts   # AI integration
-│   │   ├── dom-elements.ts # DOM element references
-│   │   └── utils.ts        # Utility functions
+│   ├── js/                 # Core TypeScript modules
+│   │   ├── main.ts         # Main application entry point
+│   │   ├── state.ts        # Global state management (single source of truth)
+│   │   ├── drawing.ts      # All HTML5 Canvas drawing and rendering logic
+│   │   ├── events.ts       # Centralized UI event listeners and handlers
+│   │   ├── dom.ts          # DOM manipulation and UI update logic
+│   │   ├── presets.ts      # Logic for saving and loading custom presets
+│   │   ├── gradients.ts    # Gradient creation and UI management
+│   │   ├── shadow.ts       # Drop shadow calculation and rendering
+│   │   ├── gemini-api.ts   # Integration with the Google Gemini API
+│   │   └── ...and more     # Other feature-specific modules
 │   └── styles/             # CSS stylesheets
-├── main.ts                 # Main application entry point
-├── vite.config.ts          # Vite configuration
-└── package.json            # Project configuration
+├── vite.config.ts          # Vite build and development configuration
+└── package.json            # Project dependencies and scripts
 ```
 
 ### Technology Stack
-- **Frontend**: Vanilla TypeScript, Vite, HTML5 Canvas
-- **Styling**: Tailwind CSS utility classes, Custom CSS components
-- **Color System**: Catppuccin color palette
-- **AI Integration**: Google Gemini API
-- **Build System**: Vite
+- **Framework**: Vanilla TypeScript with Vite for a fast development experience.
+- **Rendering**: HTML5 Canvas API for high-performance, real-time graphics.
+- **Styling**: Tailwind CSS and custom CSS components for a modern UI.
+- **AI Integration**: Google Gemini API for color palette generation.
+- **Testing**: Vitest with `jsdom` for unit and integration tests.
 
-### Browser Requirements
-- Modern browsers with ES6 module support
-- HTML5 Canvas support
-- File API support for drag & drop
+## 🎯 Project Roadmap
 
-## 🔧 Development
-
-### Local Development
-```bash
-# Install dependencies
-npm install
-
-# Start the development server
-npm run dev
-```
-
-### Code Organization
-- **Modular Architecture**: Each feature is separated into its own module
-- **State Management**: Centralized state in `src/js/state.ts`
-- **Event Handling**: Clean separation of UI events in `src/js/events.ts`
-- **Drawing Engine**: Optimized canvas operations in `src/js/drawing.ts`
-
-### Adding New Features
-1. Create a new module in `src/js/`.
-2. Import the new module in `src/main.ts`.
-3. Add corresponding CSS in the appropriate style file under `src/styles/`.
-4. Update state management in `src/js/state.ts` if needed.
-
-## 🤖 AI Features Setup
-
-### Gemini API Integration
-1. Get your free API key at [Google AI Studio](https://makersuite.google.com/app/apikey)
-2. Open the application
-3. Navigate to Advanced Settings
-4. Enter your API key and click "💾 Save Key"
-5. Test the connection with "🧪 Test Connection"
-
-**Note**: Your API key is stored locally in your browser and never transmitted to our servers.
-
-## 📱 Mobile Support
-
-The application is fully responsive and optimized for mobile devices:
-- Touch-friendly interface
-- Optimized layouts for small screens
-- Gesture support for drag & drop
-- Mobile-optimized controls
-
-## 🎯 Roadmap
+We have an exciting roadmap of features we plan to add. Contributions are welcome!
 
 ### Planned Features
-- [ ] **Batch Processing**: Generate multiple icons at once
-- [ ] **Template System**: Pre-made folder icon templates
-- [ ] **Animation Preview**: Animated icon previews
-- [x] **Export Formats**: SVG and ICO format support
-- [ ] **Cloud Sync**: Save presets to cloud storage
-- [ ] **Plugin System**: Extensible architecture for custom effects
+- [ ] **Batch Processing**: Generate multiple icons from a set of images at once.
+- [ ] **Template System**: Save and share complete folder icon templates.
+- [ ] **Export Formats**: Add support for SVG and ICO export formats.
+- [ ] **Cloud Sync**: Optional synchronization of presets to cloud storage.
+- [ ] **Undo/Redo**: A complete history management system for edits.
 
 ### Enhancements
-- [ ] **Advanced Filters**: More image processing options
-- [ ] **Layer System**: Multiple image layers support
-- [ ] **Vector Support**: SVG input and manipulation
-- [ ] **Color Picker**: Enhanced color selection tools
-- [x] **Undo/Redo**: History management system
+- [ ] **Advanced Filters**: More granular image processing options.
+- [ ] **Layer System**: Support for multiple image layers.
+- [ ] **Vector Support**: Ability to use SVG files as input.
 
 ## 🤝 Contributing
 
-Contributions are welcome! This project started as a learning exercise and has evolved into a comprehensive tool. Whether you're a beginner or experienced developer, there are many ways to help improve the project.
+This project thrives on community contributions! Whether it's improving the UI, optimizing performance, or adding new features, your help is welcome.
 
-### Areas for Contribution
-- **UI/UX Improvements**: Better user experience and interface design
-- **Performance Optimization**: Canvas rendering and memory usage improvements
-- **New Features**: Implement items from the roadmap
-- **Bug Fixes**: Report and fix issues
-- **Documentation**: Improve guides and examples
-- **Testing**: Add automated tests and quality assurance
+### How to Contribute
+1.  Fork the repository.
+2.  Create a new branch for your feature (`git checkout -b feature/AmazingFeature`).
+3.  Commit your changes (`git commit -m 'Add some AmazingFeature'`).
+4.  Push to the branch (`git push origin feature/AmazingFeature`).
+5.  Open a Pull Request.
+
+Please report any bugs or suggest features by opening an issue.
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License. See the `LICENSE` file for details.
 
 ## 🙏 Acknowledgments
 
-- **Catppuccin Color Palette**: Beautiful, consistent color scheme
-- **Google Gemini AI**: Intelligent color suggestion capabilities
-- **Tailwind CSS**: Utility-first CSS framework
-- **Inter Font Family**: Clean, readable typography
+-   **Catppuccin Color Palette**: For the beautiful default color scheme.
+-   **Google Gemini AI**: For the intelligent color suggestion capabilities.
+-   **Tailwind CSS**: For the utility-first CSS framework.
+-   **Inter Font Family**: For the clean and readable typography.
 
 ---
 
-**Made with ❤️ for creative developers and designers**
-
-*Transform your ordinary folders into beautiful, personalized icons!*
+**Made with ❤️ for creative developers and designers.**

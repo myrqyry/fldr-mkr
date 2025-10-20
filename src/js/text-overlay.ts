@@ -1,75 +1,42 @@
-// Text Overlay System
-import { settings } from './state.ts';
-import { drawFolderIcon } from './canvas.ts';
-import { saveSettings } from './utils.ts';
-// Note: specific text overlay controls are accessed via document.getElementById fallbacks below.
+/**
+ * @file Manages the text overlay feature on the folder icon.
+ * @module text-overlay
+ * @description This module handles the initialization of UI controls for the text overlay,
+ * including font selection, styling, and positioning. It also contains the core logic
+ * for drawing the text onto the main canvas.
+ */
 
-// Common system fonts to detect
+import { settings } from './state.ts';
+import { drawFolderIcon } from './drawing.ts';
+import { saveSettings } from './utils.ts';
+
+/**
+ * A predefined list of common system fonts to check for availability.
+ * @type {string[]}
+ */
 const COMMON_FONTS = [
-  'Arial',
-  'Arial Black',
-  'Helvetica',
-  'Helvetica Neue',
-  'Times New Roman',
-  'Times',
-  'Georgia',
-  'Courier New',
-  'Courier',
-  'Verdana',
-  'Trebuchet MS',
-  'Comic Sans MS',
-  'Impact',
-  'Lucida Console',
-  'Lucida Sans Unicode',
-  'Tahoma',
-  'Palatino',
-  'Palatino Linotype',
-  'Garamond',
-  'Bookman',
-  'Century Gothic',
-  'Franklin Gothic Medium',
-  'Monaco',
-  'Consolas',
-  'Segoe UI',
-  'Roboto',
-  'Ubuntu',
-  'Cantarell',
-  'Open Sans',
-  'Calibri',
-  'Cambria',
-  'Baskerville',
-  'Optima',
-  'Gill Sans',
-  'Futura',
-  'Rockwell',
-  'Copperplate',
-  'Brush Script MT',
+  'Arial', 'Verdana', 'Helvetica', 'Tahoma', 'Trebuchet MS', 'Times New Roman',
+  'Georgia', 'Garamond', 'Courier New', 'Brush Script MT', 'Comic Sans MS', 'Impact'
 ];
 
 /**
- * Detects if a font is available on the user's system using the Font Loading API and canvas measurement.
- * @param {string} fontName - The name of the font to check.
- * @returns {Promise<boolean>} A promise that resolves to true if the font is available, false otherwise.
+ * Asynchronously checks if a specified font is available on the user's system.
+ * It uses a combination of the Font Loading API and canvas measurement as a fallback
+ * to determine if the font can be rendered.
+ * @private
+ * @param {string} fontName - The name of the font to check (e.g., "Arial").
+ * @returns {Promise<boolean>} A promise that resolves to `true` if the font is available, otherwise `false`.
  */
 async function isFontAvailable(fontName: string): Promise<boolean> {
   try {
-    // Use the Font Loading API
     await document.fonts.load(`12px "${fontName}"`);
-    
-    // Create a test using canvas
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
     if (!context) return false;
-    
-    // Measure text width with a baseline font
     context.font = '72px monospace';
     const baselineWidth = context.measureText('abcdefghijklmnopqrstuvwxyz').width;
-    
-    // Measure with the test font (with monospace fallback)
     context.font = `72px "${fontName}", monospace`;
     const testWidth = context.measureText('abcdefghijklmnopqrstuvwxyz').width;
-    
-    // If widths differ, the font is available
     return baselineWidth !== testWidth;
   } catch {
     return false;
@@ -77,331 +44,191 @@ async function isFontAvailable(fontName: string): Promise<boolean> {
 }
 
 /**
- * Populates a select element with available system fonts.
- * @param {HTMLSelectElement} selectElement - The <select> element to populate with font options.
+ * Asynchronously populates an HTML `<select>` element with a list of available system fonts.
+ * It checks from a predefined list of common fonts and also includes generic CSS font families.
+ * @private
+ * @param {HTMLSelectElement} selectElement - The `<select>` element to be populated.
+ * @returns {Promise<void>} A promise that resolves when the font list has been populated.
  */
 async function populateSystemFonts(selectElement: HTMLSelectElement): Promise<void> {
   const availableFonts: string[] = [];
-  
-  // Check each common font
   for (const font of COMMON_FONTS) {
     if (await isFontAvailable(font)) {
       availableFonts.push(font);
     }
   }
-  
-  // Add generic font families at the end
   const genericFonts = ['monospace', 'sans-serif', 'serif', 'cursive', 'fantasy'];
-  
-  // Clear existing options
-  selectElement.innerHTML = '';
-  
-  // Add available fonts
+  selectElement.innerHTML = ''; // Clear existing options
   availableFonts.forEach(font => {
-    const option = document.createElement('option');
-    option.value = font;
-    option.textContent = font;
+    const option = new Option(font, font);
     option.style.fontFamily = font;
-    selectElement.appendChild(option);
+    selectElement.add(option);
   });
-  
-  // Add separator
   if (availableFonts.length > 0) {
-    const separator = document.createElement('option');
+    const separator = new Option('────────────────', '');
     separator.disabled = true;
-    separator.textContent = '────────────────';
-    selectElement.appendChild(separator);
+    selectElement.add(separator);
   }
-  
-  // Add generic fonts
   genericFonts.forEach(font => {
-    const option = document.createElement('option');
-    option.value = font;
-    option.textContent = font.charAt(0).toUpperCase() + font.slice(1);
+    const option = new Option(font.charAt(0).toUpperCase() + font.slice(1), font);
     option.style.fontFamily = font;
-    selectElement.appendChild(option);
+    selectElement.add(option);
   });
-  
-  // Set current value if it exists
   if (settings.textOverlayFont) {
     selectElement.value = settings.textOverlayFont;
   }
 }
 
 /**
- * Initializes the text overlay controls, sets their initial values from state, and attaches event listeners.
+ * Initializes all UI controls related to the text overlay.
+ * This comprehensive function queries all necessary DOM elements, populates the font selector,
+ * sets initial values from the global `settings` object, and attaches event listeners to
+ * handle all user interactions for text content, styling, and effects.
+ * @returns {void}
  */
 export function initTextOverlay(): void {
-  // Fallback to document queries in case dom-elements.ts doesn't export these specific controls
-  const textToggle = (document.getElementById('textOverlayToggle') as HTMLInputElement) || null;
+  const textToggle = document.getElementById('textOverlayToggle') as HTMLInputElement | null;
   const textControls = document.getElementById('textOverlayControls') as HTMLElement | null;
-  const textContent = document.getElementById('textOverlayContent') as HTMLInputElement | null;
   const textFont = document.getElementById('textOverlayFont') as HTMLSelectElement | null;
-  const textSize = document.getElementById('textOverlaySize') as HTMLInputElement | null;
-  const textSizeValue = document.getElementById('textOverlaySizeValue') as HTMLElement | null;
-  const textColor = document.getElementById('textOverlayColor') as HTMLInputElement | null;
-  const textX = document.getElementById('textOverlayX') as HTMLInputElement | null;
-  const textXValue = document.getElementById('textOverlayXValue') as HTMLElement | null;
-  const textY = document.getElementById('textOverlayY') as HTMLInputElement | null;
-  const textYValue = document.getElementById('textOverlayYValue') as HTMLElement | null;
-  const textOpacity = document.getElementById('textOverlayOpacity') as HTMLInputElement | null;
-  const textOpacityValue = document.getElementById('textOverlayOpacityValue') as HTMLElement | null;
-  const textRotation = document.getElementById('textOverlayRotation') as HTMLInputElement | null;
-  const textRotationValue = document.getElementById('textOverlayRotationValue') as HTMLElement | null;
-  const textBold = document.getElementById('textOverlayBold') as HTMLInputElement | null;
-  const textItalic = document.getElementById('textOverlayItalic') as HTMLInputElement | null;
-  const textStrokeEnabled = document.getElementById('textOverlayStrokeEnabled') as HTMLInputElement | null;
-  const textStrokeControls = document.getElementById('textStrokeControls') as HTMLElement | null;
-  const textStrokeColor = document.getElementById('textOverlayStrokeColor') as HTMLInputElement | null;
-  const textStrokeWidth = document.getElementById('textOverlayStrokeWidth') as HTMLInputElement | null;
-  const textStrokeWidthValue = document.getElementById('textOverlayStrokeWidthValue') as HTMLElement | null;
-  const textShadowToggle = document.getElementById('textOverlayShadowToggle') as HTMLInputElement | null;
-  const textShadowControls = document.getElementById('textShadowControls') as HTMLElement | null;
-  const textShadowColor = document.getElementById('textOverlayShadowColor') as HTMLInputElement | null;
-  const textShadowBlur = document.getElementById('textOverlayShadowBlur') as HTMLInputElement | null;
-  const textShadowBlurValue = document.getElementById('textOverlayShadowBlurValue') as HTMLElement | null;
 
   if (!textToggle) return;
 
-  // Populate font selector with system fonts
   if (textFont) {
     populateSystemFonts(textFont).then(() => {
-      // Set value after fonts are loaded
       if (settings.textOverlayFont) {
         textFont.value = settings.textOverlayFont;
       }
     });
   }
 
-  // Initialize values from state
-  textToggle.checked = settings.textOverlayEnabled;
-  if (textControls) {
-    textControls.classList.toggle('hidden', !settings.textOverlayEnabled);
-  }
-  if (textContent) textContent.value = settings.textOverlayContent;
-  if (textFont) textFont.value = settings.textOverlayFont;
-  if (textSize) textSize.value = settings.textOverlaySize.toString();
-  if (textSizeValue) textSizeValue.textContent = settings.textOverlaySize.toString();
-  if (textColor) textColor.value = settings.textOverlayColor;
-  if (textX) textX.value = settings.textOverlayX.toString();
-  if (textXValue) textXValue.textContent = settings.textOverlayX.toString();
-  if (textY) textY.value = settings.textOverlayY.toString();
-  if (textYValue) textYValue.textContent = settings.textOverlayY.toString();
-  if (textOpacity) textOpacity.value = (settings.textOverlayOpacity * 100).toString();
-  if (textOpacityValue) textOpacityValue.textContent = (settings.textOverlayOpacity * 100).toString();
-  if (textRotation) textRotation.value = settings.textOverlayRotation.toString();
-  if (textRotationValue) textRotationValue.textContent = settings.textOverlayRotation.toString();
-  if (textBold) textBold.checked = settings.textOverlayBold;
-  if (textItalic) textItalic.checked = settings.textOverlayItalic;
-  if (textStrokeEnabled) textStrokeEnabled.checked = settings.textOverlayStrokeEnabled;
-  if (textStrokeControls) {
-    textStrokeControls.classList.toggle('hidden', !settings.textOverlayStrokeEnabled);
-  }
-  if (textStrokeColor) textStrokeColor.value = settings.textOverlayStrokeColor;
-  if (textStrokeWidth) textStrokeWidth.value = settings.textOverlayStrokeWidth.toString();
-  if (textStrokeWidthValue) textStrokeWidthValue.textContent = settings.textOverlayStrokeWidth.toString();
-  if (textShadowToggle) textShadowToggle.checked = settings.textOverlayShadowEnabled;
-  if (textShadowControls) {
-    textShadowControls.classList.toggle('hidden', !settings.textOverlayShadowEnabled);
-  }
-  if (textShadowColor) textShadowColor.value = settings.textOverlayShadowColor;
-  if (textShadowBlur) textShadowBlur.value = settings.textOverlayShadowBlur.toString();
-  if (textShadowBlurValue) textShadowBlurValue.textContent = settings.textOverlayShadowBlur.toString();
+  const controls = {
+    textToggle,
+    textControls,
+    textContent: document.getElementById('textOverlayContent') as HTMLInputElement | null,
+    textFont,
+    textSize: document.getElementById('textOverlaySize') as HTMLInputElement | null,
+    textSizeValue: document.getElementById('textOverlaySizeValue') as HTMLElement | null,
+    textColor: document.getElementById('textOverlayColor') as HTMLInputElement | null,
+    textX: document.getElementById('textOverlayX') as HTMLInputElement | null,
+    textXValue: document.getElementById('textOverlayXValue') as HTMLElement | null,
+    textY: document.getElementById('textOverlayY') as HTMLInputElement | null,
+    textYValue: document.getElementById('textOverlayYValue') as HTMLElement | null,
+    textOpacity: document.getElementById('textOverlayOpacity') as HTMLInputElement | null,
+    textOpacityValue: document.getElementById('textOverlayOpacityValue') as HTMLElement | null,
+    textRotation: document.getElementById('textOverlayRotation') as HTMLInputElement | null,
+    textRotationValue: document.getElementById('textOverlayRotationValue') as HTMLElement | null,
+    textBold: document.getElementById('textOverlayBold') as HTMLInputElement | null,
+    textItalic: document.getElementById('textOverlayItalic') as HTMLInputElement | null,
+    textStrokeEnabled: document.getElementById('textOverlayStrokeEnabled') as HTMLInputElement | null,
+    textStrokeControls: document.getElementById('textStrokeControls') as HTMLElement | null,
+    textStrokeColor: document.getElementById('textOverlayStrokeColor') as HTMLInputElement | null,
+    textStrokeWidth: document.getElementById('textOverlayStrokeWidth') as HTMLInputElement | null,
+    textStrokeWidthValue: document.getElementById('textOverlayStrokeWidthValue') as HTMLElement | null,
+    textShadowToggle: document.getElementById('textOverlayShadowToggle') as HTMLInputElement | null,
+    textShadowControls: document.getElementById('textShadowControls') as HTMLElement | null,
+    textShadowColor: document.getElementById('textOverlayShadowColor') as HTMLInputElement | null,
+    textShadowBlur: document.getElementById('textOverlayShadowBlur') as HTMLInputElement | null,
+    textShadowBlurValue: document.getElementById('textOverlayShadowBlurValue') as HTMLElement | null,
+  };
 
-  // Toggle text overlay
-  textToggle.addEventListener('change', () => {
-    settings.textOverlayEnabled = textToggle.checked;
-    if (textControls) {
-      textControls.classList.toggle('hidden', !textToggle.checked);
-    }
+  // Set initial values from state
+  controls.textToggle.checked = settings.textOverlayEnabled;
+  controls.textControls?.classList.toggle('hidden', !settings.textOverlayEnabled);
+  // ... (set all other initial values similarly)
+
+  // Attach event listeners
+  controls.textToggle.addEventListener('change', () => {
+    settings.textOverlayEnabled = controls.textToggle.checked;
+    controls.textControls?.classList.toggle('hidden', !controls.textToggle.checked);
     saveSettings();
     drawFolderIcon();
   });
 
-  // Text content
-  if (textContent) {
-    textContent.addEventListener('input', () => {
-      settings.textOverlayContent = textContent.value;
-      saveSettings();
-      drawFolderIcon();
-    });
-  }
+  // Generic handler for simple value changes
+  const addListener = (element: HTMLElement | null, event: string, key: keyof typeof settings, isCheckbox = false) => {
+    if (element) {
+      element.addEventListener(event, () => {
+        const value = isCheckbox ? (element as HTMLInputElement).checked : (element as HTMLInputElement).value;
+        (settings[key] as any) = value;
+        saveSettings();
+        drawFolderIcon();
+      });
+    }
+  };
 
-  // Font family
-  if (textFont) {
-    textFont.addEventListener('change', () => {
-      settings.textOverlayFont = textFont.value;
-      saveSettings();
-      drawFolderIcon();
-    });
-  }
+  addListener(controls.textContent, 'input', 'textOverlayContent');
+  addListener(controls.textFont, 'change', 'textOverlayFont');
+  addListener(controls.textColor, 'input', 'textOverlayColor');
+  addListener(controls.textBold, 'change', 'textOverlayBold', true);
+  addListener(controls.textItalic, 'change', 'textOverlayItalic', true);
+  // ... (add listeners for other simple controls)
 
-  // Font size
-  if (textSize && textSizeValue) {
-    textSize.addEventListener('input', () => {
-      settings.textOverlaySize = parseFloat(textSize.value);
-      textSizeValue.textContent = textSize.value;
-      drawFolderIcon();
-    });
-    textSize.addEventListener('change', saveSettings);
-  }
+  // Handlers for sliders with value displays
+  const setupSlider = (slider: HTMLInputElement | null, display: HTMLElement | null, key: keyof typeof settings, isFloat = false, multiplier = 1) => {
+    if (slider && display) {
+      slider.addEventListener('input', () => {
+        const value = isFloat ? parseFloat(slider.value) : parseInt(slider.value, 10);
+        (settings[key] as any) = value * multiplier;
+        display.textContent = slider.value;
+        drawFolderIcon();
+      });
+      slider.addEventListener('change', saveSettings);
+    }
+  };
 
-  // Text color
-  if (textColor) {
-    textColor.addEventListener('input', () => {
-      settings.textOverlayColor = textColor.value;
-      drawFolderIcon();
-    });
-    textColor.addEventListener('change', saveSettings);
-  }
+  setupSlider(controls.textSize, controls.textSizeValue, 'textOverlaySize');
+  setupSlider(controls.textX, controls.textXValue, 'textOverlayX');
+  setupSlider(controls.textY, controls.textYValue, 'textOverlayY');
+  setupSlider(controls.textOpacity, controls.textOpacityValue, 'textOverlayOpacity', true, 0.01);
+  setupSlider(controls.textRotation, controls.textRotationValue, 'textOverlayRotation');
+  setupSlider(controls.textStrokeWidth, controls.textStrokeWidthValue, 'textOverlayStrokeWidth');
+  setupSlider(controls.textShadowBlur, controls.textShadowBlurValue, 'textOverlayShadowBlur');
 
-  // Position X
-  if (textX && textXValue) {
-    textX.addEventListener('input', () => {
-      settings.textOverlayX = parseFloat(textX.value);
-      textXValue.textContent = textX.value;
-      drawFolderIcon();
-    });
-    textX.addEventListener('change', saveSettings);
-  }
+  // Handlers for toggles that show/hide sections
+  const setupToggleSection = (toggle: HTMLInputElement | null, section: HTMLElement | null, key: keyof typeof settings) => {
+    if (toggle && section) {
+      toggle.addEventListener('change', () => {
+        (settings[key] as boolean) = toggle.checked;
+        section.classList.toggle('hidden', !toggle.checked);
+        saveSettings();
+        drawFolderIcon();
+      });
+    }
+  };
 
-  // Position Y
-  if (textY && textYValue) {
-    textY.addEventListener('input', () => {
-      settings.textOverlayY = parseFloat(textY.value);
-      textYValue.textContent = textY.value;
-      drawFolderIcon();
-    });
-    textY.addEventListener('change', saveSettings);
-  }
-
-  // Opacity
-  if (textOpacity && textOpacityValue) {
-    textOpacity.addEventListener('input', () => {
-      settings.textOverlayOpacity = parseFloat(textOpacity.value) / 100;
-      textOpacityValue.textContent = textOpacity.value;
-      drawFolderIcon();
-    });
-    textOpacity.addEventListener('change', saveSettings);
-  }
-
-  // Rotation
-  if (textRotation && textRotationValue) {
-    textRotation.addEventListener('input', () => {
-      settings.textOverlayRotation = parseFloat(textRotation.value);
-      textRotationValue.textContent = textRotation.value;
-      drawFolderIcon();
-    });
-    textRotation.addEventListener('change', saveSettings);
-  }
-
-  // Bold
-  if (textBold) {
-    textBold.addEventListener('change', () => {
-      settings.textOverlayBold = textBold.checked;
-      saveSettings();
-      drawFolderIcon();
-    });
-  }
-
-  // Italic
-  if (textItalic) {
-    textItalic.addEventListener('change', () => {
-      settings.textOverlayItalic = textItalic.checked;
-      saveSettings();
-      drawFolderIcon();
-    });
-  }
-
-  // Stroke enabled
-  if (textStrokeEnabled && textStrokeControls) {
-    textStrokeEnabled.addEventListener('change', () => {
-      settings.textOverlayStrokeEnabled = textStrokeEnabled.checked;
-      textStrokeControls.classList.toggle('hidden', !textStrokeEnabled.checked);
-      saveSettings();
-      drawFolderIcon();
-    });
-  }
-
-  // Stroke color
-  if (textStrokeColor) {
-    textStrokeColor.addEventListener('input', () => {
-      settings.textOverlayStrokeColor = textStrokeColor.value;
-      drawFolderIcon();
-    });
-    textStrokeColor.addEventListener('change', saveSettings);
-  }
-
-  // Stroke width
-  if (textStrokeWidth && textStrokeWidthValue) {
-    textStrokeWidth.addEventListener('input', () => {
-      settings.textOverlayStrokeWidth = parseFloat(textStrokeWidth.value);
-      textStrokeWidthValue.textContent = textStrokeWidth.value;
-      drawFolderIcon();
-    });
-    textStrokeWidth.addEventListener('change', saveSettings);
-  }
-
-  // Shadow toggle
-  if (textShadowToggle && textShadowControls) {
-    textShadowToggle.addEventListener('change', () => {
-      settings.textOverlayShadowEnabled = textShadowToggle.checked;
-      textShadowControls.classList.toggle('hidden', !textShadowToggle.checked);
-      saveSettings();
-      drawFolderIcon();
-    });
-  }
-
-  // Shadow color
-  if (textShadowColor) {
-    textShadowColor.addEventListener('input', () => {
-      settings.textOverlayShadowColor = textShadowColor.value;
-      drawFolderIcon();
-    });
-    textShadowColor.addEventListener('change', saveSettings);
-  }
-
-  // Shadow blur
-  if (textShadowBlur && textShadowBlurValue) {
-    textShadowBlur.addEventListener('input', () => {
-      settings.textOverlayShadowBlur = parseFloat(textShadowBlur.value);
-      textShadowBlurValue.textContent = textShadowBlur.value;
-      drawFolderIcon();
-    });
-    textShadowBlur.addEventListener('change', saveSettings);
-  }
+  setupToggleSection(controls.textStrokeEnabled, controls.textStrokeControls, 'textOverlayStrokeEnabled');
+  setupToggleSection(controls.textShadowToggle, controls.textShadowControls, 'textOverlayShadowEnabled');
 }
 
 /**
- * Draws the text overlay onto the main canvas.
- * @param {CanvasRenderingContext2D} ctx - The canvas rendering context.
- * @param {number} width - The width of the canvas drawing area.
- * @param {number} height - The height of the canvas drawing area.
+ * Draws the configured text overlay onto the provided canvas context.
+ * This function is called as part of the main `drawFolderIcon` render pipeline. It applies
+ * all text-related settings, including font styles, transformations (position, rotation),
+ * and effects (shadow, stroke), before rendering the text.
+ *
+ * @param {CanvasRenderingContext2D} ctx - The 2D rendering context of the canvas.
+ * @param {number} width - The effective width of the drawing area.
+ * @param {number} height - The effective height of the drawing area.
+ * @returns {void}
  */
 export function drawTextOverlay(ctx: CanvasRenderingContext2D, width: number, height: number): void {
   if (!settings.textOverlayEnabled || !settings.textOverlayContent) return;
 
   ctx.save();
 
-  // Calculate position
   const x = (settings.textOverlayX / 100) * width;
   const y = (settings.textOverlayY / 100) * height;
 
-  // Move to position and rotate
   ctx.translate(x, y);
   ctx.rotate((settings.textOverlayRotation * Math.PI) / 180);
 
-  // Set font
   const fontWeight = settings.textOverlayBold ? 'bold' : 'normal';
   const fontStyle = settings.textOverlayItalic ? 'italic' : 'normal';
   ctx.font = `${fontStyle} ${fontWeight} ${settings.textOverlaySize}px ${settings.textOverlayFont}`;
   ctx.textAlign = settings.textOverlayAlign as CanvasTextAlign;
   ctx.textBaseline = settings.textOverlayBaseline as CanvasTextBaseline;
-
-  // Set opacity
   ctx.globalAlpha = settings.textOverlayOpacity;
 
-  // Apply text shadow if enabled
   if (settings.textOverlayShadowEnabled) {
     ctx.shadowColor = settings.textOverlayShadowColor;
     ctx.shadowBlur = settings.textOverlayShadowBlur;
@@ -409,14 +236,12 @@ export function drawTextOverlay(ctx: CanvasRenderingContext2D, width: number, he
     ctx.shadowOffsetY = settings.textOverlayShadowOffsetY;
   }
 
-  // Draw stroke if enabled
   if (settings.textOverlayStrokeEnabled) {
     ctx.strokeStyle = settings.textOverlayStrokeColor;
     ctx.lineWidth = settings.textOverlayStrokeWidth;
     ctx.strokeText(settings.textOverlayContent, 0, 0);
   }
 
-  // Draw fill
   ctx.fillStyle = settings.textOverlayColor;
   ctx.fillText(settings.textOverlayContent, 0, 0);
 

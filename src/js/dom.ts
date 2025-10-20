@@ -1,10 +1,19 @@
-// Import GSAP for smooth animations
+/**
+ * @file Manages DOM interactions, UI updates, and animations.
+ * @module dom
+ * @description This module is responsible for updating the UI controls to reflect the application's state,
+ * handling file inputs, and managing animations to improve user experience. It imports all DOM element
+ * references from `dom-elements.ts` to interact with the page.
+ */
+
 import { gsap } from 'gsap';
 import { setMessage } from './utils.ts';
 import { renderGradientStopsUI } from './gradients.ts';
 import * as domElements from './dom-elements.ts';
+import { drawFolderIcon } from './drawing.ts';
+import { settings, resetLoadedImage, setLoadedImage } from './state.ts';
 
-// Only pull the DOM elements used in this file
+// Destructure only the DOM elements that are directly used in this file for clarity.
 const {
   canvas,
   messageArea,
@@ -84,17 +93,20 @@ const {
   shadowSpreadValue,
 } = domElements;
 
-// Re-export DOM element references from a single module for convenience
+/**
+ * Re-exports all DOM element references from the central `dom-elements` module.
+ * This provides a convenient way for other modules to import all DOM elements
+ * from a single source (`import * as dom from './dom'`).
+ */
 export * from './dom-elements.ts';
 
-import { drawFolderIcon } from './canvas.ts';
-import { settings, resetLoadedImage, setLoadedImage } from './state.ts';
-
 /**
- * Animates the canvas entrance using GSAP.
- * Fades and scales the canvas into view.
+ * Animates the canvas element's entrance using the GSAP library.
+ * This function creates a smooth fade-in and scale-up effect to visually introduce
+ * the canvas when the page loads or an image is processed.
+ * @returns {void}
  */
-export function animateCanvasIn() {
+export function animateCanvasIn(): void {
   if (canvas) {
     gsap.fromTo(
       canvas,
@@ -105,10 +117,12 @@ export function animateCanvasIn() {
 }
 
 /**
- * Animates the message area entrance using GSAP.
- * Slides up and fades in the message area.
+ * Animates the message area's entrance using the GSAP library.
+ * This function creates a smooth slide-up and fade-in effect for the message
+ * area, making notifications less jarring.
+ * @returns {void}
  */
-export function animateMessageArea() {
+export function animateMessageArea(): void {
   if (messageArea) {
     gsap.fromTo(
       messageArea,
@@ -117,13 +131,16 @@ export function animateMessageArea() {
     );
   }
 }
+
 /**
- * Updates all UI controls (sliders, color pickers, etc.) to reflect the current state.
- * This function is crucial for ensuring the UI is in sync with the underlying settings object,
- * especially after loading a preset or resetting values.
+ * Synchronizes all UI controls with the current application `settings`.
+ * This function is essential for ensuring that sliders, color pickers, dropdowns,
+ * and other inputs accurately reflect the state, especially after loading a preset,
+ * resetting to defaults, or pasting settings.
+ * @returns {void}
  */
-export function updateControlsFromState() {
-  // Shape controls
+export function updateControlsFromState(): void {
+  // --- Shape Controls ---
   if (strokeWidthSlider) strokeWidthSlider.value = settings.borderWidth.toString();
   if (strokeWidthValue) strokeWidthValue.textContent = settings.borderWidth.toString();
   if (cornerRadiusSlider) cornerRadiusSlider.value = settings.cornerRadius.toString();
@@ -137,12 +154,11 @@ export function updateControlsFromState() {
   if (tabOffsetSlider) tabOffsetSlider.value = settings.dynamicTabOffset.toString();
   if (tabOffsetValue) tabOffsetValue.textContent = settings.dynamicTabOffset.toString();
 
-  // Colors - Render dynamic UI
+  // --- Gradient Controls ---
   renderGradientStopsUI('front');
   renderGradientStopsUI('back');
   renderGradientStopsUI('border');
 
-  // Gradient controls
   if (frontGradientAngle) frontGradientAngle.value = settings.frontGradientAngle.toString();
   if (frontGradientAngleValue)
     frontGradientAngleValue.textContent = `${settings.frontGradientAngle}°`;
@@ -173,7 +189,7 @@ export function updateControlsFromState() {
   if (borderGradientOffsetYValue)
     borderGradientOffsetYValue.textContent = `${settings.borderGradientOffsetY}px`;
 
-  // Image & effects
+  // --- Image & Effects ---
   if (highlightStrengthSlider)
     highlightStrengthSlider.value = String(settings.highlightStrength * 100);
   if (highlightStrengthValue)
@@ -184,7 +200,7 @@ export function updateControlsFromState() {
   if (imageFitSelect) imageFitSelect.value = settings.imageFit;
   if (blendModeSelect) blendModeSelect.value = settings.currentBlendMode;
 
-  // Image filter controls
+  // --- Image Filter Controls ---
   const blur = settings.imageBlur ?? 0;
   if (imageBlurSlider) imageBlurSlider.value = blur.toString();
   if (imageBlurValue) imageBlurValue.textContent = blur.toString();
@@ -201,7 +217,7 @@ export function updateControlsFromState() {
   if (imageSaturationSlider) imageSaturationSlider.value = saturation.toString();
   if (imageSaturationValue) imageSaturationValue.textContent = saturation.toString();
 
-  // Image transform controls
+  // --- Image Transform Controls ---
   const scaleX = settings.imageScaleX ?? 100;
   if (imageScaleXSlider) imageScaleXSlider.value = scaleX.toString();
   if (imageScaleXValue) imageScaleXValue.textContent = scaleX.toString();
@@ -234,7 +250,7 @@ export function updateControlsFromState() {
   if (imageRotationSlider) imageRotationSlider.value = rotation.toString();
   if (imageRotationValue) imageRotationValue.textContent = rotation.toString();
 
-  // Shadow controls
+  // --- Shadow Controls ---
   if (shadowToggle) shadowToggle.checked = settings.dropShadowEnabled;
   if (shadowColorPicker) shadowColorPicker.value = settings.shadowColor;
 
@@ -257,15 +273,18 @@ export function updateControlsFromState() {
 }
 
 /**
- * Resets all image transform-related settings to their default values.
- * It updates the settings object, refreshes the UI controls, and redraws the icon.
+ * Resets all image transformation settings to their default values.
+ * This function is typically called when the user clicks a "Reset Transform" button.
+ * It programmatically sets the value of each transform-related slider and then
+ * dispatches an `input` event to ensure that the corresponding event listeners
+ * update the application state and redraw the canvas.
+ * @returns {void}
  */
-export function resetTransformValues() {
+export function resetTransformValues(): void {
   // Reset scale controls
   if (imageScaleXSlider) {
     imageScaleXSlider.value = '100';
     if (imageScaleXValue) imageScaleXValue.textContent = '100';
-    // Trigger change event to update settings
     imageScaleXSlider.dispatchEvent(new Event('input', { bubbles: true }));
   }
   if (imageScaleYSlider) {
@@ -309,14 +328,16 @@ export function resetTransformValues() {
     if (imageRotationValue) imageRotationValue.textContent = '0';
     imageRotationSlider.dispatchEvent(new Event('input', { bubbles: true }));
   }
-
-  // The canvas will be updated by the event listeners triggered above
 }
 
 /**
- * Handles the file input (from selection or drag-and-drop).
- * It validates the file type, reads the image data, and triggers the icon generation process.
- * @param {File | null} file - The file to be processed. Can be null if no file is selected.
+ * Processes a file selected by the user, either through a file input or drag-and-drop.
+ * It validates that the file is an image, displays its name, and uses a FileReader to
+ * load the image data. Once loaded, it updates the application state with the new image
+ * and triggers a redraw of the folder icon.
+ *
+ * @param {File | null} file - The file to be processed. This can be `null` if no file was selected.
+ * @returns {void}
  */
 export function handleFile(file: File | null): void {
   if (!file) {
@@ -329,15 +350,19 @@ export function handleFile(file: File | null): void {
     if (imageInput) imageInput.value = '';
     return;
   }
+
   if (fileNameDisplay) fileNameDisplay.textContent = file.name;
   setMessage('⏳ Loading image...', 'info');
+
   const reader = new FileReader();
   reader.onload = (e) => {
     const img = new Image();
     img.onload = () => {
-      setLoadedImage(img, (e.target!.result as string).split(',')[1]);
+      // The result will be a data URL, we need the base64 part
+      const base64Data = (e.target!.result as string).split(',')[1];
+      setLoadedImage(img, base64Data);
       setMessage('✅ Image loaded. Generating icon...', 'success');
-      drawFolderIcon(); // Draw immediately after image loads
+      drawFolderIcon(); // Redraw the canvas with the new image
     };
     img.onerror = () => {
       setMessage('❌ Error loading image data.', 'error');
@@ -352,16 +377,3 @@ export function handleFile(file: File | null): void {
   };
   reader.readAsDataURL(file);
 }
-
-// --- Event Listeners (moved to events.js) ---
-// document.addEventListener('DOMContentLoaded', () => { ... });
-// imageInput.addEventListener('change', handleImageUpload);
-// ... and all other event listeners ...
-
-// --- Initialization (will be in events.js or a main app.js if created) ---
-// loadSettings();
-// updateControlsFromState();
-// drawFolderIcon();
-// updateCustomPresetsUI();
-// ['front', 'back', 'border'].forEach(renderGradientStopsUI);
-// renderShadowControls();

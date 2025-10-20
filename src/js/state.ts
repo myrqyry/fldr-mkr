@@ -1,8 +1,18 @@
 /**
- * @file Centralized state management using Zustand for the folder icon generator app.
+ * @file Centralized state management for the folder icon generator application.
  * @module state
+ * @description This file initializes and manages the global application state,
+ * including default settings, user-configurable options, and the currently loaded image.
+ * It handles loading settings from and saving settings to localStorage.
  */
 
+/**
+ * Defines the comprehensive set of settings for generating a folder icon.
+ * This interface includes properties for controlling the folder's shape, colors, gradients,
+ * borders, shadows, text overlays, and badges.
+ *
+ * @property {any} [key: string] - Allows for dynamic property access.
+ */
 export interface FolderIconSettings {
   borderWidth: number;
   cornerRadius: number;
@@ -78,32 +88,36 @@ export interface FolderIconSettings {
   badgeShadowEnabled: boolean;
   badgeShadowColor: string;
   badgeShadowBlur: number;
-  [key: string]: any; // For dynamic access
+  [key: string]: any;
 }
 
 /**
- * LocalStorage key for app settings.
+ * The key used to store and retrieve the main application settings from localStorage.
  * @type {string}
  */
 export const SETTINGS_KEY = 'folderIconGeneratorSettings_v11';
+
 /**
- * LocalStorage key for custom presets.
+ * The key used to store and retrieve user-created custom presets from localStorage.
  * @type {string}
  */
 export const CUSTOM_PRESETS_KEY = 'folderIconGeneratorCustomPresets_v1';
+
 /**
- * Tab height in px.
+ * The fixed height of the folder's top tab in pixels.
  * @type {number}
  */
 export const TAB_HEIGHT = 45;
+
 /**
- * Back panel inset in px.
+ * The fixed inset of the back panel of the folder in pixels.
  * @type {number}
  */
 export const BACK_PANEL_INSET = 5;
 
 /**
- * Default settings for folder icon generation.
+ * An object containing the default values for all folder icon settings.
+ * This is used to initialize the application state and to reset settings.
  * @type {FolderIconSettings}
  */
 export const defaultSettings: FolderIconSettings = {
@@ -184,7 +198,9 @@ export const defaultSettings: FolderIconSettings = {
 };
 
 /**
- * Loads settings from local storage, merging them with defaults.
+ * Internal function to load settings from localStorage. If no settings are found
+ * or if there's an error, it returns a copy of the default settings.
+ * @private
  * @returns {FolderIconSettings} The loaded or default settings.
  */
 function loadSettings(): FolderIconSettings {
@@ -201,26 +217,50 @@ function loadSettings(): FolderIconSettings {
 }
 
 /**
- * Saves the current settings object to local storage.
- * @param {FolderIconSettings} settings - The settings object to save.
+ * Internal function to save the current settings object to localStorage.
+ * @private
+ * @param {FolderIconSettings} settingsToSave - The settings object to save.
  */
-function saveSettingsToStorage(settings: FolderIconSettings): void {
+function saveSettingsToStorage(settingsToSave: FolderIconSettings): void {
   try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settingsToSave));
   } catch (error) {
     console.error('Error saving settings:', error);
   }
 }
 
 /**
- * App state management
+ * The global, mutable settings object for the application.
+ * It is initialized with values loaded from localStorage or with the `defaultSettings`.
+ * **Note:** This object is mutated directly by functions like `updateSettings` and `resetSettingsToDefaults`
+ * to ensure all parts of the application that reference it see the latest state.
+ *
+ * @type {FolderIconSettings}
  */
 export let settings: FolderIconSettings = loadSettings();
+
+/**
+ * Holds the currently loaded `HTMLImageElement` to be displayed on the folder icon.
+ * It is `null` if no image has been loaded.
+ *
+ * @type {HTMLImageElement | null}
+ */
 export let loadedImage: HTMLImageElement | null = null;
+
+/**
+ * Stores the base64 representation of the currently loaded image.
+ * This is useful for saving and re-loading the image data without user interaction.
+ * It is `null` if no image has been loaded.
+ *
+ * @type {string | null}
+ */
 export let loadedImageBase64: string | null = null;
 
 /**
- * Updates the global settings object with new values and saves it to storage.
+ * Updates the global settings object with a set of new values.
+ * This function performs a shallow merge of the new settings into the existing
+ * settings object and then persists the updated state to localStorage.
+ *
  * @param {Partial<FolderIconSettings>} newSettings - An object containing the settings to update.
  */
 export function updateSettings(newSettings: Partial<FolderIconSettings>): void {
@@ -229,24 +269,27 @@ export function updateSettings(newSettings: Partial<FolderIconSettings>): void {
 }
 
 /**
- * Resets the global settings object to the default values.
+ * Resets the global settings object to its default values.
+ * This function directly mutates the `settings` object to ensure that all modules
+ * referencing it receive the updates, and then saves the cleared state to localStorage.
  */
 export function resetSettingsToDefaults(): void {
-  // Clear the existing settings object
+  // Clear the existing settings object by deleting all its properties.
   for (const key in settings) {
     if (Object.prototype.hasOwnProperty.call(settings, key)) {
       delete settings[key];
     }
   }
-  // Assign the default settings to the existing object
+  // Assign the default settings properties to the now-empty settings object.
   Object.assign(settings, defaultSettings);
   saveSettingsToStorage(settings);
 }
 
 /**
- * Sets the currently loaded image and its base64 representation in the state.
- * @param {HTMLImageElement} image - The loaded image element.
- * @param {string} base64Data - The base64-encoded string of the image.
+ * Sets the currently loaded image and its base64 representation in the global state.
+ *
+ * @param {HTMLImageElement} image - The image element that has been loaded by the browser.
+ * @param {string} base64Data - The base64-encoded string representation of the image.
  */
 export function setLoadedImage(image: HTMLImageElement, base64Data: string): void {
   loadedImage = image;
@@ -254,7 +297,7 @@ export function setLoadedImage(image: HTMLImageElement, base64Data: string): voi
 }
 
 /**
- * Resets the loaded image and its base64 data from the state.
+ * Clears the currently loaded image and its base64 data from the global state.
  */
 export function resetLoadedImage(): void {
   loadedImage = null;
@@ -262,15 +305,18 @@ export function resetLoadedImage(): void {
 }
 
 /**
- * Returns the current settings object.
- * @returns {FolderIconSettings} The current settings.
+ * Retrieves the current, up-to-date settings object.
+ *
+ * @returns {FolderIconSettings} The current application settings.
  */
 export function getSettings(): FolderIconSettings {
   return settings;
 }
 
 /**
- * API Key for Gemini features (configure as needed).
+ * Holds the API key for Google Gemini features.
+ * **IMPORTANT:** A valid API key must be inserted here to enable AI-powered features
+ * like color palette generation.
  * @type {string}
  */
-export const API_KEY = ''; // IMPORTANT: Add your Gemini API Key here if you want to use the AI features.
+export const API_KEY = '';
