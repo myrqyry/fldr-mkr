@@ -2,6 +2,7 @@
 import { settings } from './state.ts';
 import { drawFolderIcon } from './canvas.ts';
 import { saveSettings } from './utils.ts';
+// Note: specific text overlay controls are accessed via document.getElementById fallbacks below.
 
 // Common system fonts to detect
 const COMMON_FONTS = [
@@ -131,33 +132,34 @@ async function populateSystemFonts(selectElement: HTMLSelectElement): Promise<vo
  * Initializes the text overlay controls, sets their initial values from state, and attaches event listeners.
  */
 export function initTextOverlay(): void {
-  const textToggle = document.getElementById('textOverlayToggle') as HTMLInputElement;
-  const textControls = document.getElementById('textOverlayControls');
-  const textContent = document.getElementById('textOverlayContent') as HTMLInputElement;
-  const textFont = document.getElementById('textOverlayFont') as HTMLSelectElement;
-  const textSize = document.getElementById('textOverlaySize') as HTMLInputElement;
-  const textSizeValue = document.getElementById('textOverlaySizeValue');
-  const textColor = document.getElementById('textOverlayColor') as HTMLInputElement;
-  const textX = document.getElementById('textOverlayX') as HTMLInputElement;
-  const textXValue = document.getElementById('textOverlayXValue');
-  const textY = document.getElementById('textOverlayY') as HTMLInputElement;
-  const textYValue = document.getElementById('textOverlayYValue');
-  const textOpacity = document.getElementById('textOverlayOpacity') as HTMLInputElement;
-  const textOpacityValue = document.getElementById('textOverlayOpacityValue');
-  const textRotation = document.getElementById('textOverlayRotation') as HTMLInputElement;
-  const textRotationValue = document.getElementById('textOverlayRotationValue');
-  const textBold = document.getElementById('textOverlayBold') as HTMLInputElement;
-  const textItalic = document.getElementById('textOverlayItalic') as HTMLInputElement;
-  const textStrokeEnabled = document.getElementById('textOverlayStrokeEnabled') as HTMLInputElement;
-  const textStrokeControls = document.getElementById('textStrokeControls');
-  const textStrokeColor = document.getElementById('textOverlayStrokeColor') as HTMLInputElement;
-  const textStrokeWidth = document.getElementById('textOverlayStrokeWidth') as HTMLInputElement;
-  const textStrokeWidthValue = document.getElementById('textOverlayStrokeWidthValue');
-  const textShadowToggle = document.getElementById('textOverlayShadowToggle') as HTMLInputElement;
-  const textShadowControls = document.getElementById('textShadowControls');
-  const textShadowColor = document.getElementById('textOverlayShadowColor') as HTMLInputElement;
-  const textShadowBlur = document.getElementById('textOverlayShadowBlur') as HTMLInputElement;
-  const textShadowBlurValue = document.getElementById('textOverlayShadowBlurValue');
+  // Fallback to document queries in case dom-elements.ts doesn't export these specific controls
+  const textToggle = (document.getElementById('textOverlayToggle') as HTMLInputElement) || null;
+  const textControls = document.getElementById('textOverlayControls') as HTMLElement | null;
+  const textContent = document.getElementById('textOverlayContent') as HTMLInputElement | null;
+  const textFont = document.getElementById('textOverlayFont') as HTMLSelectElement | null;
+  const textSize = document.getElementById('textOverlaySize') as HTMLInputElement | null;
+  const textSizeValue = document.getElementById('textOverlaySizeValue') as HTMLElement | null;
+  const textColor = document.getElementById('textOverlayColor') as HTMLInputElement | null;
+  const textX = document.getElementById('textOverlayX') as HTMLInputElement | null;
+  const textXValue = document.getElementById('textOverlayXValue') as HTMLElement | null;
+  const textY = document.getElementById('textOverlayY') as HTMLInputElement | null;
+  const textYValue = document.getElementById('textOverlayYValue') as HTMLElement | null;
+  const textOpacity = document.getElementById('textOverlayOpacity') as HTMLInputElement | null;
+  const textOpacityValue = document.getElementById('textOverlayOpacityValue') as HTMLElement | null;
+  const textRotation = document.getElementById('textOverlayRotation') as HTMLInputElement | null;
+  const textRotationValue = document.getElementById('textOverlayRotationValue') as HTMLElement | null;
+  const textBold = document.getElementById('textOverlayBold') as HTMLInputElement | null;
+  const textItalic = document.getElementById('textOverlayItalic') as HTMLInputElement | null;
+  const textStrokeEnabled = document.getElementById('textOverlayStrokeEnabled') as HTMLInputElement | null;
+  const textStrokeControls = document.getElementById('textStrokeControls') as HTMLElement | null;
+  const textStrokeColor = document.getElementById('textOverlayStrokeColor') as HTMLInputElement | null;
+  const textStrokeWidth = document.getElementById('textOverlayStrokeWidth') as HTMLInputElement | null;
+  const textStrokeWidthValue = document.getElementById('textOverlayStrokeWidthValue') as HTMLElement | null;
+  const textShadowToggle = document.getElementById('textOverlayShadowToggle') as HTMLInputElement | null;
+  const textShadowControls = document.getElementById('textShadowControls') as HTMLElement | null;
+  const textShadowColor = document.getElementById('textOverlayShadowColor') as HTMLInputElement | null;
+  const textShadowBlur = document.getElementById('textOverlayShadowBlur') as HTMLInputElement | null;
+  const textShadowBlurValue = document.getElementById('textOverlayShadowBlurValue') as HTMLElement | null;
 
   if (!textToggle) return;
 

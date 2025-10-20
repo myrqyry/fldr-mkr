@@ -1,7 +1,7 @@
 // Gemini API Integration using Official @google/genai SDK
 // Updated to use modern SDK patterns as per https://github.com/googleapis/js-genai
 import { GoogleGenAI, Type } from '@google/genai';
-import { setMessage } from './utils.js';
+import { setMessage } from './utils.ts';
 
 const GEMINI_API_KEY_STORAGE = 'gemini_api_key';
 
@@ -39,11 +39,6 @@ function saveGeminiApiKey() {
 
   if (!apiKey) {
     updateApiKeyStatus('❌ Please enter an API key', 'error');
-    return;
-  }
-
-  if (!apiKey.startsWith('AIza')) {
-    updateApiKeyStatus('⚠️ API key should start with "AIza"', 'warning');
     return;
   }
 

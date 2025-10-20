@@ -1,7 +1,7 @@
 // --- Enhanced Shadow Controls UI Rendering ---
 import { settings } from './state.ts';
 import { drawFolderIcon } from './canvas.ts';
-import { shadowPreview, shadowToggle } from './dom-elements.ts';
+import { shadowPreview, shadowToggle, shadowControls } from './dom-elements.ts';
 import { saveSettings, debounce, hexToRgba } from './utils.ts';
 
 /**
@@ -54,7 +54,7 @@ function updateShadowPreview() {
  * especially the enabled/disabled status.
  */
 export function renderShadowControls() {
-  const shadowControlsContainer = document.getElementById('shadowControls');
+  const shadowControlsContainer = shadowControls;
   if (!shadowControlsContainer) {
     console.error('shadowControls container not found!');
     return;

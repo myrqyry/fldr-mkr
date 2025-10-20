@@ -115,7 +115,7 @@ import {
   fileNameDisplay,
   shadowToggle,
 } from './dom-elements.ts';
-import { settings, loadedImage, loadedImageBase64, resetLoadedImage } from './state.ts';
+import { settings, loadedImage, loadedImageBase64, resetLoadedImage, defaultSettings } from './state.ts';
 import { renderGradientStopsUI, updateGradientPreview } from './gradients.ts';
 type GradientType = 'front' | 'back' | 'border';
 import { renderShadowControls } from './shadow.ts';
@@ -872,7 +872,7 @@ async function suggestColorsFromImageButton() {
 function resetToDefault() {
   if (confirm('Reset all settings to default? This will clear your current configuration.')) {
     // Reset to defaults
-    Object.assign(settings, DEFAULT_SETTINGS);
+    Object.assign(settings, defaultSettings);
     updateControlsFromState();
     ['front', 'back', 'border'].forEach(renderGradientStopsUI);
     renderShadowControls();
