@@ -2,12 +2,12 @@
 // Contains all canvas drawing logic for the folder icon generator
 import { canvas, ctx } from './dom-elements.ts';
 import { settings, loadedImage, TAB_HEIGHT, BACK_PANEL_INSET } from './state.ts';
-import { shapeRegistry } from './shapes.ts';
 import { setMessage, hexToRgba } from './utils.ts';
 import { renderGradientStopsUI } from './gradients.ts';
 import { drawTextOverlay } from './text-overlay.ts';
 import { drawBadge } from './badge.ts';
 import { effects } from './effects.ts';
+import { shapeRegistry, ShapeDefinition } from './shapes.ts';
 
 // Canvas control functions
 export function showCanvas(): void {
@@ -68,10 +68,10 @@ function getGradientPoints(angle: number, width: number, height: number, spread 
   return { x0, y0, x1, y1 };
 }
 function drawSelectedShape(
-  part: 'front' | 'back',
-  ctx: CanvasRenderingContext2D,
-  width: number,
-  height: number
+  offCtx: CanvasRenderingContext2D,
+  effW: number,
+  effH: number,
+  part: 'front' | 'back'
 ) {
   const selectedShape = shapeRegistry.get(settings.currentShapeId);
   if (!selectedShape) return;
@@ -81,56 +81,114 @@ function drawSelectedShape(
     ...(settings.shapeSettings[selectedShape.id] || {}),
   };
 
+  offCtx.save();
+
   if (part === 'back' && selectedShape.drawBack) {
-    selectedShape.drawBack(ctx, width, height, shapeSettings);
+    selectedShape.drawBack(offCtx, effW - BACK_PANEL_INSET, effH - BACK_PANEL_INSET, shapeSettings);
   } else {
-    selectedShape.drawFront(ctx, width, height, shapeSettings);
+    selectedShape.drawFront(offCtx, effW, effH, shapeSettings);
   }
+
+  offCtx.restore();
 }
 
 // NEW: Advanced taper/warp methods
 function applyImageWarp(
   offscreenCtx: CanvasRenderingContext2D,
   image: HTMLImageElement,
-  sx: number, sy: number, sWidth: number, sHeight: number,
-  dx: number, dy: number, dWidth: number, dHeight: number,
-  scaleX: number, scaleY: number,
+  sx: number,
+  sy: number,
+  sWidth: number,
+  sHeight: number,
+  dx: number,
+  dy: number,
+  dWidth: number,
+  dHeight: number,
+  scaleX: number,
+  scaleY: number,
   taper: number,
   warpMode: string,
   folderAlignment: boolean,
-  pathWidth: number, pathHeight: number
+  pathWidth: number,
+  pathHeight: number
 ) {
   if (taper === 0 && !folderAlignment) {
     // No warping needed - use standard draw
     offscreenCtx.drawImage(
       image,
-      sx, sy, sWidth, sHeight,
-      (-dWidth * scaleX) / 2, (-dHeight * scaleY) / 2,
-      dWidth * scaleX, dHeight * scaleY
+      sx,
+      sy,
+      sWidth,
+      sHeight,
+      (-dWidth * scaleX) / 2,
+      (-dHeight * scaleY) / 2,
+      dWidth * scaleX,
+      dHeight * scaleY
     );
     return;
   }
 
-  const effectiveTaper = folderAlignment ?
-    Math.max(taper, 15) : // Auto-align uses minimum 15% taper for folder shape
-    taper;
+  const effectiveTaper = folderAlignment
+    ? Math.max(taper, 15) // Auto-align uses minimum 15% taper for folder shape
+    : taper;
 
   switch (warpMode) {
     case 'shape-fit':
-      applyShapeFitWarp(offscreenCtx, image, sx, sy, sWidth, sHeight,
-                       dx, dy, dWidth, dHeight, scaleX, scaleY,
-                       effectiveTaper, pathWidth, pathHeight);
+      applyShapeFitWarp(
+        offscreenCtx,
+        image,
+        sx,
+        sy,
+        sWidth,
+        sHeight,
+        dx,
+        dy,
+        dWidth,
+        dHeight,
+        scaleX,
+        scaleY,
+        effectiveTaper,
+        pathWidth,
+        pathHeight
+      );
       break;
 
     case 'quad-warp':
-      applyQuadWarp(offscreenCtx, image, sx, sy, sWidth, sHeight,
-                   dx, dy, dWidth, dHeight, scaleX, scaleY,
-                   effectiveTaper, pathWidth, pathHeight);
+      applyQuadWarp(
+        offscreenCtx,
+        image,
+        sx,
+        sy,
+        sWidth,
+        sHeight,
+        dx,
+        dy,
+        dWidth,
+        dHeight,
+        scaleX,
+        scaleY,
+        effectiveTaper,
+        pathWidth,
+        pathHeight
+      );
       break;
 
     default: // 'simple'
-      applySimpleMatrixWarp(offscreenCtx, image, sx, sy, sWidth, sHeight,
-                           dx, dy, dWidth, dHeight, scaleX, scaleY, effectiveTaper);
+      applySimpleMatrixWarp(
+        offscreenCtx,
+        image,
+        sx,
+        sy,
+        sWidth,
+        sHeight,
+        dx,
+        dy,
+        dWidth,
+        dHeight,
+        scaleX,
+        scaleY,
+        effectiveTaper
+      );
       break;
   }
 }
@@ -139,9 +197,16 @@ function applyImageWarp(
 function applySimpleMatrixWarp(
   ctx: CanvasRenderingContext2D,
   image: HTMLImageElement,
-  sx: number, sy: number, sWidth: number, sHeight: number,
-  dx: number, dy: number, dWidth: number, dHeight: number,
-  scaleX: number, scaleY: number,
+  sx: number,
+  sy: number,
+  sWidth: number,
+  sHeight: number,
+  dx: number,
+  dy: number,
+  dWidth: number,
+  dHeight: number,
+  scaleX: number,
+  scaleY: number,
   taper: number
 ) {
   ctx.save();
@@ -152,16 +217,24 @@ function applySimpleMatrixWarp(
   // Create transform matrix for trapezoid perspective
   // [scaleX, skewY, skewX, scaleY, translateX, translateY]
   ctx.transform(
-    1, 0,                    // X scaling and Y skew
-    taperFactor, 1,          // X skew (taper effect) and Y scaling
-    0, 0                     // Translation
+    1,
+    0, // X scaling and Y skew
+    taperFactor,
+    1, // X skew (taper effect) and Y scaling
+    0,
+    0 // Translation
   );
 
   ctx.drawImage(
     image,
-    sx, sy, sWidth, sHeight,
-    (-dWidth * scaleX) / 2, (-dHeight * scaleY) / 2,
-    dWidth * scaleX, dHeight * scaleY
+    sx,
+    sy,
+    sWidth,
+    sHeight,
+    (-dWidth * scaleX) / 2,
+    (-dHeight * scaleY) / 2,
+    dWidth * scaleX,
+    dHeight * scaleY
   );
 
   ctx.restore();
@@ -171,11 +244,19 @@ function applySimpleMatrixWarp(
 function applyShapeFitWarp(
   ctx: CanvasRenderingContext2D,
   image: HTMLImageElement,
-  sx: number, sy: number, sWidth: number, sHeight: number,
-  dx: number, dy: number, dWidth: number, dHeight: number,
-  scaleX: number, scaleY: number,
+  sx: number,
+  sy: number,
+  sWidth: number,
+  sHeight: number,
+  dx: number,
+  dy: number,
+  dWidth: number,
+  dHeight: number,
+  scaleX: number,
+  scaleY: number,
   taper: number,
-  pathWidth: number, pathHeight: number
+  pathWidth: number,
+  pathHeight: number
 ) {
   ctx.save();
 
@@ -184,17 +265,23 @@ function applyShapeFitWarp(
   const curve = new Path2D();
 
   // Define trapezoid with curved edges matching folder aesthetic
-  curve.moveTo(-dWidth/2, -dHeight/2);
+  curve.moveTo(-dWidth / 2, -dHeight / 2);
   curve.bezierCurveTo(
-    -dWidth/2, -dHeight/3,
-    -dWidth/2 + taperAmount/3, dHeight/3,
-    -dWidth/2 + taperAmount, dHeight/2
+    -dWidth / 2,
+    -dHeight / 3,
+    -dWidth / 2 + taperAmount / 3,
+    dHeight / 3,
+    -dWidth / 2 + taperAmount,
+    dHeight / 2
   );
-  curve.lineTo(dWidth/2 - taperAmount, dHeight/2);
+  curve.lineTo(dWidth / 2 - taperAmount, dHeight / 2);
   curve.bezierCurveTo(
-    dWidth/2 - taperAmount/3, dHeight/3,
-    dWidth/2, -dHeight/3,
-    dWidth/2, -dHeight/2
+    dWidth / 2 - taperAmount / 3,
+    dHeight / 3,
+    dWidth / 2,
+    -dHeight / 3,
+    dWidth / 2,
+    -dHeight / 2
   );
   curve.closePath();
 
@@ -207,9 +294,14 @@ function applyShapeFitWarp(
 
   ctx.drawImage(
     image,
-    sx, sy, sWidth, sHeight,
-    (-dWidth * scaleX) / 2, (-dHeight * scaleY) / 2,
-    dWidth * scaleX, dHeight * scaleY
+    sx,
+    sy,
+    sWidth,
+    sHeight,
+    (-dWidth * scaleX) / 2,
+    (-dHeight * scaleY) / 2,
+    dWidth * scaleX,
+    dHeight * scaleY
   );
 
   ctx.restore();
@@ -219,11 +311,19 @@ function applyShapeFitWarp(
 function applyQuadWarp(
   ctx: CanvasRenderingContext2D,
   image: HTMLImageElement,
-  sx: number, sy: number, sWidth: number, sHeight: number,
-  dx: number, dy: number, dWidth: number, dHeight: number,
-  scaleX: number, scaleY: number,
+  sx: number,
+  sy: number,
+  sWidth: number,
+  sHeight: number,
+  dx: number,
+  dy: number,
+  dWidth: number,
+  dHeight: number,
+  scaleX: number,
+  scaleY: number,
   taper: number,
-  pathWidth: number, pathHeight: number
+  pathWidth: number,
+  pathHeight: number
 ) {
   // Create temporary canvas for pixel manipulation
   const tempCanvas = document.createElement('canvas');
@@ -251,9 +351,10 @@ function applyQuadWarp(
 
     for (let x = 0; x < tempCanvas.width; x++) {
       // Map output pixel to source pixel
-      const sourceX = Math.max(0, Math.min(tempCanvas.width - 1,
-        (x - rowOffset) * (tempCanvas.width / rowWidth)
-      ));
+      const sourceX = Math.max(
+        0,
+        Math.min(tempCanvas.width - 1, (x - rowOffset) * (tempCanvas.width / rowWidth))
+      );
 
       if (sourceX >= 0 && sourceX < tempCanvas.width) {
         // Bilinear interpolation for smooth results
@@ -261,7 +362,7 @@ function applyQuadWarp(
         const outputIndex = (x + y * tempCanvas.width) * 4;
 
         if (pixelIndex >= 0 && pixelIndex < imageData.data.length) {
-          outputData.data[outputIndex] = imageData.data[pixelIndex];         // R
+          outputData.data[outputIndex] = imageData.data[pixelIndex]; // R
           outputData.data[outputIndex + 1] = imageData.data[pixelIndex + 1]; // G
           outputData.data[outputIndex + 2] = imageData.data[pixelIndex + 2]; // B
           outputData.data[outputIndex + 3] = imageData.data[pixelIndex + 3]; // A
@@ -274,7 +375,19 @@ function applyQuadWarp(
   tempCtx.putImageData(outputData, 0, 0);
   ctx.drawImage(tempCanvas, (-dWidth * scaleX) / 2, (-dHeight * scaleY) / 2);
 }
-
+function getShapeClipPath(
+  shape: ShapeDefinition,
+  w: number,
+  h: number,
+  shapeSettings: any
+): (ctx: CanvasRenderingContext2D) => void {
+  return (ctx: CanvasRenderingContext2D) => {
+    shape.drawFront(ctx, w, h, {
+      ...shape.defaultSettings,
+      ...shapeSettings[shape.id],
+    });
+  };
+}
 // Draw image clipped to a specific path
 // Note: Image blending modes are applied when this is called
 // The image is always drawn on top of folder backgrounds for proper layering
@@ -282,15 +395,14 @@ function drawClippedImage(
   ctx: CanvasRenderingContext2D,
   image: HTMLImageElement,
   pathWidth: number,
-  pathHeight: number,
-  clipPathFn: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
+  pathHeight: number
 ) {
   if (!image || !settings.currentImageOpacity || settings.currentImageOpacity === 0) return;
   // Create offscreen canvas for applying filters
   const offscreenCanvas = document.createElement('canvas');
   offscreenCanvas.width = pathWidth;
   offscreenCanvas.height = pathHeight;
-  const offscreenCtx = offscreenCanvas.getContext('2d');
+  const offscreenCtx = offscreenCanvas.getContext('2d')!;
   // Calculate scaling and positioning
   let dx = 0,
     dy = 0,
@@ -358,33 +470,53 @@ function drawClippedImage(
     const taper = settings.imageSkewZ || 0;
     offscreenCtx.translate(settings.imageOffsetX || 0, settings.imageOffsetY || 0);
     applyImageWarp(
-      offscreenCtx, image,
-      sx, sy, sWidth, sHeight,
-      dx, dy, dWidth, dHeight,
-      scaleX, scaleY,
+      offscreenCtx,
+      image,
+      sx,
+      sy,
+      sWidth,
+      sHeight,
+      dx,
+      dy,
+      dWidth,
+      dHeight,
+      scaleX,
+      scaleY,
       taper,
       settings.imageWarpMode || 'simple',
       settings.imageFolderAlignment || false,
-      pathWidth, pathHeight
+      pathWidth,
+      pathHeight
     );
     offscreenCtx.restore();
   }
   // Apply pre-effects
-    if (settings.activePreEffect) {
-        const effect = effects.find(e => e.id === settings.activePreEffect);
-        if (effect) {
-            effect.apply(offscreenCtx, settings.effectSettings?.[effect.id] || {});
-        }
+  if (settings.activePreEffect) {
+    const effect = effects.find((e) => e.id === settings.activePreEffect);
+    if (effect) {
+      effect.apply(offscreenCtx, settings.effectSettings?.[effect.id] || {});
     }
+  }
   // Draw the filtered image to the main canvas with clipping
   // The image is ALWAYS drawn on top of the folder background (not between layers)
   // This ensures blend modes work correctly with the complete folder beneath
   ctx.save();
-  clipPathFn(ctx, pathWidth, pathHeight);
-  ctx.clip();
+  const selectedShape = shapeRegistry.get(settings.currentShapeId);
+  if (selectedShape) {
+    const clipPathFn = getShapeClipPath(
+      selectedShape,
+      pathWidth,
+      pathHeight,
+      settings.shapeSettings
+    );
+    clipPathFn(ctx);
+    ctx.clip();
+  }
 
   // Apply the selected blend mode - ensure it's a valid GlobalCompositeOperation and fall back to 'source-over'
-  const maybeBlendMode = String(settings.currentBlendMode || 'source-over') as GlobalCompositeOperation;
+  const maybeBlendMode = String(
+    settings.currentBlendMode || 'source-over'
+  ) as GlobalCompositeOperation;
   ctx.globalCompositeOperation = maybeBlendMode;
   ctx.globalAlpha = settings.currentImageOpacity;
   ctx.drawImage(offscreenCanvas, 0, 0);
@@ -427,12 +559,19 @@ export function updateControlsFromState() {
   renderGradientStopsUI('border');
   // Gradient controls
   const frontGradientAngle = document.getElementById('frontGradientAngle') as HTMLInputElement | null;
-  const frontGradientAngleValue = document.getElementById('frontGradientAngleValue') as HTMLElement | null;
-  const frontGradientSpread = document.getElementById('frontGradientSpread') as HTMLInputElement | null;
-  const frontGradientSpreadValue = document.getElementById('frontGradientSpreadValue') as HTMLElement | null;
+  const frontGradientAngleValue = document.getElementById(
+    'frontGradientAngleValue'
+  ) as HTMLElement | null;
+  const frontGradientSpread = document.getElementById(
+    'frontGradientSpread'
+  ) as HTMLInputElement | null;
+  const frontGradientSpreadValue = document.getElementById(
+    'frontGradientSpreadValue'
+  ) as HTMLElement | null;
   if (frontGradientAngle) {
     frontGradientAngle.value = String(settings.frontGradientAngle);
-    if (frontGradientAngleValue) frontGradientAngleValue.textContent = String(settings.frontGradientAngle) + '°';
+    if (frontGradientAngleValue)
+      frontGradientAngleValue.textContent = String(settings.frontGradientAngle) + '°';
   }
   if (frontGradientSpread) {
     frontGradientSpread.value = String(settings.frontGradientSpread);
@@ -446,12 +585,14 @@ export function updateControlsFromState() {
   const blendModeSelect = document.getElementById('blendModeSelect');
   const highlightStrengthSlider = document.getElementById('highlightStrengthSlider');
   const highlightStrengthValue = document.getElementById('highlightStrengthValue');
-  if (imageOpacitySlider) (imageOpacitySlider as HTMLInputElement).value = String(settings.currentImageOpacity);
+  if (imageOpacitySlider)
+    (imageOpacitySlider as HTMLInputElement).value = String(settings.currentImageOpacity);
   if (imageOpacityValue)
     imageOpacityValue.textContent = Math.round(settings.currentImageOpacity * 100) + '%';
   if (imageFitSelect) (imageFitSelect as HTMLSelectElement).value = settings.imageFit;
   if (blendModeSelect) (blendModeSelect as HTMLSelectElement).value = settings.currentBlendMode;
-  if (highlightStrengthSlider) (highlightStrengthSlider as HTMLInputElement).value = String(settings.highlightStrength);
+  if (highlightStrengthSlider)
+    (highlightStrengthSlider as HTMLInputElement).value = String(settings.highlightStrength);
   if (highlightStrengthValue)
     highlightStrengthValue.textContent = Math.round(settings.highlightStrength * 100) + '%';
   // Image filter controls
@@ -465,12 +606,16 @@ export function updateControlsFromState() {
   const imageSaturationValue = document.getElementById('imageSaturationValue');
   if (imageBlurSlider) (imageBlurSlider as HTMLInputElement).value = String(settings.imageBlur);
   if (imageBlurValue) imageBlurValue.textContent = String(settings.imageBlur) + 'px';
-  if (imageBrightnessSlider) (imageBrightnessSlider as HTMLInputElement).value = String(settings.imageBrightness);
+  if (imageBrightnessSlider)
+    (imageBrightnessSlider as HTMLInputElement).value = String(settings.imageBrightness);
   if (imageBrightnessValue) imageBrightnessValue.textContent = String(settings.imageBrightness) + '%';
-  if (imageContrastSlider) (imageContrastSlider as HTMLInputElement).value = String(settings.imageContrast);
+  if (imageContrastSlider)
+    (imageContrastSlider as HTMLInputElement).value = String(settings.imageContrast);
   if (imageContrastValue) imageContrastValue.textContent = String(settings.imageContrast) + '%';
-  if (imageSaturationSlider) (imageSaturationSlider as HTMLInputElement).value = String(settings.imageSaturation);
-  if (imageSaturationValue) imageSaturationValue.textContent = String(settings.imageSaturation) + '%';
+  if (imageSaturationSlider)
+    (imageSaturationSlider as HTMLInputElement).value = String(settings.imageSaturation);
+  if (imageSaturationValue)
+    imageSaturationValue.textContent = String(settings.imageSaturation) + '%';
   // Image transform controls
   const imageScaleXSlider = document.getElementById('imageScaleXSlider');
   const imageScaleXValue = document.getElementById('imageScaleXValue');
@@ -486,11 +631,14 @@ export function updateControlsFromState() {
   if (imageScaleXValue) imageScaleXValue.textContent = String(settings.imageScaleX) + '%';
   if (imageScaleYSlider) (imageScaleYSlider as HTMLInputElement).value = String(settings.imageScaleY);
   if (imageScaleYValue) imageScaleYValue.textContent = String(settings.imageScaleY) + '%';
-  if (imageOffsetXSlider) (imageOffsetXSlider as HTMLInputElement).value = String(settings.imageOffsetX);
+  if (imageOffsetXSlider)
+    (imageOffsetXSlider as HTMLInputElement).value = String(settings.imageOffsetX);
   if (imageOffsetXValue) imageOffsetXValue.textContent = String(settings.imageOffsetX) + 'px';
-  if (imageOffsetYSlider) (imageOffsetYSlider as HTMLInputElement).value = String(settings.imageOffsetY);
+  if (imageOffsetYSlider)
+    (imageOffsetYSlider as HTMLInputElement).value = String(settings.imageOffsetY);
   if (imageOffsetYValue) imageOffsetYValue.textContent = String(settings.imageOffsetY) + 'px';
-  if (imageRotationSlider) (imageRotationSlider as HTMLInputElement).value = String(settings.imageRotation);
+  if (imageRotationSlider)
+    (imageRotationSlider as HTMLInputElement).value = String(settings.imageRotation);
   if (imageRotationValue) imageRotationValue.textContent = String(settings.imageRotation) + '°';
   // Shadow controls
   const shadowToggle = document.getElementById('shadowToggle') as HTMLInputElement | null;
@@ -540,19 +688,19 @@ export function drawFolderIcon() {
       // 1. Draw folder + image with blend mode on offscreen canvas
       // 2. Draw shadow on main canvas
       // 3. Composite offscreen canvas (with blend modes) on top
-      
+
       const offscreenCanvas = document.createElement('canvas');
       offscreenCanvas.width = canvas.width;
       offscreenCanvas.height = canvas.height;
       const offCtx = offscreenCanvas.getContext('2d')!;
-      
+
       // Copy transformation state to offscreen context
       offCtx.translate(translateX, translateY);
       offCtx.lineJoin = 'round';
       offCtx.lineCap = 'round';
 
       // STEP 1: Draw fills on offscreen canvas (no shadows)
-      drawSelectedShape('back', offCtx, effW, effH);
+      drawSelectedShape(offCtx, effW, effH, 'back');
       if (settings.backGradientStops && settings.backGradientStops.length > 1) {
         const offsetY = ((settings.backGradientOffsetY || 0) * effH) / 100;
         const gradPoints = getGradientPoints(
@@ -577,7 +725,7 @@ export function drawFolderIcon() {
       }
       offCtx.fill();
 
-      drawSelectedShape('front', offCtx, effW, effH);
+      drawSelectedShape(offCtx, effW, effH, 'front');
       if (settings.frontGradientStops && settings.frontGradientStops.length > 1) {
         const offsetY = ((settings.frontGradientOffsetY || 0) * effH) / 100;
         const gradPoints = getGradientPoints(
@@ -603,13 +751,11 @@ export function drawFolderIcon() {
       offCtx.fill();
 
       // STEP 2: Draw image with blend mode on offscreen canvas
-      drawClippedImage(offCtx, loadedImage, effW, effH, (ctx, w, h) =>
-        drawSelectedShape('front', ctx, w, h)
-      );
+      drawClippedImage(offCtx, loadedImage, effW, effH);
 
       // STEP 3: Draw borders on offscreen canvas (included in shadow)
       // Back part border
-      drawSelectedShape('back', offCtx, effW, effH);
+      drawSelectedShape(offCtx, effW, effH, 'back');
       offCtx.lineWidth = settings.borderWidth;
       if (settings.borderWidth > 0) {
         if (settings.borderGradientStops && settings.borderGradientStops.length > 1) {
@@ -638,14 +784,14 @@ export function drawFolderIcon() {
       }
       // Draw highlight on back part
       if (settings.highlightStrength > 0 && settings.borderWidth > 1) {
-        drawSelectedShape('back', offCtx, effW, effH);
+        drawSelectedShape(offCtx, effW, effH, 'back');
         offCtx.lineWidth = Math.max(1, settings.borderWidth / 3);
         offCtx.strokeStyle = `rgba(255, 255, 255, ${settings.highlightStrength})`;
         offCtx.stroke();
       }
 
       // Front part border
-      drawSelectedShape('front', offCtx, effW, effH);
+      drawSelectedShape(offCtx, effW, effH, 'front');
       offCtx.lineWidth = settings.borderWidth;
       if (settings.borderWidth > 0) {
         if (settings.borderGradientStops && settings.borderGradientStops.length > 1) {
@@ -674,7 +820,7 @@ export function drawFolderIcon() {
       }
       // Draw highlight on front part
       if (settings.highlightStrength > 0 && settings.borderWidth > 1) {
-        drawSelectedShape('front', offCtx, effW, effH);
+        drawSelectedShape(offCtx, effW, effH, 'front');
         offCtx.lineWidth = Math.max(1, settings.borderWidth / 3);
         offCtx.strokeStyle = `rgba(255, 255, 255, ${settings.highlightStrength})`;
         offCtx.stroke();
@@ -695,32 +841,32 @@ export function drawFolderIcon() {
         ctx.shadowBlur = settings.shadowBlur;
         ctx.shadowOffsetX = settings.shadowOffsetX;
         ctx.shadowOffsetY = settings.shadowOffsetY;
-        
+
         // Draw folder shapes to cast shadow (use simple fills)
-        drawSelectedShape('back', ctx, effW, effH);
+        drawSelectedShape(ctx, effW, effH, 'back');
         ctx.fillStyle = 'rgba(0, 0, 0, 0.01)'; // Nearly transparent to create shadow
         ctx.fill();
-        
-        drawSelectedShape('front', ctx, effW, effH);
+
+        drawSelectedShape(ctx, effW, effH, 'front');
         ctx.fillStyle = 'rgba(0, 0, 0, 0.01)'; // Nearly transparent to create shadow
         ctx.fill();
-        
+
         ctx.restore();
       }
-      
+
       // Draw the offscreen canvas (with all the actual content) on top
       ctx.drawImage(offscreenCanvas, 0, 0);
 
       // Apply post-effects
-        if (settings.activePostEffect) {
-            const effect = effects.find(e => e.id === settings.activePostEffect);
-            if (effect) {
-                effect.apply(ctx, settings.effectSettings?.[effect.id] || {});
-            }
+      if (settings.activePostEffect) {
+        const effect = effects.find((e) => e.id === settings.activePostEffect);
+        if (effect) {
+          effect.apply(ctx, settings.effectSettings?.[effect.id] || {});
         }
+      }
 
       ctx.restore(); // Restore initial canvas state
-      
+
       // Update download link
       const downloadLink = document.getElementById('downloadLink') as HTMLAnchorElement;
       if (downloadLink && canvas) {
