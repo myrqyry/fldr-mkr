@@ -10,6 +10,7 @@ import './js/events.ts';
 import { initTheme } from './js/theme.ts';
 import { initTextOverlay } from './js/text-overlay.ts';
 import { initBadge } from './js/badge.ts';
+import { populateEffectGrids } from './js/dom.ts';
 
 // Import harmony and gemini modules if they exist
 import './js/harmony.ts';
@@ -22,3 +23,6 @@ initTextOverlay();
 
 // Initialize badge system
 initBadge();
+
+// Populate creative effect grids
+populateEffectGrids();

@@ -619,6 +619,55 @@
 
                 </div>
 
+                <!-- Creative Effects Section -->
+                <button type="button" class="collapsible settings-effects">
+                    <span class="flex items-center gap-2">
+                        <span>✨</span>
+                        Creative Effects
+                    </span>
+                </button>
+                <div class="collapsible-content settings-effects-content" aria-hidden="true">
+                    <!-- Pre-Effects Section -->
+                    <div class="panel-section">
+                        <div class="panel-header">🎨 Pre-Effects (Applied to Image)</div>
+
+                        <!-- Effect Category Tabs -->
+                        <div class="effect-tabs">
+                            <button class="effect-tab active" data-category="artistic">Artistic</button>
+                            <button class="effect-tab" data-category="distortion">Distortion</button>
+                            <button class="effect-tab" data-category="texture">Texture</button>
+                        </div>
+
+                        <!-- Effect Grid -->
+                        <div class="effect-grid" id="preEffectsGrid">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Post-Effects Section -->
+                    <div class="panel-section">
+                        <div class="panel-header">🌟 Post-Effects (Applied to Final Icon)</div>
+
+                        <div class="effect-tabs">
+                            <button class="effect-tab active" data-category="atmospheric">Atmospheric</button>
+                            <button class="effect-tab" data-category="glitch">Glitch</button>
+                            <button class="effect-tab" data-category="overlay">Overlays</button>
+                        </div>
+
+                        <div class="effect-grid" id="postEffectsGrid">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Effect Controls -->
+                    <div class="panel-section" id="effectControls" style="display: none;">
+                        <div class="panel-header">⚙️ Effect Settings</div>
+                        <div id="effectSettings">
+                            <!-- Dynamic controls based on selected effect -->
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Overlays Section -->
                 <button type="button" class="collapsible settings-overlays">
                     <span class="flex items-center gap-2">

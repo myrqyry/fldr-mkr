@@ -251,5 +251,11 @@ export const borderGradientOffsetY = document.getElementById(
 export const borderGradientOffsetYValue = document.getElementById(
   'borderGradientOffsetYValue'
 ) as HTMLElement | null;
+// Creative Effects
+export const preEffectsGrid = document.getElementById('preEffectsGrid') as HTMLElement | null;
+export const postEffectsGrid = document.getElementById('postEffectsGrid') as HTMLElement | null;
+export const effectControls = document.getElementById('effectControls') as HTMLElement | null;
+export const effectSettings = document.getElementById('effectSettings') as HTMLElement | null;
+
 // Canvas context
 export const ctx = canvas?.getContext('2d') as CanvasRenderingContext2D | null;
