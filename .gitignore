@@ -39,6 +39,9 @@ build/
 tmp/
 temp/
 
+# Local directories to ignore
+jules-scratch/
+
 # API keys (if stored in files)
 api-keys.json
 secrets.json
