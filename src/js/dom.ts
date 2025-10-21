@@ -3,9 +3,12 @@ import { gsap } from 'gsap';
 import { setMessage } from './utils.ts';
 import { renderGradientStopsUI } from './gradients.ts';
 import * as domElements from './dom-elements.ts';
+import { effects } from './effects.ts';
 
 // Only pull the DOM elements used in this file
 const {
+  preEffectsGrid,
+  postEffectsGrid,
   canvas,
   messageArea,
   fileNameDisplay,
@@ -353,6 +356,109 @@ export function handleFile(file: File | null): void {
   reader.readAsDataURL(file);
 }
 
+/**
+ * Populates the pre- and post-effect grids with available effects.
+ */
+export function populateEffectGrids() {
+    const preEffects = effects.filter(effect => effect.type === 'pre');
+    const postEffects = effects.filter(effect => effect.type === 'post');
+
+    if (preEffectsGrid) {
+        preEffectsGrid.innerHTML = preEffects.map(effect => `
+            <div class="effect-item" data-effect-id="${effect.id}">
+                ${effect.name}
+            </div>
+        `).join('');
+    }
+
+    if (postEffectsGrid) {
+        postEffectsGrid.innerHTML = postEffects.map(effect => `
+            <div class="effect-item" data-effect-id="${effect.id}">
+                ${effect.name}
+            </div>
+        `).join('');
+
+        preEffectsGrid.querySelectorAll('.effect-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const effectId = (item as HTMLElement).dataset.effectId;
+                if (effectId) {
+                    settings.activePreEffect = effectId;
+                    renderEffectControls(effectId);
+                    drawFolderIcon();
+                }
+            });
+        });
+    }
+
+    if (postEffectsGrid) {
+        postEffectsGrid.innerHTML = postEffects.map(effect => `
+            <div class="effect-item" data-effect-id="${effect.id}">
+                ${effect.name}
+            </div>
+        `).join('');
+
+        postEffectsGrid.querySelectorAll('.effect-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const effectId = (item as HTMLElement).dataset.effectId;
+                if (effectId) {
+                    settings.activePostEffect = effectId;
+                    renderEffectControls(effectId);
+                    drawFolderIcon();
+                }
+            });
+        });
+    }
+}
+
+export function renderEffectControls(effectId: string) {
+    const effect = effects.find(e => e.id === effectId);
+    if (!effect || !effectControls || !effectSettings) {
+        if (effectControls) effectControls.style.display = 'none';
+        return;
+    }
+
+    effectSettings.innerHTML = effect.controls.map(control => {
+        const controlId = `effect-${effect.id}-${control.name.replace(/\s+/g, '-')}`;
+        const value = settings.effectSettings?.[effect.id]?.[control.name] ?? control.default;
+
+        if (control.type === 'slider') {
+            return `
+                <div class="advanced-control">
+                    <label for="${controlId}" class="text-[var(--subtext0)] text-sm mb-1 flex items-center gap-2">
+                        <span>${control.name}:</span>
+                        <span id="${controlId}-value" class="font-bold text-[var(--text)]">${value}</span>
+                    </label>
+                    <input type="range" id="${controlId}" min="${control.min}" max="${control.max}" value="${value}" class="w-full">
+                </div>
+            `;
+        }
+        return '';
+    }).join('');
+
+    effect.controls.forEach(control => {
+        const controlId = `effect-${effect.id}-${control.name.replace(/\s+/g, '-')}`;
+        const input = document.getElementById(controlId) as HTMLInputElement;
+        const valueDisplay = document.getElementById(`${controlId}-value`);
+
+        if (input) {
+            input.addEventListener('input', () => {
+                if (!settings.effectSettings) {
+                    settings.effectSettings = {};
+                }
+                if (!settings.effectSettings[effect.id]) {
+                    settings.effectSettings[effect.id] = {};
+                }
+                settings.effectSettings[effect.id][control.name] = input.value;
+                if (valueDisplay) {
+                    valueDisplay.textContent = input.value;
+                }
+                drawFolderIcon();
+            });
+        }
+    });
+
+    effectControls.style.display = 'block';
+}
 // --- Event Listeners (moved to events.js) ---
 // document.addEventListener('DOMContentLoaded', () => { ... });
 // imageInput.addEventListener('change', handleImageUpload);
