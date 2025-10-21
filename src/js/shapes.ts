@@ -19,8 +19,8 @@ export interface ShapeDefinition {
   preview: string; // SVG or emoji for UI
 
   // Shape drawing functions
-  drawFront: (ctx: CanvasRenderingContext2D, width: number, height: number, settings: any) => void;
-  drawBack?: (ctx: CanvasRenderingContext2D, width: number, height: number, settings: any) => void;
+  drawFront: (ctx: CanvasRenderingContext2D, width: number, height: number, settings: Record<string, any>) => void;
+  drawBack?: (ctx: CanvasRenderingContext2D, width: number, height: number, settings: Record<string, any>) => void;
 
   // Shape-specific settings
   controls: ShapeControl[];
