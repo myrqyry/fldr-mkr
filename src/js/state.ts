@@ -38,6 +38,8 @@ export interface FolderIconSettings {
   imageSkewY: number;
   imageSkewZ: number;
   imageRotation: number;
+  imageWarpMode: string;
+  imageFolderAlignment: boolean;
   dropShadowEnabled: boolean;
   shadowColor: string;
   shadowBlur: number;
@@ -141,6 +143,8 @@ export const defaultSettings: FolderIconSettings = {
   imageSkewY: 0,
   imageSkewZ: 0,
   imageRotation: 0,
+  imageWarpMode: 'simple',
+  imageFolderAlignment: true,
   dropShadowEnabled: false,
   shadowColor: '#000000',
   shadowBlur: 8,

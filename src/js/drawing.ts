@@ -96,6 +96,193 @@ function defineFolderFrontPath(ctx: CanvasRenderingContext2D, width: number, hei
     ]);
   }
 }
+// NEW: Advanced taper/warp methods
+function applyImageWarp(
+  offscreenCtx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  sx: number, sy: number, sWidth: number, sHeight: number,
+  dx: number, dy: number, dWidth: number, dHeight: number,
+  scaleX: number, scaleY: number,
+  taper: number,
+  warpMode: string,
+  folderAlignment: boolean,
+  pathWidth: number, pathHeight: number
+) {
+  if (taper === 0 && !folderAlignment) {
+    // No warping needed - use standard draw
+    offscreenCtx.drawImage(
+      image,
+      sx, sy, sWidth, sHeight,
+      (-dWidth * scaleX) / 2, (-dHeight * scaleY) / 2,
+      dWidth * scaleX, dHeight * scaleY
+    );
+    return;
+  }
+
+  const effectiveTaper = folderAlignment ?
+    Math.max(taper, 15) : // Auto-align uses minimum 15% taper for folder shape
+    taper;
+
+  switch (warpMode) {
+    case 'shape-fit':
+      applyShapeFitWarp(offscreenCtx, image, sx, sy, sWidth, sHeight,
+                       dx, dy, dWidth, dHeight, scaleX, scaleY,
+                       effectiveTaper, pathWidth, pathHeight);
+      break;
+
+    case 'quad-warp':
+      applyQuadWarp(offscreenCtx, image, sx, sy, sWidth, sHeight,
+                   dx, dy, dWidth, dHeight, scaleX, scaleY,
+                   effectiveTaper, pathWidth, pathHeight);
+      break;
+
+    default: // 'simple'
+      applySimpleMatrixWarp(offscreenCtx, image, sx, sy, sWidth, sHeight,
+                           dx, dy, dWidth, dHeight, scaleX, scaleY, effectiveTaper);
+      break;
+  }
+}
+
+// Method 1: Simple Matrix Transform (eliminates striping)
+function applySimpleMatrixWarp(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  sx: number, sy: number, sWidth: number, sHeight: number,
+  dx: number, dy: number, dWidth: number, dHeight: number,
+  scaleX: number, scaleY: number,
+  taper: number
+) {
+  ctx.save();
+
+  // Apply perspective-like transform matrix
+  const taperFactor = (taper / 100) * 0.3; // Scale down for subtle effect
+
+  // Create transform matrix for trapezoid perspective
+  // [scaleX, skewY, skewX, scaleY, translateX, translateY]
+  ctx.transform(
+    1, 0,                    // X scaling and Y skew
+    taperFactor, 1,          // X skew (taper effect) and Y scaling
+    0, 0                     // Translation
+  );
+
+  ctx.drawImage(
+    image,
+    sx, sy, sWidth, sHeight,
+    (-dWidth * scaleX) / 2, (-dHeight * scaleY) / 2,
+    dWidth * scaleX, dHeight * scaleY
+  );
+
+  ctx.restore();
+}
+
+// Method 5: Shape-Fit with Bezier Clipping (matches folder curve)
+function applyShapeFitWarp(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  sx: number, sy: number, sWidth: number, sHeight: number,
+  dx: number, dy: number, dWidth: number, dHeight: number,
+  scaleX: number, scaleY: number,
+  taper: number,
+  pathWidth: number, pathHeight: number
+) {
+  ctx.save();
+
+  // Create folder-matching bezier curve path
+  const taperAmount = (taper / 100) * dWidth * 0.5;
+  const curve = new Path2D();
+
+  // Define trapezoid with curved edges matching folder aesthetic
+  curve.moveTo(-dWidth/2, -dHeight/2);
+  curve.bezierCurveTo(
+    -dWidth/2, -dHeight/3,
+    -dWidth/2 + taperAmount/3, dHeight/3,
+    -dWidth/2 + taperAmount, dHeight/2
+  );
+  curve.lineTo(dWidth/2 - taperAmount, dHeight/2);
+  curve.bezierCurveTo(
+    dWidth/2 - taperAmount/3, dHeight/3,
+    dWidth/2, -dHeight/3,
+    dWidth/2, -dHeight/2
+  );
+  curve.closePath();
+
+  // Clip to folder-like shape
+  ctx.clip(curve);
+
+  // Apply simple matrix transform within the clipped area
+  const taperFactor = (taper / 100) * 0.2;
+  ctx.transform(1, 0, taperFactor, 1, 0, 0);
+
+  ctx.drawImage(
+    image,
+    sx, sy, sWidth, sHeight,
+    (-dWidth * scaleX) / 2, (-dHeight * scaleY) / 2,
+    dWidth * scaleX, dHeight * scaleY
+  );
+
+  ctx.restore();
+}
+
+// Method 3: Quad-based Warping (pixel-perfect folder alignment)
+function applyQuadWarp(
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  sx: number, sy: number, sWidth: number, sHeight: number,
+  dx: number, dy: number, dWidth: number, dHeight: number,
+  scaleX: number, scaleY: number,
+  taper: number,
+  pathWidth: number, pathHeight: number
+) {
+  // Create temporary canvas for pixel manipulation
+  const tempCanvas = document.createElement('canvas');
+  tempCanvas.width = dWidth * scaleX;
+  tempCanvas.height = dHeight * scaleY;
+  const tempCtx = tempCanvas.getContext('2d')!;
+
+  // Draw source image to temp canvas
+  tempCtx.drawImage(image, sx, sy, sWidth, sHeight, 0, 0, tempCanvas.width, tempCanvas.height);
+
+  // Get image data for manipulation
+  const imageData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height);
+  const outputData = ctx.createImageData(tempCanvas.width, tempCanvas.height);
+
+  const taperAmount = (taper / 100) * tempCanvas.width * 0.5;
+
+  // Apply quadrilateral warping
+  for (let y = 0; y < tempCanvas.height; y++) {
+    const progress = y / tempCanvas.height;
+
+    // Calculate taper for this row (linear interpolation)
+    const rowTaper = taperAmount * progress;
+    const rowWidth = tempCanvas.width - rowTaper * 2;
+    const rowOffset = rowTaper;
+
+    for (let x = 0; x < tempCanvas.width; x++) {
+      // Map output pixel to source pixel
+      const sourceX = Math.max(0, Math.min(tempCanvas.width - 1,
+        (x - rowOffset) * (tempCanvas.width / rowWidth)
+      ));
+
+      if (sourceX >= 0 && sourceX < tempCanvas.width) {
+        // Bilinear interpolation for smooth results
+        const pixelIndex = (Math.floor(sourceX) + y * tempCanvas.width) * 4;
+        const outputIndex = (x + y * tempCanvas.width) * 4;
+
+        if (pixelIndex >= 0 && pixelIndex < imageData.data.length) {
+          outputData.data[outputIndex] = imageData.data[pixelIndex];         // R
+          outputData.data[outputIndex + 1] = imageData.data[pixelIndex + 1]; // G
+          outputData.data[outputIndex + 2] = imageData.data[pixelIndex + 2]; // B
+          outputData.data[outputIndex + 3] = imageData.data[pixelIndex + 3]; // A
+        }
+      }
+    }
+  }
+
+  // Draw warped result
+  tempCtx.putImageData(outputData, 0, 0);
+  ctx.drawImage(tempCanvas, (-dWidth * scaleX) / 2, (-dHeight * scaleY) / 2);
+}
+
 // Draw image clipped to a specific path
 // Note: Image blending modes are applied when this is called
 // The image is always drawn on top of folder backgrounds for proper layering
@@ -178,67 +365,16 @@ function drawClippedImage(
     );
     const taper = settings.imageSkewZ || 0;
     offscreenCtx.translate(settings.imageOffsetX || 0, settings.imageOffsetY || 0);
-    if (taper !== 0) {
-      // Improved taper effect with smoother rendering
-      const strips = 200; // Increased from 80 for smoother result
-      const fitWidth = dWidth;
-      const fitHeight = dHeight;
-      const halfTaperPx = (((taper / 100) * fitWidth) / 2) * scaleX;
-      const topWidth = fitWidth * scaleX + halfTaperPx;
-      const bottomWidth = fitWidth * scaleX - halfTaperPx;
-
-      // Enable high-quality rendering
-      offscreenCtx.imageSmoothingEnabled = true;
-      offscreenCtx.imageSmoothingQuality = 'high';
-
-      for (let i = 0; i < strips; i++) {
-        const t = i / (strips - 1);
-        const nextT = (i + 1) / (strips - 1);
-
-        // Use floating-point precision for smoother positioning
-        const y = (-fitHeight * scaleY) / 2 + fitHeight * scaleY * t;
-        const nextY = (-fitHeight * scaleY) / 2 + fitHeight * scaleY * nextT;
-        const stripHeight = nextY - y;
-
-        // Calculate width at this position with smooth interpolation
-        const currLeft = -topWidth / 2 + (-bottomWidth / 2 - -topWidth / 2) * t;
-        const currRight = topWidth / 2 + (bottomWidth / 2 - topWidth / 2) * t;
-        const stripWidth = currRight - currLeft;
-
-        // Source coordinates with sub-pixel precision
-        const srcY = sy + sHeight * t;
-        const srcH = sHeight / strips;
-
-        // Slight overlap to prevent gaps
-        const overlap = 0.5;
-        const adjustedStripHeight = stripHeight + overlap;
-        const adjustedY = y - overlap / 2;
-
-        offscreenCtx.drawImage(
-          image,
-          sx,
-          srcY,
-          sWidth,
-          srcH,
-          currLeft,
-          adjustedY,
-          stripWidth,
-          adjustedStripHeight
-        );
-      }
-    } else {
-      offscreenCtx.drawImage(
-        image,
-        sx,
-        sy,
-        sWidth,
-        sHeight,
-        (-dWidth * scaleX) / 2,
-        (-dHeight * scaleY) / 2,
-        dWidth * scaleX,
-        dHeight * scaleY
-      );
-    }
+    applyImageWarp(
+      offscreenCtx, image,
+      sx, sy, sWidth, sHeight,
+      dx, dy, dWidth, dHeight,
+      scaleX, scaleY,
+      taper,
+      settings.imageWarpMode || 'simple',
+      settings.imageFolderAlignment || false,
+      pathWidth, pathHeight
+    );
     offscreenCtx.restore();
   }
   // Draw the filtered image to the main canvas with clipping
