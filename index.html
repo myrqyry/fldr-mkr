@@ -506,6 +506,26 @@
                                 <input type="range" id="imageRotationSlider" min="-180" max="180" value="0" class="w-full accent-[var(--lavender)]">
                             </div>
 
+                            <div class="grid grid-cols-1 gap-3 mt-3 pt-3 border-t border-[var(--surface0)]">
+                                <div>
+                                    <label for="imageWarpMode" class="text-[var(--subtext0)] text-xs mb-1 block">
+                                        🌀 Warp Method:
+                                    </label>
+                                    <select id="imageWarpMode" class="w-full text-xs">
+                                        <option value="simple">🔄 Simple Transform (Fast)</option>
+                                        <option value="shape-fit">📐 Shape Fit (Smooth)</option>
+                                        <option value="quad-warp">🎯 Quad Warp (Precise)</option>
+                                    </select>
+                                </div>
+
+                                <div class="flex items-center gap-2">
+                                    <input type="checkbox" id="imageFolderAlignment" checked class="toggle-checkbox-small">
+                                    <label for="imageFolderAlignment" class="text-[var(--subtext0)] text-xs">
+                                        📁 Auto-align to folder shape
+                                    </label>
+                                </div>
+                            </div>
+
                             <div class="flex gap-2 items-center mt-2">
                                 <button id="resetTransformBtn" class="flex-1 bg-[var(--surface1)] hover:bg-[var(--surface2)] text-[var(--text)] text-xs py-2 px-3 rounded transition-all duration-300" >
                                     <span class="flex items-center justify-center gap-2">
