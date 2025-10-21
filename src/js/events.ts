@@ -656,6 +656,24 @@ export function setupControlListeners() {
   const imageFitSelect = document.getElementById('imageFitSelect');
   const blendModeSelect = document.getElementById('blendModeSelect');
   const shadowColorPicker = document.getElementById('shadowColorPicker');
+  const imageWarpModeSelect = document.getElementById('imageWarpMode') as HTMLSelectElement;
+  const imageFolderAlignmentCheckbox = document.getElementById('imageFolderAlignment') as HTMLInputElement;
+
+  if (imageWarpModeSelect) {
+    imageWarpModeSelect.addEventListener('change', () => {
+      settings.imageWarpMode = imageWarpModeSelect.value;
+      saveSettings();
+      drawFolderIcon();
+    });
+  }
+
+  if (imageFolderAlignmentCheckbox) {
+    imageFolderAlignmentCheckbox.addEventListener('change', () => {
+      settings.imageFolderAlignment = imageFolderAlignmentCheckbox.checked;
+      saveSettings();
+      drawFolderIcon();
+    });
+  }
 
   [imageFitSelect, blendModeSelect, shadowColorPicker].forEach((el) => {
     if (el) {
