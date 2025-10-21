@@ -6,6 +6,7 @@ import { setMessage, hexToRgba } from './utils.ts';
 import { renderGradientStopsUI } from './gradients.ts';
 import { drawTextOverlay } from './text-overlay.ts';
 import { drawBadge } from './badge.ts';
+import { effects } from './effects.ts';
 
 // Canvas control functions
 export function showCanvas(): void {
@@ -377,6 +378,13 @@ function drawClippedImage(
     );
     offscreenCtx.restore();
   }
+  // Apply pre-effects
+    if (settings.activePreEffect) {
+        const effect = effects.find(e => e.id === settings.activePreEffect);
+        if (effect) {
+            effect.apply(offscreenCtx, settings.effectSettings?.[effect.id] || {});
+        }
+    }
   // Draw the filtered image to the main canvas with clipping
   // The image is ALWAYS drawn on top of the folder background (not between layers)
   // This ensures blend modes work correctly with the complete folder beneath
@@ -709,6 +717,14 @@ export function drawFolderIcon() {
       
       // Draw the offscreen canvas (with all the actual content) on top
       ctx.drawImage(offscreenCanvas, 0, 0);
+
+      // Apply post-effects
+        if (settings.activePostEffect) {
+            const effect = effects.find(e => e.id === settings.activePostEffect);
+            if (effect) {
+                effect.apply(ctx, settings.effectSettings?.[effect.id] || {});
+            }
+        }
 
       ctx.restore(); // Restore initial canvas state
       
