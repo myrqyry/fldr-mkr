@@ -1260,6 +1260,14 @@ document.addEventListener('DOMContentLoaded', () => {
     console.error('❌ Error enhancing accessibility:', (e as Error).message);
   }
 
+  try {
+    console.log('Setting up creative effects listeners...');
+    setupCreativeEffectsListeners();
+    console.log('✅ Creative effects listeners setup complete');
+    } catch (e) {
+        console.error('❌ Error setting up creative effects listeners:', (e as Error).message);
+    }
+
   console.log('🚀 Advanced folder icon maker loaded with enhanced features!');
   console.log('💡 Keyboard shortcuts:');
   console.log('   Ctrl+S: Save preset');
@@ -1270,3 +1278,25 @@ document.addEventListener('DOMContentLoaded', () => {
   console.log('   Ctrl+V: Paste settings');
   console.log('   1-9: Load preset');
 });
+
+function setupCreativeEffectsListeners() {
+    document.querySelectorAll('.effect-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            const category = (tab as HTMLElement).dataset.category;
+            const parent = tab.closest('.panel-section');
+            if (parent) {
+                parent.querySelectorAll('.effect-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                // In a real implementation, you would filter the effects grid here
+            }
+        });
+    });
+
+    document.querySelectorAll('.effect-item').forEach(item => {
+        item.addEventListener('click', () => {
+            const effectId = (item as HTMLElement).dataset.effectId;
+            // In a real implementation, you would show controls for the selected effect
+            console.log(`Effect selected: ${effectId}`);
+        });
+    });
+}
