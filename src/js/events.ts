@@ -105,7 +105,8 @@ import {
   resetTransformValues,
   animateMessageArea,
 } from './dom.ts';
-import { drawFolderIcon, hideCanvas } from './canvas.ts';
+import { drawFolderIcon, hideCanvas } from './drawing.ts';
+import { shapeRegistry } from './shapes.ts';
 import {
   canvas,
   canvasOverlay,
@@ -1277,6 +1278,8 @@ document.addEventListener('DOMContentLoaded', () => {
   console.log('   Ctrl+C: Copy settings');
   console.log('   Ctrl+V: Paste settings');
   console.log('   1-9: Load preset');
+  populateShapeGrid();
+  setupShapeSelector();
 });
 
 function setupCreativeEffectsListeners() {
@@ -1299,4 +1302,57 @@ function setupCreativeEffectsListeners() {
             console.log(`Effect selected: ${effectId}`);
         });
     });
+}
+
+function populateShapeGrid(category: string = 'basic') {
+  const shapeGrid = document.getElementById('shapeGrid');
+  if (!shapeGrid) return;
+
+  shapeGrid.innerHTML = '';
+  const shapes = Array.from(shapeRegistry.values()).filter(
+    shape => shape.category === category
+  );
+
+  shapes.forEach(shape => {
+    const shapeItem = document.createElement('div');
+    shapeItem.className = `shape-item ${settings.currentShapeId === shape.id ? 'active' : ''}`;
+    shapeItem.dataset.shapeId = shape.id;
+    shapeItem.innerHTML = `
+      <div class="shape-preview">${shape.preview}</div>
+      <div class="shape-name">${shape.name}</div>
+    `;
+    shapeGrid.appendChild(shapeItem);
+  });
+}
+
+function setupShapeSelector() {
+  const shapeTabs = document.querySelectorAll('.shape-tab');
+  const shapeGrid = document.getElementById('shapeGrid');
+
+  shapeTabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      shapeTabs.forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const category = (tab as HTMLElement).dataset.category;
+      populateShapeGrid(category);
+    });
+  });
+
+  if (shapeGrid) {
+    shapeGrid.addEventListener('click', e => {
+      const target = (e.target as HTMLElement).closest('.shape-item');
+      if (target) {
+        const shapeId = (target as HTMLElement).dataset.shapeId;
+        if (shapeId) {
+          settings.currentShapeId = shapeId;
+          drawFolderIcon();
+          // Update active class
+          shapeGrid.querySelectorAll('.shape-item').forEach(item => {
+            item.classList.remove('active');
+          });
+          target.classList.add('active');
+        }
+      }
+    });
+  }
 }
