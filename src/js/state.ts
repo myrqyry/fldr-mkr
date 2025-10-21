@@ -187,7 +187,7 @@ export const defaultSettings: FolderIconSettings = {
   badgeShadowEnabled: true,
   badgeShadowColor: '#000000',
   badgeShadowBlur: 8,
-  currentShapeId: 'rectangle',
+  currentShapeId: 'folder',
   shapeSettings: {},
 };
 
