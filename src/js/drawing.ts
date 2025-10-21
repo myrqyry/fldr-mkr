@@ -2,6 +2,7 @@
 // Contains all canvas drawing logic for the folder icon generator
 import { canvas, ctx } from './dom-elements.ts';
 import { settings, loadedImage, TAB_HEIGHT, BACK_PANEL_INSET } from './state.ts';
+import { shapeRegistry } from './shapes.ts';
 import { setMessage, hexToRgba } from './utils.ts';
 import { renderGradientStopsUI } from './gradients.ts';
 import { drawTextOverlay } from './text-overlay.ts';
@@ -66,37 +67,27 @@ function getGradientPoints(angle: number, width: number, height: number, spread 
   const y1 = centerY + sin * halfLength;
   return { x0, y0, x1, y1 };
 }
-// Define the path for the folder's back part
-function defineFolderBackPath(ctx: CanvasRenderingContext2D, width: number, height: number) {
-  const backWidth = width - BACK_PANEL_INSET;
-  const backHeight = height - BACK_PANEL_INSET;
-  const cornerRadius = Math.min(settings.cornerRadius, backWidth / 4, backHeight / 4);
-  ctx.beginPath();
-  ctx.roundRect(BACK_PANEL_INSET, BACK_PANEL_INSET, backWidth, backHeight, cornerRadius);
-}
-// Define the path for the folder's front part
-function defineFolderFrontPath(ctx: CanvasRenderingContext2D, width: number, height: number) {
-  const frontHeight = height - settings.frontPartOffsetY;
-  const cornerRadius = Math.min(settings.cornerRadius, width / 4, frontHeight / 4);
-  const tabWidth = Math.min(settings.dynamicTabWidth, width * 0.8);
-  const tabOffset = Math.min(settings.dynamicTabOffset, width - tabWidth);
-  ctx.beginPath();
-  // Main body of the folder (rounded rectangle)
-  ctx.roundRect(0, settings.frontPartOffsetY, width, frontHeight, cornerRadius);
-  // Tab on the front part
-  const tabX = tabOffset;
-  const tabY = settings.frontPartOffsetY - TAB_HEIGHT;
-  const tabCornerRadius = Math.min(cornerRadius / 2, TAB_HEIGHT / 2);
-  // Only draw tab if it fits within bounds
-  if (tabY >= 0 && tabX + tabWidth <= width) {
-    ctx.roundRect(tabX, tabY, tabWidth, TAB_HEIGHT + cornerRadius, [
-      tabCornerRadius,
-      tabCornerRadius,
-      0,
-      0,
-    ]);
+function drawSelectedShape(
+  part: 'front' | 'back',
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number
+) {
+  const selectedShape = shapeRegistry.get(settings.currentShapeId);
+  if (!selectedShape) return;
+
+  const shapeSettings = {
+    ...selectedShape.defaultSettings,
+    ...(settings.shapeSettings[selectedShape.id] || {}),
+  };
+
+  if (part === 'back' && selectedShape.drawBack) {
+    selectedShape.drawBack(ctx, width, height, shapeSettings);
+  } else {
+    selectedShape.drawFront(ctx, width, height, shapeSettings);
   }
 }
+
 // NEW: Advanced taper/warp methods
 function applyImageWarp(
   offscreenCtx: CanvasRenderingContext2D,
@@ -561,7 +552,7 @@ export function drawFolderIcon() {
       offCtx.lineCap = 'round';
 
       // STEP 1: Draw fills on offscreen canvas (no shadows)
-      defineFolderBackPath(offCtx, effW, effH);
+      drawSelectedShape('back', offCtx, effW, effH);
       if (settings.backGradientStops && settings.backGradientStops.length > 1) {
         const offsetY = ((settings.backGradientOffsetY || 0) * effH) / 100;
         const gradPoints = getGradientPoints(
@@ -586,7 +577,7 @@ export function drawFolderIcon() {
       }
       offCtx.fill();
 
-      defineFolderFrontPath(offCtx, effW, effH);
+      drawSelectedShape('front', offCtx, effW, effH);
       if (settings.frontGradientStops && settings.frontGradientStops.length > 1) {
         const offsetY = ((settings.frontGradientOffsetY || 0) * effH) / 100;
         const gradPoints = getGradientPoints(
@@ -612,11 +603,13 @@ export function drawFolderIcon() {
       offCtx.fill();
 
       // STEP 2: Draw image with blend mode on offscreen canvas
-      drawClippedImage(offCtx, loadedImage, effW, effH, defineFolderFrontPath);
+      drawClippedImage(offCtx, loadedImage, effW, effH, (ctx, w, h) =>
+        drawSelectedShape('front', ctx, w, h)
+      );
 
       // STEP 3: Draw borders on offscreen canvas (included in shadow)
       // Back part border
-      defineFolderBackPath(offCtx, effW, effH);
+      drawSelectedShape('back', offCtx, effW, effH);
       offCtx.lineWidth = settings.borderWidth;
       if (settings.borderWidth > 0) {
         if (settings.borderGradientStops && settings.borderGradientStops.length > 1) {
@@ -645,14 +638,14 @@ export function drawFolderIcon() {
       }
       // Draw highlight on back part
       if (settings.highlightStrength > 0 && settings.borderWidth > 1) {
-        defineFolderBackPath(offCtx, effW, effH);
+        drawSelectedShape('back', offCtx, effW, effH);
         offCtx.lineWidth = Math.max(1, settings.borderWidth / 3);
         offCtx.strokeStyle = `rgba(255, 255, 255, ${settings.highlightStrength})`;
         offCtx.stroke();
       }
 
       // Front part border
-      defineFolderFrontPath(offCtx, effW, effH);
+      drawSelectedShape('front', offCtx, effW, effH);
       offCtx.lineWidth = settings.borderWidth;
       if (settings.borderWidth > 0) {
         if (settings.borderGradientStops && settings.borderGradientStops.length > 1) {
@@ -681,7 +674,7 @@ export function drawFolderIcon() {
       }
       // Draw highlight on front part
       if (settings.highlightStrength > 0 && settings.borderWidth > 1) {
-        defineFolderFrontPath(offCtx, effW, effH);
+        drawSelectedShape('front', offCtx, effW, effH);
         offCtx.lineWidth = Math.max(1, settings.borderWidth / 3);
         offCtx.strokeStyle = `rgba(255, 255, 255, ${settings.highlightStrength})`;
         offCtx.stroke();
@@ -704,11 +697,11 @@ export function drawFolderIcon() {
         ctx.shadowOffsetY = settings.shadowOffsetY;
         
         // Draw folder shapes to cast shadow (use simple fills)
-        defineFolderBackPath(ctx, effW, effH);
+        drawSelectedShape('back', ctx, effW, effH);
         ctx.fillStyle = 'rgba(0, 0, 0, 0.01)'; // Nearly transparent to create shadow
         ctx.fill();
         
-        defineFolderFrontPath(ctx, effW, effH);
+        drawSelectedShape('front', ctx, effW, effH);
         ctx.fillStyle = 'rgba(0, 0, 0, 0.01)'; // Nearly transparent to create shadow
         ctx.fill();
         
