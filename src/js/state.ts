@@ -80,6 +80,8 @@ export interface FolderIconSettings {
   badgeShadowEnabled: boolean;
   badgeShadowColor: string;
   badgeShadowBlur: number;
+  currentShapeId: string;
+  shapeSettings: Record<string, any>;
   [key: string]: any; // For dynamic access
 }
 
@@ -185,6 +187,8 @@ export const defaultSettings: FolderIconSettings = {
   badgeShadowEnabled: true,
   badgeShadowColor: '#000000',
   badgeShadowBlur: 8,
+  currentShapeId: 'folder',
+  shapeSettings: {},
 };
 
 /**
