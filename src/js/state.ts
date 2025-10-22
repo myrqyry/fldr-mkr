@@ -6,7 +6,6 @@
 export interface FolderIconSettings {
   borderWidth: number;
   cornerRadius: number;
-  taperAmount: number;
   frontPartOffsetY: number;
   dynamicTabWidth: number;
   dynamicTabOffset: number;
@@ -113,7 +112,6 @@ export const BACK_PANEL_INSET = 5;
 export const defaultSettings: FolderIconSettings = {
   borderWidth: 6,
   cornerRadius: 15,
-  taperAmount: 20,
   frontPartOffsetY: 10,
   dynamicTabWidth: 160,
   dynamicTabOffset: 30,
