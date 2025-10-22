@@ -272,36 +272,30 @@
                             <input type="range" id="cornerRadiusSlider" min="1" max="40" value="15" class="w-full accent-[var(--pink)]">
                         </div>
                         
-                        <div class="advanced-control">
-                            <label for="taperAmountSlider" class="text-[var(--subtext0)] text-sm mb-1 flex items-center gap-2" >
-                                <span >📐</span>
-                                Bottom Taper: <span id="taperAmountValue" class="font-bold text-[var(--text)]">20</span>px
-                            </label>
-                            <input type="range" id="taperAmountSlider" min="0" max="60" value="20" class="w-full accent-[var(--peach)]">
-                        </div>
-                        
-                        <div class="advanced-control">
-                            <label for="frontOffsetYSlider" class="text-[var(--subtext0)] text-sm mb-1 flex items-center gap-2" >
-                                <span >↕️</span>
-                                Front Panel Offset: <span id="frontOffsetYValue" class="font-bold text-[var(--text)]">10</span>px
-                            </label>
-                            <input type="range" id="frontOffsetYSlider" min="0" max="50" value="10" class="w-full accent-[var(--lavender)]">
-                        </div>
-                        
-                        <div class="advanced-control">
-                            <label for="tabWidthSlider" class="text-[var(--subtext0)] text-sm mb-1 flex items-center gap-2" >
-                                <span >↔️</span>
-                                Tab Width: <span id="tabWidthValue" class="font-bold text-[var(--text)]">160</span>px
-                            </label>
-                            <input type="range" id="tabWidthSlider" min="40" max="300" value="160" class="w-full accent-[var(--sky)]">
-                        </div>
-                        
-                        <div class="advanced-control">
-                            <label for="tabOffsetSlider" class="text-[var(--subtext0)] text-sm mb-1 flex items-center gap-2" >
-                                <span >↔️</span>
-                                Tab Offset: <span id="tabOffsetValue" class="font-bold text-[var(--text)]">30</span>px
-                            </label>
-                            <input type="range" id="tabOffsetSlider" min="0" max="200" value="30" class="w-full accent-[var(--sky)]">
+                        <div id="folderShapeControls" class="contents">
+                            <div class="advanced-control">
+                                <label for="frontOffsetYSlider" class="text-[var(--subtext0)] text-sm mb-1 flex items-center gap-2" >
+                                    <span >↕️</span>
+                                    Front Panel Offset: <span id="frontOffsetYValue" class="font-bold text-[var(--text)]">10</span>px
+                                </label>
+                                <input type="range" id="frontOffsetYSlider" min="0" max="50" value="10" class="w-full accent-[var(--lavender)]">
+                            </div>
+
+                            <div class="advanced-control">
+                                <label for="tabWidthSlider" class="text-[var(--subtext0)] text-sm mb-1 flex items-center gap-2" >
+                                    <span >↔️</span>
+                                    Tab Width: <span id="tabWidthValue" class="font-bold text-[var(--text)]">160</span>px
+                                </label>
+                                <input type="range" id="tabWidthSlider" min="40" max="300" value="160" class="w-full accent-[var(--sky)]">
+                            </div>
+
+                            <div class="advanced-control">
+                                <label for="tabOffsetSlider" class="text-[var(--subtext0)] text-sm mb-1 flex items-center gap-2" >
+                                    <span >↔️</span>
+                                    Tab Offset: <span id="tabOffsetValue" class="font-bold text-[var(--text)]">30</span>px
+                                </label>
+                                <input type="range" id="tabOffsetSlider" min="0" max="200" value="30" class="w-full accent-[var(--sky)]">
+                            </div>
                         </div>
                     </div>
                 </div>
