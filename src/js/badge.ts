@@ -1,6 +1,6 @@
 // Badge Overlay System
 import { settings } from './state.ts';
-import { drawFolderIcon } from './canvas.ts';
+import { drawIcon } from './drawing.ts';
 import { saveSettings } from './utils.ts';
 
 /**
@@ -76,7 +76,7 @@ export function initBadge(): void {
       badgeControls.classList.toggle('hidden', !badgeToggle.checked);
     }
     saveSettings();
-    drawFolderIcon();
+    drawIcon();
   });
 
   // Badge type radio buttons
@@ -87,7 +87,7 @@ export function initBadge(): void {
         if (badgeEmojiControls) badgeEmojiControls.classList.remove('hidden');
         if (badgeSvgControls) badgeSvgControls.classList.add('hidden');
         saveSettings();
-        drawFolderIcon();
+        drawIcon();
       }
     });
   }
@@ -99,7 +99,7 @@ export function initBadge(): void {
         if (badgeEmojiControls) badgeEmojiControls.classList.add('hidden');
         if (badgeSvgControls) badgeSvgControls.classList.remove('hidden');
         saveSettings();
-        drawFolderIcon();
+        drawIcon();
       }
     });
   }
@@ -109,7 +109,7 @@ export function initBadge(): void {
     badgeEmoji.addEventListener('input', () => {
       settings.badgeEmoji = badgeEmoji.value;
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     });
   }
 
@@ -121,7 +121,7 @@ export function initBadge(): void {
       settings.badgeEmoji = emoji;
       if (badgeEmoji) badgeEmoji.value = emoji;
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     });
   });
 
@@ -130,7 +130,7 @@ export function initBadge(): void {
     badgeSvgPath.addEventListener('input', () => {
       settings.badgeSvgPath = badgeSvgPath.value;
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     });
   }
 
@@ -139,7 +139,7 @@ export function initBadge(): void {
     badgeSize.addEventListener('input', () => {
       settings.badgeSize = parseFloat(badgeSize.value);
       badgeSizeValue.textContent = badgeSize.value;
-      drawFolderIcon();
+      drawIcon();
     });
     badgeSize.addEventListener('change', saveSettings);
   }
@@ -149,7 +149,7 @@ export function initBadge(): void {
     badgeX.addEventListener('input', () => {
       settings.badgeX = parseFloat(badgeX.value);
       badgeXValue.textContent = badgeX.value;
-      drawFolderIcon();
+      drawIcon();
     });
     badgeX.addEventListener('change', saveSettings);
   }
@@ -159,7 +159,7 @@ export function initBadge(): void {
     badgeY.addEventListener('input', () => {
       settings.badgeY = parseFloat(badgeY.value);
       badgeYValue.textContent = badgeY.value;
-      drawFolderIcon();
+      drawIcon();
     });
     badgeY.addEventListener('change', saveSettings);
   }
@@ -169,7 +169,7 @@ export function initBadge(): void {
     badgeOpacity.addEventListener('input', () => {
       settings.badgeOpacity = parseFloat(badgeOpacity.value) / 100;
       badgeOpacityValue.textContent = badgeOpacity.value;
-      drawFolderIcon();
+      drawIcon();
     });
     badgeOpacity.addEventListener('change', saveSettings);
   }
@@ -179,7 +179,7 @@ export function initBadge(): void {
     badgeRotation.addEventListener('input', () => {
       settings.badgeRotation = parseFloat(badgeRotation.value);
       badgeRotationValue.textContent = badgeRotation.value;
-      drawFolderIcon();
+      drawIcon();
     });
     badgeRotation.addEventListener('change', saveSettings);
   }
@@ -190,7 +190,7 @@ export function initBadge(): void {
       settings.badgeShadowEnabled = badgeShadowToggle.checked;
       badgeShadowControls.classList.toggle('hidden', !badgeShadowToggle.checked);
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     });
   }
 
@@ -198,7 +198,7 @@ export function initBadge(): void {
   if (badgeShadowColor) {
     badgeShadowColor.addEventListener('input', () => {
       settings.badgeShadowColor = badgeShadowColor.value;
-      drawFolderIcon();
+      drawIcon();
     });
     badgeShadowColor.addEventListener('change', saveSettings);
   }
@@ -208,7 +208,7 @@ export function initBadge(): void {
     badgeShadowBlur.addEventListener('input', () => {
       settings.badgeShadowBlur = parseFloat(badgeShadowBlur.value);
       badgeShadowBlurValue.textContent = badgeShadowBlur.value;
-      drawFolderIcon();
+      drawIcon();
     });
     badgeShadowBlur.addEventListener('change', saveSettings);
   }

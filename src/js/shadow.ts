@@ -1,6 +1,6 @@
 // --- Enhanced Shadow Controls UI Rendering ---
 import { settings } from './state.ts';
-import { drawFolderIcon } from './canvas.ts';
+import { drawIcon } from './drawing.ts';
 import { shadowPreview, shadowToggle, shadowControls } from './dom-elements.ts';
 import { saveSettings, debounce, hexToRgba } from './utils.ts';
 
@@ -25,7 +25,7 @@ export function initShadowToggle() {
     console.log(`🔔 Shadow ${toggle.checked ? 'enabled' : 'disabled'}`);
     saveSettings();
     renderShadowControls();
-    drawFolderIcon();
+    drawIcon();
   });
 
   console.log('✅ Shadow toggle initialized successfully');
@@ -102,7 +102,7 @@ export function renderShadowControls() {
       settings.shadowColor = colorInput.value;
       updateShadowPreview();
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     }, 150)
   );
   colorDiv.appendChild(colorLabel);
@@ -129,7 +129,7 @@ export function renderShadowControls() {
     if (blurValueDisplay) blurValueDisplay.textContent = blurInput.value;
     updateShadowPreview();
     saveSettings();
-    drawFolderIcon();
+    drawIcon();
   };
   blurDiv.appendChild(blurLabel);
   blurDiv.appendChild(blurInput);
@@ -155,7 +155,7 @@ export function renderShadowControls() {
     if (offsetXDisplay) offsetXDisplay.textContent = offsetXInput.value;
     updateShadowPreview();
     saveSettings();
-    drawFolderIcon();
+    drawIcon();
   };
   offsetXDiv.appendChild(offsetXLabel);
   offsetXDiv.appendChild(offsetXInput);
@@ -181,7 +181,7 @@ export function renderShadowControls() {
     if (offsetYDisplay) offsetYDisplay.textContent = offsetYInput.value;
     updateShadowPreview();
     saveSettings();
-    drawFolderIcon();
+    drawIcon();
   };
   offsetYDiv.appendChild(offsetYLabel);
   offsetYDiv.appendChild(offsetYInput);
@@ -208,7 +208,7 @@ export function renderShadowControls() {
     if (opacityDisplay) opacityDisplay.textContent = opacityInput.value;
     updateShadowPreview();
     saveSettings();
-    drawFolderIcon();
+    drawIcon();
   };
   opacityDiv.appendChild(opacityLabel);
   opacityDiv.appendChild(opacityInput);
@@ -235,7 +235,7 @@ export function renderShadowControls() {
     if (spreadDisplay) spreadDisplay.textContent = spreadInput.value;
     updateShadowPreview();
     saveSettings();
-    drawFolderIcon();
+    drawIcon();
   };
   spreadDiv.appendChild(spreadLabel);
   spreadDiv.appendChild(spreadInput);
@@ -332,7 +332,7 @@ export function renderShadowControls() {
       renderShadowControls(); // Re-render to show/hide and update values
       updateShadowPreview();
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     };
     presetsGrid.appendChild(button);
   });

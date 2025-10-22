@@ -1,6 +1,6 @@
 // Text Overlay System
 import { settings } from './state.ts';
-import { drawFolderIcon } from './canvas.ts';
+import { drawIcon } from './drawing.ts';
 import { saveSettings } from './utils.ts';
 // Note: specific text overlay controls are accessed via document.getElementById fallbacks below.
 
@@ -215,7 +215,7 @@ export function initTextOverlay(): void {
       textControls.classList.toggle('hidden', !textToggle.checked);
     }
     saveSettings();
-    drawFolderIcon();
+    drawIcon();
   });
 
   // Text content
@@ -223,7 +223,7 @@ export function initTextOverlay(): void {
     textContent.addEventListener('input', () => {
       settings.textOverlayContent = textContent.value;
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     });
   }
 
@@ -232,7 +232,7 @@ export function initTextOverlay(): void {
     textFont.addEventListener('change', () => {
       settings.textOverlayFont = textFont.value;
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     });
   }
 
@@ -241,7 +241,7 @@ export function initTextOverlay(): void {
     textSize.addEventListener('input', () => {
       settings.textOverlaySize = parseFloat(textSize.value);
       textSizeValue.textContent = textSize.value;
-      drawFolderIcon();
+      drawIcon();
     });
     textSize.addEventListener('change', saveSettings);
   }
@@ -250,7 +250,7 @@ export function initTextOverlay(): void {
   if (textColor) {
     textColor.addEventListener('input', () => {
       settings.textOverlayColor = textColor.value;
-      drawFolderIcon();
+      drawIcon();
     });
     textColor.addEventListener('change', saveSettings);
   }
@@ -260,7 +260,7 @@ export function initTextOverlay(): void {
     textX.addEventListener('input', () => {
       settings.textOverlayX = parseFloat(textX.value);
       textXValue.textContent = textX.value;
-      drawFolderIcon();
+      drawIcon();
     });
     textX.addEventListener('change', saveSettings);
   }
@@ -270,7 +270,7 @@ export function initTextOverlay(): void {
     textY.addEventListener('input', () => {
       settings.textOverlayY = parseFloat(textY.value);
       textYValue.textContent = textY.value;
-      drawFolderIcon();
+      drawIcon();
     });
     textY.addEventListener('change', saveSettings);
   }
@@ -280,7 +280,7 @@ export function initTextOverlay(): void {
     textOpacity.addEventListener('input', () => {
       settings.textOverlayOpacity = parseFloat(textOpacity.value) / 100;
       textOpacityValue.textContent = textOpacity.value;
-      drawFolderIcon();
+      drawIcon();
     });
     textOpacity.addEventListener('change', saveSettings);
   }
@@ -290,7 +290,7 @@ export function initTextOverlay(): void {
     textRotation.addEventListener('input', () => {
       settings.textOverlayRotation = parseFloat(textRotation.value);
       textRotationValue.textContent = textRotation.value;
-      drawFolderIcon();
+      drawIcon();
     });
     textRotation.addEventListener('change', saveSettings);
   }
@@ -300,7 +300,7 @@ export function initTextOverlay(): void {
     textBold.addEventListener('change', () => {
       settings.textOverlayBold = textBold.checked;
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     });
   }
 
@@ -309,7 +309,7 @@ export function initTextOverlay(): void {
     textItalic.addEventListener('change', () => {
       settings.textOverlayItalic = textItalic.checked;
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     });
   }
 
@@ -319,7 +319,7 @@ export function initTextOverlay(): void {
       settings.textOverlayStrokeEnabled = textStrokeEnabled.checked;
       textStrokeControls.classList.toggle('hidden', !textStrokeEnabled.checked);
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     });
   }
 
@@ -327,7 +327,7 @@ export function initTextOverlay(): void {
   if (textStrokeColor) {
     textStrokeColor.addEventListener('input', () => {
       settings.textOverlayStrokeColor = textStrokeColor.value;
-      drawFolderIcon();
+      drawIcon();
     });
     textStrokeColor.addEventListener('change', saveSettings);
   }
@@ -337,7 +337,7 @@ export function initTextOverlay(): void {
     textStrokeWidth.addEventListener('input', () => {
       settings.textOverlayStrokeWidth = parseFloat(textStrokeWidth.value);
       textStrokeWidthValue.textContent = textStrokeWidth.value;
-      drawFolderIcon();
+      drawIcon();
     });
     textStrokeWidth.addEventListener('change', saveSettings);
   }
@@ -348,7 +348,7 @@ export function initTextOverlay(): void {
       settings.textOverlayShadowEnabled = textShadowToggle.checked;
       textShadowControls.classList.toggle('hidden', !textShadowToggle.checked);
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     });
   }
 
@@ -356,7 +356,7 @@ export function initTextOverlay(): void {
   if (textShadowColor) {
     textShadowColor.addEventListener('input', () => {
       settings.textOverlayShadowColor = textShadowColor.value;
-      drawFolderIcon();
+      drawIcon();
     });
     textShadowColor.addEventListener('change', saveSettings);
   }
@@ -366,7 +366,7 @@ export function initTextOverlay(): void {
     textShadowBlur.addEventListener('input', () => {
       settings.textOverlayShadowBlur = parseFloat(textShadowBlur.value);
       textShadowBlurValue.textContent = textShadowBlur.value;
-      drawFolderIcon();
+      drawIcon();
     });
     textShadowBlur.addEventListener('change', saveSettings);
   }

@@ -90,7 +90,7 @@ const {
 // Re-export DOM element references from a single module for convenience
 export * from './dom-elements.ts';
 
-import { drawFolderIcon } from './canvas.ts';
+import { drawIcon } from './drawing.ts';
 import { settings, resetLoadedImage, setLoadedImage } from './state.ts';
 
 /**
@@ -340,7 +340,7 @@ export function handleFile(file: File | null): void {
     img.onload = () => {
       setLoadedImage(img, (e.target!.result as string).split(',')[1]);
       setMessage('✅ Image loaded. Generating icon...', 'success');
-      drawFolderIcon(); // Draw immediately after image loads
+      drawIcon(); // Draw immediately after image loads
     };
     img.onerror = () => {
       setMessage('❌ Error loading image data.', 'error');
@@ -384,7 +384,7 @@ export function populateEffectGrids() {
                 if (effectId) {
                     settings.activePreEffect = effectId;
                     renderEffectControls(effectId);
-                    drawFolderIcon();
+                    drawIcon();
                 }
             });
         });
@@ -403,7 +403,7 @@ export function populateEffectGrids() {
                 if (effectId) {
                     settings.activePostEffect = effectId;
                     renderEffectControls(effectId);
-                    drawFolderIcon();
+                    drawIcon();
                 }
             });
         });
@@ -452,7 +452,7 @@ export function renderEffectControls(effectId: string) {
                 if (valueDisplay) {
                     valueDisplay.textContent = input.value;
                 }
-                drawFolderIcon();
+                drawIcon();
             });
         }
     });

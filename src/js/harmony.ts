@@ -1,7 +1,7 @@
 // Color Harmony Tools
 import { settings } from './state.ts';
 import { updateControlsFromState } from './dom.ts';
-import { drawFolderIcon } from './canvas.ts';
+import { drawIcon } from './drawing.ts';
 import { saveSettings, setMessage } from './utils.ts';
 
 type HarmonyType = 'complementary' | 'analogous' | 'triadic' | 'monochromatic';
@@ -104,7 +104,7 @@ export function generateColorHarmony(type: HarmonyType): void {
   // Update UI and canvas
   updateControlsFromState();
   saveSettings();
-  drawFolderIcon();
+  drawIcon();
   setMessage(`🌈 Applied ${type} harmony!`, 'success');
 }
 

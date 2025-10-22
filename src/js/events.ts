@@ -63,7 +63,7 @@ function undo() {
     updateControlsFromState();
     ['front', 'back', 'border'].forEach(renderGradientStopsUI);
     renderShadowControls();
-    drawFolderIcon();
+    drawIcon();
     setMessage('↶ Undid last change', 'info');
     logger.log(`↶ Undid to history index: ${currentHistoryIndex}`);
   } else {
@@ -82,7 +82,7 @@ function redo() {
     updateControlsFromState();
     ['front', 'back', 'border'].forEach(renderGradientStopsUI);
     renderShadowControls();
-    drawFolderIcon();
+    drawIcon();
     setMessage('↷ Redid last change', 'info');
     logger.log(`↷ Redid to history index: ${currentHistoryIndex}`);
   } else {
@@ -105,7 +105,7 @@ import {
   resetTransformValues,
   animateMessageArea,
 } from './dom.ts';
-import { drawFolderIcon, hideCanvas } from './drawing.ts';
+import { drawIcon, hideCanvas } from './drawing.ts';
 import { shapeRegistry } from './shapes.ts';
 import {
   canvas,
@@ -154,7 +154,7 @@ function setupShadowToggle() {
         if (toggle) toggle.checked = val;
         saveSettings();
         renderShadowControls();
-        drawFolderIcon();
+        drawIcon();
         logger.log(`🔔 Shadow ${val ? 'enabled' : 'disabled'}`);
       } catch (error) {
         logger.error('Error updating shadow settings:', error);
@@ -204,7 +204,7 @@ export function setupGradientControls() {
               settings[`${type}GradientAngle`] = parseInt(angleSlider.value, 10);
               updateGradientPreview(type); // Update preview immediately
               saveSettings();
-              drawFolderIcon();
+              drawIcon();
             } catch (error) {
               console.error(`Error updating ${type} gradient angle:`, error);
             }
@@ -219,7 +219,7 @@ export function setupGradientControls() {
               settings[`${type}GradientSpread`] = parseInt(spreadSlider.value, 10);
               updateGradientPreview(type); // Update preview immediately
               saveSettings();
-              drawFolderIcon();
+              drawIcon();
             } catch (error) {
               console.error(`Error updating ${type} gradient spread:`, error);
             }
@@ -234,7 +234,7 @@ export function setupGradientControls() {
               settings[`${type}GradientOffsetY`] = parseInt(offsetSlider.value, 10);
               updateGradientPreview(type); // Update preview immediately
               saveSettings();
-              drawFolderIcon();
+              drawIcon();
             } catch (error) {
               console.error(`Error updating ${type} gradient offset:`, error);
             }
@@ -602,7 +602,7 @@ function setupSimpleSliderListener(
       valueDisplay.textContent = sliderEl.value;
       settings[settingKey] = isPercent ? parseInt(sliderEl.value) / 100 : parseInt(sliderEl.value);
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     }, 100); // 100ms debounce
 
     slider.addEventListener('input', debouncedUpdate);
@@ -664,7 +664,7 @@ export function setupControlListeners() {
     imageWarpModeSelect.addEventListener('change', () => {
       settings.imageWarpMode = imageWarpModeSelect.value;
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     });
   }
 
@@ -672,7 +672,7 @@ export function setupControlListeners() {
     imageFolderAlignmentCheckbox.addEventListener('change', () => {
       settings.imageFolderAlignment = imageFolderAlignmentCheckbox.checked;
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     });
   }
 
@@ -689,7 +689,7 @@ export function setupControlListeners() {
         else if (el.id === 'shadowColorPicker')
           settings.shadowColor = (el as HTMLInputElement).value;
         saveSettings();
-        drawFolderIcon();
+        drawIcon();
       });
     }
   });
@@ -806,7 +806,7 @@ function randomizeColors() {
   settings.borderGradientStops = [generateRandomColor(), generateRandomColor()];
   updateControlsFromState();
   ['front', 'back', 'border'].forEach(renderGradientStopsUI);
-  drawFolderIcon();
+  drawIcon();
   setMessage('🎨 Colors randomized!', 'success');
 }
 
@@ -852,7 +852,7 @@ async function suggestColorsFromImageButton() {
       // Update UI and redraw
       updateControlsFromState();
       ['front', 'back', 'border'].forEach(renderGradientStopsUI);
-      drawFolderIcon();
+      drawIcon();
 
       setMessage(
         `✨ Applied ${suggestedColors.length} AI-suggested colors to your folder icon!`,
@@ -895,7 +895,7 @@ function resetToDefault() {
     updateControlsFromState();
     ['front', 'back', 'border'].forEach(renderGradientStopsUI);
     renderShadowControls();
-    drawFolderIcon();
+    drawIcon();
     setMessage('🔄 Reset to defaults!', 'success');
   }
 }
@@ -923,7 +923,7 @@ async function pasteSettings() {
     updateControlsFromState();
     ['front', 'back', 'border'].forEach(renderGradientStopsUI);
     renderShadowControls();
-    drawFolderIcon();
+    drawIcon();
     setMessage('📋 Settings pasted!', 'success');
   } catch (error) {
     setMessage('❌ Invalid settings data in clipboard.', 'error');
@@ -1069,7 +1069,7 @@ function updateCanvasSize() {
 
   // Redraw if canvas is visible and has content
   if (!canvas.classList.contains('hidden') && loadedImage) {
-    setTimeout(() => drawFolderIcon(), 100);
+    setTimeout(() => drawIcon(), 100);
   }
 }
 
@@ -1182,7 +1182,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   try {
     console.log('Drawing folder icon...');
-    drawFolderIcon();
+    drawIcon();
     console.log('✅ Folder icon drawn');
   } catch (e) {
     console.error('❌ Error drawing folder icon:', (e as Error).message);
@@ -1278,7 +1278,6 @@ document.addEventListener('DOMContentLoaded', () => {
   console.log('   Ctrl+C: Copy settings');
   console.log('   Ctrl+V: Paste settings');
   console.log('   1-9: Load preset');
-  populateShapeGrid();
   setupShapeSelector();
 });
 
@@ -1329,10 +1328,15 @@ function setupShapeSelector() {
   const shapeTabs = document.querySelectorAll('.shape-tab');
   const shapeGrid = document.getElementById('shapeGrid');
   const folderShapeControls = document.getElementById('folderShapeControls') as HTMLElement | null;
+  const taperAmountControl = document.getElementById('taperAmountControl') as HTMLElement | null;
 
   function updateFolderControlsVisibility(shapeId: string) {
+    const isFolder = shapeId === 'folder';
     if (folderShapeControls) {
-      folderShapeControls.style.display = shapeId === 'folder' ? 'contents' : 'none';
+      folderShapeControls.style.display = isFolder ? 'contents' : 'none';
+    }
+    if (taperAmountControl) {
+      taperAmountControl.style.display = isFolder ? 'block' : 'none';
     }
   }
 
@@ -1341,7 +1345,9 @@ function setupShapeSelector() {
       shapeTabs.forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
       const category = (tab as HTMLElement).dataset.category;
-      populateShapeGrid(category);
+      if (category) {
+        populateShapeGrid(category);
+      }
     });
   });
 
@@ -1352,7 +1358,8 @@ function setupShapeSelector() {
         const shapeId = (target as HTMLElement).dataset.shapeId;
         if (shapeId) {
           settings.currentShapeId = shapeId;
-          drawFolderIcon();
+          saveSettings(); // Save the new shape choice
+          drawIcon();
           // Update active class
           shapeGrid.querySelectorAll('.shape-item').forEach(item => {
             item.classList.remove('active');
@@ -1364,6 +1371,9 @@ function setupShapeSelector() {
     });
   }
 
-  // Initial check
+  // Initial population of the grid with the default category
+  populateShapeGrid();
+
+  // Initial check for folder-specific controls visibility
   updateFolderControlsVisibility(settings.currentShapeId);
 }
