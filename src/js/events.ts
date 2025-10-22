@@ -1328,6 +1328,13 @@ function populateShapeGrid(category: string = 'basic') {
 function setupShapeSelector() {
   const shapeTabs = document.querySelectorAll('.shape-tab');
   const shapeGrid = document.getElementById('shapeGrid');
+  const folderShapeControls = document.getElementById('folderShapeControls') as HTMLElement | null;
+
+  function updateFolderControlsVisibility(shapeId: string) {
+    if (folderShapeControls) {
+      folderShapeControls.style.display = shapeId === 'folder' ? 'contents' : 'none';
+    }
+  }
 
   shapeTabs.forEach(tab => {
     tab.addEventListener('click', () => {
@@ -1351,8 +1358,12 @@ function setupShapeSelector() {
             item.classList.remove('active');
           });
           target.classList.add('active');
+          updateFolderControlsVisibility(shapeId);
         }
       }
     });
   }
+
+  // Initial check
+  updateFolderControlsVisibility(settings.currentShapeId);
 }

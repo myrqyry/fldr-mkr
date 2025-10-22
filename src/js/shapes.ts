@@ -19,8 +19,8 @@ export interface ShapeDefinition {
   preview: string; // SVG or emoji for UI
 
   // Shape drawing functions
-  drawFront: (ctx: CanvasRenderingContext2D, width: number, height: number, settings: Record<string, any>) => void;
-  drawBack?: (ctx: CanvasRenderingContext2D, width: number, height: number, settings: Record<string, any>) => void;
+  drawFront: (ctx: CanvasRenderingContext2D, width: number, height: number, settings: any) => void;
+  drawBack?: (ctx: CanvasRenderingContext2D, width: number, height: number, settings: any) => void;
 
   // Shape-specific settings
   controls: ShapeControl[];
@@ -46,13 +46,16 @@ const folderShape: ShapeDefinition = {
     const cornerRadius = Math.min(settings.cornerRadius, w / 4, frontHeight / 4);
     const tabWidth = Math.min(settings.dynamicTabWidth, w * 0.8);
     const tabOffset = Math.min(settings.dynamicTabOffset, w - tabWidth);
+
     ctx.beginPath();
     // Main body of the folder (rounded rectangle)
     ctx.roundRect(0, settings.frontPartOffsetY, w, frontHeight, cornerRadius);
+
     // Tab on the front part
     const tabX = tabOffset;
     const tabY = settings.frontPartOffsetY - TAB_HEIGHT;
     const tabCornerRadius = Math.min(cornerRadius / 2, TAB_HEIGHT / 2);
+
     // Only draw tab if it fits within bounds
     if (tabY >= 0 && tabX + tabWidth <= w) {
       ctx.roundRect(tabX, tabY, tabWidth, TAB_HEIGHT + cornerRadius, [
@@ -93,7 +96,6 @@ const folderShape: ShapeDefinition = {
   supportsTab: true,
   supportsGradients: true,
 };
-
 // Basic Shapes
 const rectangleShape: ShapeDefinition = {
   id: 'rectangle',
@@ -144,7 +146,7 @@ const hexagonShape: ShapeDefinition = {
     for (let i = 0; i < 6; i++) {
       const angle = (i * Math.PI) / 3;
       const x = centerX + radius * Math.cos(angle);
-      const y = centerY + radius * Math.sin(angle);
+      const y = centerY + radius * sin(angle);
       i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     }
     ctx.closePath();
