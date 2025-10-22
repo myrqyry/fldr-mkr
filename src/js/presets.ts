@@ -1,7 +1,7 @@
 // --- Preset System ---
 import { settings, CUSTOM_PRESETS_KEY, type FolderIconSettings } from './state.ts';
 import { updateControlsFromState } from './dom.ts';
-import { drawFolderIcon } from './canvas.ts';
+import { drawIcon } from './drawing.ts';
 import { customPresetsContainer, customPresetsList } from './dom-elements.ts';
 import { setMessage } from './utils.ts';
 import { renderGradientStopsUI } from './gradients.ts';
@@ -663,7 +663,7 @@ function loadCustomPreset(key: string): void {
       }
     });
     updateControlsFromState(); // in dom.js
-    drawFolderIcon(); // in dom.js
+    drawIcon(); // in dom.js
     setMessage(`✨ Loaded preset: ${customPresets[key].name}`, 'success'); // in utils.js
     // Re-render UI for dynamic controls like gradients and shadows
     renderGradientStopsUI('front' as any);
@@ -706,7 +706,7 @@ export function loadPreset(presetKey: keyof typeof presets): void {
       }
     });
     updateControlsFromState(); // in dom.js
-    drawFolderIcon(); // in dom.js
+    drawIcon(); // in dom.js
     setMessage(`✨ Loaded preset: ${presets[presetKey].name}`, 'success'); // in utils.js
     // Re-render UI for dynamic controls
     renderGradientStopsUI('front' as any);

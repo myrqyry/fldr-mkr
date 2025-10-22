@@ -42,36 +42,101 @@ const folderShape: ShapeDefinition = {
   category: 'basic',
   preview: '📂',
   drawFront: (ctx, w, h, settings) => {
-    const frontHeight = h - settings.frontPartOffsetY;
-    const cornerRadius = Math.min(settings.cornerRadius, w / 4, frontHeight / 4);
-    const tabWidth = Math.min(settings.dynamicTabWidth, w * 0.8);
-    const tabOffset = Math.min(settings.dynamicTabOffset, w - tabWidth);
+    const halfBorder = settings.borderWidth / 2;
+    const currentCornerRadius = settings.cornerRadius;
+    const currentTaperAmount = settings.taperAmount;
+    const currentFrontOffsetY = settings.frontPartOffsetY;
+    const effLeftX = halfBorder;
+    const effRightX = w - halfBorder;
+    const effBottomY = h - halfBorder;
+    const frontTopEdgeY = TAB_HEIGHT + currentFrontOffsetY;
+    const effTopY = Math.min(
+      effBottomY - currentCornerRadius,
+      Math.max(halfBorder + currentCornerRadius, frontTopEdgeY)
+    );
+    const effWidth = effRightX - effLeftX;
+    const actualTaperAmount = Math.min(currentTaperAmount, effWidth / 2 - currentCornerRadius);
+    const bottomLeftX = effLeftX + actualTaperAmount;
+    const bottomRightX = effRightX - actualTaperAmount;
+    const topLeftX = effLeftX;
+    const topRightX = effRightX;
+    const maxBottomRadius = Math.max(1, (bottomRightX - bottomLeftX) / 2);
+    const bottomCornerRadius = Math.min(currentCornerRadius, maxBottomRadius);
+    const maxTopRadius = Math.max(1, (topRightX - topLeftX) / 2);
+    const topCornerRadius = Math.min(currentCornerRadius, maxTopRadius);
 
     ctx.beginPath();
-    // Main body of the folder (rounded rectangle)
-    ctx.roundRect(0, settings.frontPartOffsetY, w, frontHeight, cornerRadius);
-
-    // Tab on the front part
-    const tabX = tabOffset;
-    const tabY = settings.frontPartOffsetY - TAB_HEIGHT;
-    const tabCornerRadius = Math.min(cornerRadius / 2, TAB_HEIGHT / 2);
-
-    // Only draw tab if it fits within bounds
-    if (tabY >= 0 && tabX + tabWidth <= w) {
-      ctx.roundRect(tabX, tabY, tabWidth, TAB_HEIGHT + cornerRadius, [
-        tabCornerRadius,
-        tabCornerRadius,
-        0,
-        0,
-      ]);
-    }
+    ctx.moveTo(bottomLeftX + bottomCornerRadius, effBottomY);
+    ctx.lineTo(bottomRightX - bottomCornerRadius, effBottomY);
+    ctx.quadraticCurveTo(bottomRightX, effBottomY, bottomRightX, effBottomY - bottomCornerRadius);
+    ctx.lineTo(topRightX, effTopY + topCornerRadius);
+    ctx.quadraticCurveTo(topRightX, effTopY, topRightX - topCornerRadius, effTopY);
+    ctx.lineTo(topLeftX + topCornerRadius, effTopY);
+    ctx.quadraticCurveTo(topLeftX, effTopY, topLeftX, effTopY + topCornerRadius);
+    ctx.lineTo(bottomLeftX, effBottomY - bottomCornerRadius);
+    ctx.quadraticCurveTo(bottomLeftX, effBottomY, bottomLeftX + bottomCornerRadius, effBottomY);
+    ctx.closePath();
   },
   drawBack: (ctx, w, h, settings) => {
-    const backWidth = w - BACK_PANEL_INSET;
-    const backHeight = h - BACK_PANEL_INSET;
-    const cornerRadius = Math.min(settings.cornerRadius, backWidth / 4, backHeight / 4);
+    const halfBorder = settings.borderWidth / 2;
+    const currentCornerRadius = settings.cornerRadius;
+    const currentTaperAmount = settings.taperAmount;
+    const currentTabRadius = currentCornerRadius;
+    const currentTabWidth = settings.dynamicTabWidth;
+    const currentTabOffset = settings.dynamicTabOffset;
+    const effLeftX = halfBorder + BACK_PANEL_INSET;
+    const effRightX = w - halfBorder - BACK_PANEL_INSET;
+    const effBottomY = h - halfBorder;
+    const backBodyTopY = Math.max(halfBorder + currentTabRadius, TAB_HEIGHT);
+    const effTopY = halfBorder;
+    const effWidth = effRightX - effLeftX;
+    const actualTaperAmount = Math.min(currentTaperAmount, effWidth / 2 - currentCornerRadius);
+    const bottomLeftX = effLeftX + actualTaperAmount;
+    const bottomRightX = effRightX - actualTaperAmount;
+    const topBodyLeftX = effLeftX;
+    const topBodyRightX = effRightX;
+    const maxBottomRadius = Math.max(1, (bottomRightX - bottomLeftX) / 2);
+    const bottomCornerRadius = Math.min(currentCornerRadius, maxBottomRadius);
+    const maxTopBodyRadius = Math.max(1, (topBodyRightX - topBodyLeftX) / 2);
+    const topBodyCornerRadius = Math.min(currentCornerRadius, maxTopBodyRadius);
+    const effTabOffset = Math.max(effLeftX, halfBorder + currentTabOffset);
+    const tabTopLeftX = effTabOffset;
+    const maxTabWidth = effRightX - tabTopLeftX;
+    const effTabWidth = Math.min(currentTabWidth, maxTabWidth);
+    const tabTopRightX = tabTopLeftX + effTabWidth;
+    const maxTabRadius = Math.min(
+      Math.max(1, effTabWidth / 2),
+      Math.max(1, (backBodyTopY - effTopY) / 2)
+    );
+    const actualTabRadius = Math.min(currentTabRadius, maxTabRadius);
+
     ctx.beginPath();
-    ctx.roundRect(BACK_PANEL_INSET, BACK_PANEL_INSET, backWidth, backHeight, cornerRadius);
+    ctx.moveTo(bottomLeftX + bottomCornerRadius, effBottomY);
+    ctx.lineTo(bottomRightX - bottomCornerRadius, effBottomY);
+    ctx.quadraticCurveTo(bottomRightX, effBottomY, bottomRightX, effBottomY - bottomCornerRadius);
+    ctx.lineTo(topBodyRightX, backBodyTopY + topBodyCornerRadius);
+    ctx.quadraticCurveTo(
+      topBodyRightX,
+      backBodyTopY,
+      topBodyRightX - topBodyCornerRadius,
+      backBodyTopY
+    );
+    ctx.lineTo(tabTopRightX, backBodyTopY);
+    ctx.lineTo(tabTopRightX, effTopY + actualTabRadius);
+    ctx.quadraticCurveTo(tabTopRightX, effTopY, tabTopRightX - actualTabRadius, effTopY);
+    ctx.lineTo(tabTopLeftX + actualTabRadius, effTopY);
+    ctx.quadraticCurveTo(tabTopLeftX, effTopY, tabTopLeftX, effTopY + actualTabRadius);
+    ctx.lineTo(tabTopLeftX, backBodyTopY);
+    ctx.lineTo(topBodyLeftX + topBodyCornerRadius, backBodyTopY);
+    ctx.quadraticCurveTo(
+      topBodyLeftX,
+      backBodyTopY,
+      topBodyLeftX,
+      backBodyTopY + topBodyCornerRadius
+    );
+    ctx.lineTo(bottomLeftX, effBottomY - bottomCornerRadius);
+    ctx.quadraticCurveTo(bottomLeftX, effBottomY, bottomLeftX + bottomCornerRadius, effBottomY);
+    ctx.closePath();
   },
   controls: [
     { id: 'cornerRadius', name: 'Corner Radius', type: 'slider', min: 0, max: 40, default: 8 },
@@ -85,12 +150,14 @@ const folderShape: ShapeDefinition = {
     },
     { id: 'dynamicTabWidth', name: 'Tab Width', type: 'slider', min: 20, max: 200, default: 80 },
     { id: 'dynamicTabOffset', name: 'Tab Offset X', type: 'slider', min: 0, max: 150, default: 20 },
+    { id: 'taperAmount', name: 'Taper', type: 'slider', min: 0, max: 50, default: 10 },
   ],
   defaultSettings: {
     cornerRadius: 8,
     frontPartOffsetY: 20,
     dynamicTabWidth: 80,
     dynamicTabOffset: 20,
+    taperAmount: 10,
   },
   supportsBorder: true,
   supportsTab: true,
@@ -146,7 +213,7 @@ const hexagonShape: ShapeDefinition = {
     for (let i = 0; i < 6; i++) {
       const angle = (i * Math.PI) / 3;
       const x = centerX + radius * Math.cos(angle);
-      const y = centerY + radius * sin(angle);
+      const y = centerY + radius * Math.sin(angle);
       i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
     }
     ctx.closePath();

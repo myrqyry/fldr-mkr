@@ -1,6 +1,6 @@
 // Gradient controls and rendering
 import { settings } from './state.ts';
-import { drawFolderIcon } from './canvas.ts';
+import { drawIcon } from './drawing.ts';
 import { saveSettings, debounce } from './utils.ts';
 
 /**
@@ -80,7 +80,7 @@ export function renderGradientStopsUI(type: string): void {
       settings[angleKey] = newAngle;
       updateGradientPreview(type);
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     });
   }
 
@@ -95,7 +95,7 @@ export function renderGradientStopsUI(type: string): void {
       if (spreadDisplay) spreadDisplay.textContent = `${spreadSlider.value}%`;
       settings[spreadKey] = newSpread;
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     });
   }
 
@@ -110,7 +110,7 @@ export function renderGradientStopsUI(type: string): void {
       if (offsetDisplay) offsetDisplay.textContent = `${offsetYSlider.value}px`;
       settings[offsetKey] = newOffset;
       saveSettings();
-      drawFolderIcon();
+      drawIcon();
     });
   }
 
@@ -159,7 +159,7 @@ export function renderGradientStopsUI(type: string): void {
         gradientStops[idx] = input.value;
         updateGradientPreview(type); // Update preview immediately
         saveSettings(); // in utils.js
-        drawFolderIcon(); // in dom.js
+        drawIcon(); // in dom.js
       }, 150)
     );
     stopGroup.appendChild(input);
@@ -178,7 +178,7 @@ export function renderGradientStopsUI(type: string): void {
         }
         saveSettings(); // in utils.js
         renderGradientStopsUI(type); // Re-render this section
-        drawFolderIcon(); // in dom.js
+        drawIcon(); // in dom.js
       };
       stopGroup.appendChild(removeBtn);
     }
@@ -198,7 +198,7 @@ export function renderGradientStopsUI(type: string): void {
     currentStops.push(lastColor);
     saveSettings(); // in utils.js
     renderGradientStopsUI(type);
-    drawFolderIcon(); // in dom.js
+    drawIcon(); // in dom.js
   };
   stopsOuterContainer.appendChild(addBtn);
   dynamicControlsContainer.appendChild(stopsOuterContainer);

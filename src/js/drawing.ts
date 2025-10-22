@@ -2,6 +2,7 @@
 // Contains all canvas drawing logic for the folder icon generator
 import { canvas, ctx } from './dom-elements.ts';
 import { settings, loadedImage, TAB_HEIGHT, BACK_PANEL_INSET } from './state.ts';
+import { shapeRegistry } from './shapes.ts';
 import { setMessage, hexToRgba } from './utils.ts';
 import { renderGradientStopsUI } from './gradients.ts';
 import { drawTextOverlay } from './text-overlay.ts';
@@ -65,37 +66,6 @@ function getGradientPoints(angle: number, width: number, height: number, spread 
   const x1 = centerX + cos * halfLength;
   const y1 = centerY + sin * halfLength;
   return { x0, y0, x1, y1 };
-}
-// Define the path for the folder's back part
-function defineFolderBackPath(ctx: CanvasRenderingContext2D, width: number, height: number) {
-  const backWidth = width - BACK_PANEL_INSET;
-  const backHeight = height - BACK_PANEL_INSET;
-  const cornerRadius = Math.min(settings.cornerRadius, backWidth / 4, backHeight / 4);
-  ctx.beginPath();
-  ctx.roundRect(BACK_PANEL_INSET, BACK_PANEL_INSET, backWidth, backHeight, cornerRadius);
-}
-// Define the path for the folder's front part
-function defineFolderFrontPath(ctx: CanvasRenderingContext2D, width: number, height: number) {
-  const frontHeight = height - settings.frontPartOffsetY;
-  const cornerRadius = Math.min(settings.cornerRadius, width / 4, frontHeight / 4);
-  const tabWidth = Math.min(settings.dynamicTabWidth, width * 0.8);
-  const tabOffset = Math.min(settings.dynamicTabOffset, width - tabWidth);
-  ctx.beginPath();
-  // Main body of the folder (rounded rectangle)
-  ctx.roundRect(0, settings.frontPartOffsetY, width, frontHeight, cornerRadius);
-  // Tab on the front part
-  const tabX = tabOffset;
-  const tabY = settings.frontPartOffsetY - TAB_HEIGHT;
-  const tabCornerRadius = Math.min(cornerRadius / 2, TAB_HEIGHT / 2);
-  // Only draw tab if it fits within bounds
-  if (tabY >= 0 && tabX + tabWidth <= width) {
-    ctx.roundRect(tabX, tabY, tabWidth, TAB_HEIGHT + cornerRadius, [
-      tabCornerRadius,
-      tabCornerRadius,
-      0,
-      0,
-    ]);
-  }
 }
 // NEW: Advanced taper/warp methods
 function applyImageWarp(
@@ -292,7 +262,7 @@ function drawClippedImage(
   image: HTMLImageElement,
   pathWidth: number,
   pathHeight: number,
-  clipPathFn: (ctx: CanvasRenderingContext2D, w: number, h: number) => void
+  clipPathFn: (ctx: CanvasRenderingContext2D, w: number, h: number, s: typeof settings) => void
 ) {
   if (!image || !settings.currentImageOpacity || settings.currentImageOpacity === 0) return;
   // Create offscreen canvas for applying filters
@@ -505,103 +475,74 @@ export function updateControlsFromState() {
   const shadowToggle = document.getElementById('shadowToggle') as HTMLInputElement | null;
   if (shadowToggle) shadowToggle.checked = settings.dropShadowEnabled;
 }
-// Main drawing function
-// Drawing order (bottom to top for proper layering):
-// 1. Back panel gradient fill
-// 2. Front panel gradient fill
-// 3. Image (with blend mode) - ALWAYS ON TOP of both panels
-// 4. Borders and shadows
-// 5. Highlights
-export function drawFolderIcon() {
+export function drawIcon() {
   if (!ctx || !canvas) {
     console.error('Canvas or context not available');
     return;
   }
+  const selectedShape = shapeRegistry.get(settings.currentShapeId);
+  if (!selectedShape) {
+    console.error(`Shape with id "${settings.currentShapeId}" not found.`);
+    setMessage(`❌ Shape "${settings.currentShapeId}" not found`, 'error');
+    return;
+  }
+
   showDownloadLoading();
   showCanvas();
-  // Defer drawing to allow UI updates
+
   setTimeout(() => {
     try {
-      // Enable image smoothing for better quality
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       const canvasWidth = canvas.width;
       const canvasHeight = canvas.height;
-      // Calculate padding for shadow and border
       const maxShadowEffect = settings.dropShadowEnabled
-        ? settings.shadowBlur +
-          Math.max(Math.abs(settings.shadowOffsetX), Math.abs(settings.shadowOffsetY))
+        ? settings.shadowBlur + Math.max(Math.abs(settings.shadowOffsetX), Math.abs(settings.shadowOffsetY))
         : 0;
       const basePadding = settings.borderWidth > 0 ? settings.borderWidth : 2;
       const shadowPadding = Math.max(basePadding, maxShadowEffect + basePadding) * 1.5;
       const effW = canvasWidth - shadowPadding;
       const effH = canvasHeight - shadowPadding;
-      // Center the drawing within the padded area
       const translateX = shadowPadding / 2;
       const translateY = shadowPadding / 2;
+
       ctx.clearRect(0, 0, canvasWidth, canvasHeight);
       ctx.save();
       ctx.translate(translateX, translateY);
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
-      // Shadow helper function - only clearShadow is needed now
-      // STRATEGY: Use offscreen canvas to isolate blend modes from shadow compositing
-      // 1. Draw folder + image with blend mode on offscreen canvas
-      // 2. Draw shadow on main canvas
-      // 3. Composite offscreen canvas (with blend modes) on top
 
       const offscreenCanvas = document.createElement('canvas');
       offscreenCanvas.width = canvas.width;
       offscreenCanvas.height = canvas.height;
       const offCtx = offscreenCanvas.getContext('2d')!;
-
-      // Copy transformation state to offscreen context
       offCtx.translate(translateX, translateY);
       offCtx.lineJoin = 'round';
       offCtx.lineCap = 'round';
 
-      // STEP 1: Draw fills on offscreen canvas (no shadows)
-      defineFolderBackPath(offCtx, effW, effH);
-      if (settings.backGradientStops && settings.backGradientStops.length > 1) {
-        const offsetY = ((settings.backGradientOffsetY || 0) * effH) / 100;
-        const gradPoints = getGradientPoints(
-          settings.backGradientAngle,
-          effW,
-          effH,
-          settings.backGradientSpread,
-          offsetY
-        );
-        const grad = offCtx.createLinearGradient(
-          gradPoints.x0,
-          gradPoints.y0,
-          gradPoints.x1,
-          gradPoints.y1
-        );
-        settings.backGradientStops.forEach((color, idx, arr) => {
-          grad.addColorStop(idx / (arr.length - 1 || 1), color);
-        });
-        offCtx.fillStyle = grad;
-      } else {
-        offCtx.fillStyle = settings.backGradientStops[0] || '#313244';
+      // Draw back panel if supported by shape
+      if (selectedShape.drawBack) {
+        selectedShape.drawBack(offCtx, effW, effH, settings);
+        if (selectedShape.supportsGradients) {
+          const offsetY = ((settings.backGradientOffsetY || 0) * effH) / 100;
+          const gradPoints = getGradientPoints(settings.backGradientAngle, effW, effH, settings.backGradientSpread, offsetY);
+          const grad = offCtx.createLinearGradient(gradPoints.x0, gradPoints.y0, gradPoints.x1, gradPoints.y1);
+          settings.backGradientStops.forEach((color, idx, arr) => {
+            grad.addColorStop(idx / (arr.length - 1 || 1), color);
+          });
+          offCtx.fillStyle = grad;
+        } else {
+          offCtx.fillStyle = settings.backGradientStops[0] || '#313244';
+        }
+        offCtx.fill();
       }
-      offCtx.fill();
 
-      defineFolderFrontPath(offCtx, effW, effH);
-      if (settings.frontGradientStops && settings.frontGradientStops.length > 1) {
+      // Draw front panel
+      selectedShape.drawFront(offCtx, effW, effH, settings);
+      if (selectedShape.supportsGradients) {
         const offsetY = ((settings.frontGradientOffsetY || 0) * effH) / 100;
-        const gradPoints = getGradientPoints(
-          settings.frontGradientAngle,
-          effW,
-          effH,
-          settings.frontGradientSpread,
-          offsetY
-        );
-        const grad = offCtx.createLinearGradient(
-          gradPoints.x0,
-          gradPoints.y0,
-          gradPoints.x1,
-          gradPoints.y1
-        );
+        const gradPoints = getGradientPoints(settings.frontGradientAngle, effW, effH, settings.frontGradientSpread, offsetY);
+        const grad = offCtx.createLinearGradient(gradPoints.x0, gradPoints.y0, gradPoints.x1, gradPoints.y1);
         settings.frontGradientStops.forEach((color, idx, arr) => {
           grad.addColorStop(idx / (arr.length - 1 || 1), color);
         });
@@ -611,91 +552,58 @@ export function drawFolderIcon() {
       }
       offCtx.fill();
 
-      // STEP 2: Draw image with blend mode on offscreen canvas
-      drawClippedImage(offCtx, loadedImage, effW, effH, defineFolderFrontPath);
+      // Draw image
+      drawClippedImage(offCtx, loadedImage, effW, effH, selectedShape.drawFront);
 
-      // STEP 3: Draw borders on offscreen canvas (included in shadow)
-      // Back part border
-      defineFolderBackPath(offCtx, effW, effH);
-      offCtx.lineWidth = settings.borderWidth;
-      if (settings.borderWidth > 0) {
+      // Draw borders if supported
+      if (selectedShape.supportsBorder && settings.borderWidth > 0) {
+        // Back border
+        if (selectedShape.drawBack) {
+          selectedShape.drawBack(offCtx, effW, effH, settings);
+          offCtx.lineWidth = settings.borderWidth;
+          if (settings.borderGradientStops && settings.borderGradientStops.length > 1) {
+            const grad = offCtx.createLinearGradient(0, 0, effW, effH); // Simplified gradient
+            settings.borderGradientStops.forEach((c, i, a) => grad.addColorStop(i / (a.length - 1 || 1), c));
+            offCtx.strokeStyle = grad;
+          } else {
+            offCtx.strokeStyle = settings.borderGradientStops[0] || '#cba6f7';
+          }
+          offCtx.stroke();
+        }
+        // Front border
+        selectedShape.drawFront(offCtx, effW, effH, settings);
+        offCtx.lineWidth = settings.borderWidth;
         if (settings.borderGradientStops && settings.borderGradientStops.length > 1) {
-          const offsetY = ((settings.borderGradientOffsetY || 0) * effH) / 100;
-          const gradPoints = getGradientPoints(
-            settings.borderGradientAngle,
-            effW,
-            effH,
-            settings.borderGradientSpread,
-            offsetY
-          );
-          const grad = offCtx.createLinearGradient(
-            gradPoints.x0,
-            gradPoints.y0,
-            gradPoints.x1,
-            gradPoints.y1
-          );
-          settings.borderGradientStops.forEach((color, idx, arr) => {
-            grad.addColorStop(idx / (arr.length - 1 || 1), color);
-          });
-          offCtx.strokeStyle = grad;
+            const offsetY = ((settings.borderGradientOffsetY || 0) * effH) / 100;
+            const gradPoints = getGradientPoints(settings.borderGradientAngle, effW, effH, settings.borderGradientSpread, offsetY);
+            const grad = offCtx.createLinearGradient(gradPoints.x0, gradPoints.y0, gradPoints.x1, gradPoints.y1);
+            settings.borderGradientStops.forEach((c, i, a) => grad.addColorStop(i / (a.length - 1 || 1), c));
+            offCtx.strokeStyle = grad;
         } else {
-          offCtx.strokeStyle = settings.borderGradientStops[0] || '#cba6f7';
+            offCtx.strokeStyle = settings.borderGradientStops[0] || '#cba6f7';
         }
         offCtx.stroke();
       }
-      // Draw highlight on back part
+
+      // Draw highlight if supported
       if (settings.highlightStrength > 0 && settings.borderWidth > 1) {
-        defineFolderBackPath(offCtx, effW, effH);
-        offCtx.lineWidth = Math.max(1, settings.borderWidth / 3);
-        offCtx.strokeStyle = `rgba(255, 255, 255, ${settings.highlightStrength})`;
-        offCtx.stroke();
+          if (selectedShape.drawBack) {
+            selectedShape.drawBack(offCtx, effW, effH, settings);
+            offCtx.lineWidth = Math.max(1, settings.borderWidth / 3);
+            offCtx.strokeStyle = `rgba(255, 255, 255, ${settings.highlightStrength})`;
+            offCtx.stroke();
+          }
+          selectedShape.drawFront(offCtx, effW, effH, settings);
+          offCtx.lineWidth = Math.max(1, settings.borderWidth / 3);
+          offCtx.strokeStyle = `rgba(255, 255, 255, ${settings.highlightStrength})`;
+          offCtx.stroke();
       }
 
-      // Front part border
-      defineFolderFrontPath(offCtx, effW, effH);
-      offCtx.lineWidth = settings.borderWidth;
-      if (settings.borderWidth > 0) {
-        if (settings.borderGradientStops && settings.borderGradientStops.length > 1) {
-          const offsetY = ((settings.borderGradientOffsetY || 0) * effH) / 100;
-          const gradPoints = getGradientPoints(
-            settings.borderGradientAngle,
-            effW,
-            effH,
-            settings.borderGradientSpread,
-            offsetY
-          );
-          const grad = offCtx.createLinearGradient(
-            gradPoints.x0,
-            gradPoints.y0,
-            gradPoints.x1,
-            gradPoints.y1
-          );
-          settings.borderGradientStops.forEach((color, idx, arr) => {
-            grad.addColorStop(idx / (arr.length - 1 || 1), color);
-          });
-          offCtx.strokeStyle = grad;
-        } else {
-          offCtx.strokeStyle = settings.borderGradientStops[0] || '#cba6f7';
-        }
-        offCtx.stroke();
-      }
-      // Draw highlight on front part
-      if (settings.highlightStrength > 0 && settings.borderWidth > 1) {
-        defineFolderFrontPath(offCtx, effW, effH);
-        offCtx.lineWidth = Math.max(1, settings.borderWidth / 3);
-        offCtx.strokeStyle = `rgba(255, 255, 255, ${settings.highlightStrength})`;
-        offCtx.stroke();
-      }
-
-      // STEP 5: Draw text overlay on offscreen canvas (after borders, before shadow composite)
+      // Draw overlays
       drawTextOverlay(offCtx, effW, effH);
-
-      // STEP 6: Draw badge overlay on offscreen canvas (after text overlay)
       drawBadge(offCtx, effW, effH);
 
-      // STEP 7: Composite to main canvas with shadow
-      // Shadows in Canvas only work with paths/shapes, NOT with drawImage()
-      // So we need to draw shadow shapes first, then composite content on top
+      // Composite with shadow
       if (settings.dropShadowEnabled) {
         ctx.save();
         ctx.shadowColor = hexToRgba(settings.shadowColor, settings.shadowOpacity);
@@ -703,38 +611,35 @@ export function drawFolderIcon() {
         ctx.shadowOffsetX = settings.shadowOffsetX;
         ctx.shadowOffsetY = settings.shadowOffsetY;
 
-        // Draw folder shapes to cast shadow (use simple fills)
-        defineFolderBackPath(ctx, effW, effH);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.01)'; // Nearly transparent to create shadow
+        // Draw shapes to cast shadow
+        if (selectedShape.drawBack) {
+            selectedShape.drawBack(ctx, effW, effH, settings);
+            ctx.fillStyle = 'rgba(0,0,0,0.01)';
+            ctx.fill();
+        }
+        selectedShape.drawFront(ctx, effW, effH, settings);
+        ctx.fillStyle = 'rgba(0,0,0,0.01)';
         ctx.fill();
-
-        defineFolderFrontPath(ctx, effW, effH);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.01)'; // Nearly transparent to create shadow
-        ctx.fill();
-
         ctx.restore();
       }
 
-      // Draw the offscreen canvas (with all the actual content) on top
       ctx.drawImage(offscreenCanvas, 0, 0);
 
-      // Apply post-effects
-        if (settings.activePostEffect) {
-            const effect = effects.find(e => e.id === settings.activePostEffect);
-            if (effect) {
-                effect.apply(ctx, settings.effectSettings?.[effect.id] || {});
-            }
+      // Post-effects
+      if (settings.activePostEffect) {
+        const effect = effects.find(e => e.id === settings.activePostEffect);
+        if (effect) {
+          effect.apply(ctx, settings.effectSettings?.[effect.id] || {});
         }
+      }
 
-      ctx.restore(); // Restore initial canvas state
+      ctx.restore();
 
-      // Update download link
       const downloadLink = document.getElementById('downloadLink') as HTMLAnchorElement;
       if (downloadLink && canvas) {
         const dataURL = canvas.toDataURL('image/png');
         downloadLink.href = dataURL;
-        // Provide a default filename
-        downloadLink.download = 'folder-icon.png';
+        downloadLink.download = `${settings.currentShapeId}-icon.png`;
       }
       hideDownloadLoading();
     } catch (error) {

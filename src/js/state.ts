@@ -9,6 +9,7 @@ export interface FolderIconSettings {
   frontPartOffsetY: number;
   dynamicTabWidth: number;
   dynamicTabOffset: number;
+  taperAmount: number;
   frontGradientStops: string[];
   frontGradientAngle: number;
   frontGradientSpread: number;
@@ -115,6 +116,7 @@ export const defaultSettings: FolderIconSettings = {
   frontPartOffsetY: 10,
   dynamicTabWidth: 160,
   dynamicTabOffset: 30,
+  taperAmount: 10,
   frontGradientStops: ['#45475a', '#585b70'],
   frontGradientAngle: 90,
   frontGradientSpread: 100,
