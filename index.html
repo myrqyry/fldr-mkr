@@ -296,6 +296,14 @@
                                 </label>
                                 <input type="range" id="tabOffsetSlider" min="0" max="200" value="30" class="w-full accent-[var(--sky)]">
                             </div>
+
+                            <div class="advanced-control" id="taperAmountControl">
+                                <label for="taperAmountSlider" class="text-[var(--subtext0)] text-sm mb-1 flex items-center gap-2" >
+                                    <span >📐</span>
+                                    Taper: <span id="taperAmountValue" class="font-bold text-[var(--text)]">10</span>
+                                </label>
+                                <input type="range" id="taperAmountSlider" min="0" max="50" value="10" class="w-full accent-[var(--teal)]">
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -682,19 +690,6 @@
                       <!-- Populated dynamically -->
                   </div>
 
-                  <!-- Custom SVG Input -->
-                  <div class="panel-section" id="customShapeSection" style="display: none;">
-                      <div class="panel-header">✨ Custom SVG Shape</div>
-                      <textarea
-                          id="customSvgPath"
-                          placeholder="Enter SVG path data (e.g., M10,10 L90,10...)"
-                          class="w-full px-3 py-2 text-xs bg-[var(--surface0)] border border-[var(--surface1)] rounded-md"
-                          rows="3">
-                      </textarea>
-                      <button id="loadCustomShape" class="mt-2 px-3 py-2 bg-[var(--blue)] text-white rounded">
-                          Load Custom Shape
-                      </button>
-                  </div>
               </div>
 
                 <!-- Overlays Section -->
