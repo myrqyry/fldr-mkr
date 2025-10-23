@@ -6,7 +6,7 @@ import './js/drawing.ts';
 import './js/presets.ts';
 import './js/gradients.ts';
 import './js/shadow.ts';
-import './js/events.ts';
+import { initializeApp } from './js/listeners.ts';
 import { initTheme } from './js/theme.ts';
 import { initTextOverlay } from './js/text-overlay.ts';
 import { initBadge } from './js/badge.ts';
@@ -26,3 +26,6 @@ initBadge();
 
 // Populate creative effect grids
 populateEffectGrids();
+
+// Initialize the application once the DOM is fully loaded
+document.addEventListener('DOMContentLoaded', initializeApp);
