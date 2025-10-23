@@ -1,97 +1,17 @@
-// Constants for magic numbers and default values
-const DEFAULT_CANVAS_SIZES = {
-  small: { width: 240, height: 210 },
-  medium: { width: 280, height: 245 },
-  large: { width: 400, height: 320 },
-  default: { width: 320, height: 280 },
-};
 
-const BREAKPOINTS = {
-  small: 640,
-  medium: 1279,
-  large: 1280,
-};
-
-
-const RIPPLE_DURATION = 0.44;
-const COLLAPSE_DURATION = 0.32;
-const EXPAND_DURATION = 0.44;
-const MAX_COLLAPSIBLE_ATTEMPTS = 5;
-const ATTEMPT_DELAY = 500;
-
-// Development mode flag - set to false for production
-const IS_DEVELOPMENT = true;
-
-// Logging utility
-const logger = {
-  log: (...args: any[]) => IS_DEVELOPMENT && console.log(...args),
-  error: (...args: any[]) => console.error(...args), // Always log errors
-  warn: (...args: any[]) => IS_DEVELOPMENT && console.warn(...args),
-};
-
-// Undo/Redo functionality
-let settingsHistory: string[] = [];
-let currentHistoryIndex = -1;
-const MAX_HISTORY_SIZE = 50;
-
-/**
- * Saves the current application state to the history stack for undo/redo functionality.
- */
-function saveToHistory() {
-  const currentState = JSON.stringify(settings);
-  // Remove any history after current index (for when we undo then make new changes)
-  settingsHistory = settingsHistory.slice(0, currentHistoryIndex + 1);
-  // Add new state
-  settingsHistory.push(currentState);
-  currentHistoryIndex++;
-  // Limit history size
-  if (settingsHistory.length > MAX_HISTORY_SIZE) {
-    settingsHistory.shift();
-    currentHistoryIndex--;
-  }
-  logger.log(`📝 Saved state to history (index: ${currentHistoryIndex})`);
-}
-
-/**
- * Reverts the application state to the previous state in the history stack.
- */
-function undo() {
-  if (currentHistoryIndex > 0) {
-    currentHistoryIndex--;
-    const previousState = JSON.parse(settingsHistory[currentHistoryIndex]);
-    Object.assign(settings, previousState);
-    updateControlsFromState();
-    ['front', 'back', 'border'].forEach(renderGradientStopsUI);
-    renderShadowControls();
-    drawIcon();
-    setMessage('↶ Undid last change', 'info');
-    logger.log(`↶ Undid to history index: ${currentHistoryIndex}`);
-  } else {
-    setMessage('❌ Nothing to undo', 'warning');
-  }
-}
-
-/**
- * Advances the application state to the next state in the history stack (re-applies an undone change).
- */
-function redo() {
-  if (currentHistoryIndex < settingsHistory.length - 1) {
-    currentHistoryIndex++;
-    const nextState = JSON.parse(settingsHistory[currentHistoryIndex]);
-    Object.assign(settings, nextState);
-    updateControlsFromState();
-    ['front', 'back', 'border'].forEach(renderGradientStopsUI);
-    renderShadowControls();
-    drawIcon();
-    setMessage('↷ Redid last change', 'info');
-    logger.log(`↷ Redid to history index: ${currentHistoryIndex}`);
-  } else {
-    setMessage('❌ Nothing to redo', 'warning');
-  }
-}
-
-// Initialize history with default state
-saveToHistory();
+import {
+  BREAKPOINTS,
+  DEFAULT_CANVAS_SIZES,
+  EXPAND_DURATION,
+  RIPPLE_DURATION,
+  COLLAPSE_DURATION,
+  MAX_COLLAPSIBLE_ATTEMPTS,
+  ATTEMPT_DELAY,
+  IS_DEVELOPMENT,
+  MAX_HISTORY_SIZE,
+} from './constants';
+import { logger } from './logger';
+import { saveToHistory, undo, redo } from './history';
 
 // All interactive buttons and collapsible panels now have GSAP-powered Material 3 expressive animations and ripple effects.
 // No markup changes needed for most buttons, as ripple is JS/CSS driven. Collapsible panels are now fully animated and accessible.
@@ -267,319 +187,15 @@ function setupGradientPreviews() {
   logger.log('✅ Gradient previews setup complete');
 }
 
-import { gsap } from 'gsap';
+import { initCollapsibleMenus } from './ui/collapsible';
 
-/**
- * Animates the expansion or collapse of a menu section.
- * @param {HTMLElement} content - The content element to animate.
- * @param {boolean} expand - True to expand, false to collapse.
- */
-function animateExpandCollapse(content: HTMLElement, expand: boolean) {
-  // Animate height and opacity for expressive Material 3 feel
-  if (expand) {
-    gsap.killTweensOf(content);
-    content.classList.add('expanded');
-    content.style.display = 'block';
-    content.style.overflow = 'hidden';
+import { animateExpandCollapse, createRipple } from './ui/animations';
 
-    // Measure full height with padding applied
-    content.style.height = 'auto';
-    const computed = window.getComputedStyle(content);
-    const targetPaddingTop = parseFloat(computed.paddingTop) || 0;
-    const targetPaddingBottom = parseFloat(computed.paddingBottom) || 0;
-    const fullHeight = content.scrollHeight;
-
-    // Reset to collapsed state before animating
-    content.style.height = '0px';
-    content.style.paddingTop = '0px';
-    content.style.paddingBottom = '0px';
-    content.style.opacity = '0';
-    content.getBoundingClientRect(); // Force reflow so height reset takes effect
-
-    gsap.to(content, {
-      height: `${fullHeight}px`,
-      opacity: 1,
-      paddingTop: `${targetPaddingTop}px`,
-      paddingBottom: `${targetPaddingBottom}px`,
-      boxShadow: '0 4px 24px 0 rgba(137,180,250,0.10)',
-      duration: EXPAND_DURATION,
-      ease: 'power2.out',
-      onComplete: () => {
-        content.style.height = 'auto';
-        content.style.paddingTop = '';
-        content.style.paddingBottom = '';
-        content.style.opacity = '';
-        content.style.overflow = '';
-      },
-    });
-  } else {
-    gsap.killTweensOf(content);
-    content.style.overflow = 'hidden';
-
-    // Ensure we start from the current rendered height
-    content.style.height = `${content.scrollHeight}px`;
-    content.getBoundingClientRect();
-
-    gsap.to(content, {
-      height: '0px',
-      opacity: 0,
-      paddingTop: '0px',
-      paddingBottom: '0px',
-      boxShadow: '0 0 0 0 rgba(0,0,0,0)',
-      duration: COLLAPSE_DURATION,
-      ease: 'power1.in',
-      onComplete: () => {
-        content.style.display = 'none';
-        content.classList.remove('expanded');
-        content.style.height = '0px';
-        content.style.paddingTop = '';
-        content.style.paddingBottom = '';
-        content.style.opacity = '';
-        content.style.overflow = '';
-      },
-    });
-  }
-}
-
-/**
- * Initializes all collapsible menu sections on the page.
- */
-function initCollapsibleMenus() {
-  logger.log('🔧 Initializing collapsible menus...');
-  let attempts = 0;
-  const maxAttempts = MAX_COLLAPSIBLE_ATTEMPTS;
-  function attemptInit() {
-    attempts++;
-    const collapsibles = document.querySelectorAll('.collapsible');
-    if (collapsibles.length === 0) {
-      if (attempts < maxAttempts) {
-        setTimeout(attemptInit, ATTEMPT_DELAY);
-        return;
-      } else {
-        logger.error('❌ Failed to find collapsible elements after all attempts!');
-        return;
-      }
-    }
-    collapsibles.forEach((coll, index) => {
-      // Set ARIA attributes for accessibility
-      coll.setAttribute('role', 'button');
-      coll.setAttribute('tabindex', '0');
-      coll.setAttribute('aria-expanded', 'false');
-      const content = coll.nextElementSibling as HTMLElement;
-      if (content) {
-        // Initialize content element styles if not already done
-        if (!(content as any)._collapsibleInit) {
-          content.setAttribute('aria-hidden', 'true');
-          // Remove inline styles and use CSS classes instead
-          content.style.overflow = 'hidden';
-          content.style.display = 'none';
-          content.style.height = '0';
-          content.style.opacity = '0';
-          (content as any)._collapsibleInit = true;
-        }
-
-        coll.addEventListener('click', function (this: HTMLElement, e: Event) {
-          if ((e.target as HTMLElement)?.closest('.ripple')) return; // Don't trigger on ripple
-          this.classList.toggle('active');
-          const isActive = this.classList.contains('active');
-          this.setAttribute('aria-expanded', String(isActive));
-          content.setAttribute('aria-hidden', String(!isActive));
-          logger.log('Collapsible click:', { isActive, index, contentClass: content.className });
-          animateExpandCollapse(content, isActive);
-        });
-
-        // Keyboard accessibility
-        coll.addEventListener('keydown', function (this: HTMLElement, e: Event) {
-          const keyEvent = e as KeyboardEvent;
-          if (keyEvent.key === 'Enter' || keyEvent.key === ' ' || keyEvent.key === 'Spacebar') {
-            e.preventDefault();
-            this.click();
-          }
-        });
-      }
-    });
-    // Optionally open the first panel by default for demo
-    if (collapsibles.length > 0) {
-      const first = collapsibles[0];
-      const content = first.nextElementSibling as HTMLElement;
-      first.classList.add('active');
-      first.setAttribute('aria-expanded', 'true');
-      if (content) {
-        content.setAttribute('aria-hidden', 'false');
-        content.style.display = 'block';
-        content.style.height = 'auto';
-        content.style.opacity = '1';
-        content.classList.add('expanded');
-      }
-    }
-    logger.log('✅ Collapsible menu initialization complete!');
-  }
-  attemptInit();
-}
-
-// --- Material 3 Ripple Effect for Buttons ---
-/**
- * Creates a ripple effect on a button element at the specified event location.
- * @param {PointerEvent} e - The pointer event that triggered the ripple.
- */
-function createRipple(e: PointerEvent) {
-  const button = e.currentTarget as HTMLElement;
-  if (!button) return;
-
-  let ripple = button.querySelector('.ripple');
-  if (!ripple) {
-    ripple = document.createElement('span');
-    ripple.className = 'ripple';
-    button.appendChild(ripple);
-  }
-  const rippleEl = ripple as HTMLElement;
-  rippleEl.style.display = 'block';
-  const rect = button.getBoundingClientRect();
-  const size = Math.max(rect.width, rect.height) * 1.2;
-  rippleEl.style.width = rippleEl.style.height = size + 'px';
-  rippleEl.style.left = e.clientX - rect.left - size / 2 + 'px';
-  rippleEl.style.top = e.clientY - rect.top - size / 2 + 'px';
-  rippleEl.style.opacity = '1';
-  rippleEl.style.pointerEvents = 'none';
-  gsap.fromTo(
-    rippleEl,
-    {
-      scale: 0.2,
-      opacity: 0.32,
-    },
-    {
-      scale: 1.1,
-      opacity: 0.18,
-      duration: RIPPLE_DURATION,
-      ease: 'power2.out',
-      onComplete: () => {
-        gsap.to(ripple, {
-          opacity: 0,
-          duration: COLLAPSE_DURATION,
-          onComplete: () => {
-            (ripple as HTMLElement).style.display = 'none';
-          },
-        });
-      },
-    }
-  );
-}
-
-/**
- * Sets up the Material Design-style ripple effect for all designated buttons.
- */
-function setupMaterialRipple() {
-  // All interactive buttons
-  const selectors = [
-    '.action-button',
-    '.preset-button',
-    '.gemini-button',
-    '.collapsible',
-    'button:not([disabled]):not(.no-ripple)',
-  ];
-  const buttons = document.querySelectorAll(selectors.join(','));
-  buttons.forEach((btn) => {
-    // Prevent duplicate listeners
-    const element = btn as HTMLElement & { _rippleBound?: boolean };
-    if (!element._rippleBound) {
-      btn.addEventListener('pointerdown', createRipple as EventListener);
-      element._rippleBound = true;
-    }
-  });
-}
+import { setupMaterialRipple } from './ui/ripple';
 
 // --- Move all event listeners from script.js here ---
 
-/**
- * Sets up event listeners for file input and drag-and-drop functionality.
- * Handles file selection, drag events, and updates the UI accordingly.
- */
-export function setupFileHandling() {
-  if (imageInput) {
-    imageInput.addEventListener('change', (event) => {
-      setMessage('');
-      resetLoadedImage();
-      if (downloadButton) downloadButton.disabled = true;
-      hideCanvas();
-      const target = event.target as HTMLInputElement;
-      const file = target?.files?.[0];
-      if (file) {
-        handleFile(file);
-        // Update AI Colors button state after image processing
-        setTimeout(() => updateAIColorsButtonState(), 100);
-      } else {
-        fileNameDisplay.textContent = 'No file chosen';
-        updateAIColorsButtonState();
-      }
-    });
-  }
-
-  if (dropZone) {
-    ['dragenter', 'dragover', 'dragleave', 'drop'].forEach((eventName) => {
-      dropZone.addEventListener(
-        eventName,
-        (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-        },
-        false
-      );
-    });
-    ['dragenter', 'dragover'].forEach((eventName) => {
-      dropZone.addEventListener(
-        eventName,
-        () => {
-          dropZone.classList.add('dragover');
-          if (canvasOverlay && !canvas.classList.contains('hidden')) {
-            canvasOverlay.style.opacity = '1';
-          }
-        },
-        false
-      );
-    });
-    ['dragleave', 'drop'].forEach((eventName) => {
-      dropZone.addEventListener(
-        eventName,
-        () => {
-          dropZone.classList.remove('dragover');
-          if (canvasOverlay) {
-            canvasOverlay.style.opacity = '0';
-          }
-        },
-        false
-      );
-    });
-    dropZone.addEventListener(
-      'drop',
-      (event) => {
-        setMessage('');
-        resetLoadedImage();
-        downloadButton.disabled = true;
-        hideCanvas();
-        const files = event.dataTransfer.files;
-        if (files.length > 0) {
-          handleFile(files[0]);
-          // Update AI Colors button state after image processing
-          setTimeout(() => updateAIColorsButtonState(), 100);
-          try {
-            imageInput.files = files;
-          } catch (e) {
-            console.warn('Could not set input files property directly for drag and drop.');
-          }
-        } else {
-          fileNameDisplay.textContent = 'No file chosen';
-          updateAIColorsButtonState();
-        }
-      },
-      false
-    );
-    dropZone.addEventListener('click', (e) => {
-      if (e.target !== imageInput && !(e.target as HTMLElement).closest('button')) {
-        imageInput.click();
-      }
-    });
-  }
-}
+import { setupFileHandling, updateAIColorsButtonState } from './features/file-handling';
 
 // Generic Control Listeners for non-color controls
 /**
@@ -807,246 +423,18 @@ export function setupEnhancedFeatures() {
   updateAIColorsButtonState();
 }
 
-// Quick Actions Functions
-/**
- * Randomizes the gradient colors for the front, back, and border of the icon.
- */
-function randomizeColors() {
-  saveToHistory();
-  const generateRandomColor = () =>
-    '#' +
-    Math.floor(Math.random() * 16777215)
-      .toString(16)
-      .padStart(6, '0');
-  settings.frontGradientStops = [generateRandomColor(), generateRandomColor()];
-  settings.backGradientStops = [generateRandomColor(), generateRandomColor()];
-  settings.borderGradientStops = [generateRandomColor(), generateRandomColor()];
-  updateControlsFromState();
-  ['front', 'back', 'border'].forEach(renderGradientStopsUI);
-  drawIcon();
-  setMessage('🎨 Colors randomized!', 'success');
-}
-
-/**
- * An async function that triggers the Gemini API to suggest colors based on the loaded image.
- */
-async function suggestColorsFromImageButton() {
-  try {
-    // Check if API key is configured
-    if (!isGeminiApiKeyConfigured()) {
-      setMessage('❌ Please configure your Gemini API key in the Advanced section first.', 'error');
-      return;
-    }
-
-    // Check if image is loaded
-    if (!loadedImageBase64) {
-      setMessage('❌ Please load an image first to get AI color suggestions.', 'error');
-      return;
-    }
-
-    // Show loading state
-    const button = document.getElementById('suggestColorsFromImageButton');
-    (button as HTMLButtonElement).disabled = true;
-    button.innerHTML = '<span class="relative z-10">🔄 Analyzing...</span>';
-
-    setMessage('🤖 AI is analyzing your image for color suggestions...', 'info');
-
-    // Get color suggestions from Gemini API
-    const imageData = `data:image/jpeg;base64,${loadedImageBase64}`;
-    const suggestedColors = await suggestColorsFromImage(imageData);
-
-    if (suggestedColors && suggestedColors.length >= 4) {
-      // Apply the suggested colors to gradients
-      // Use first 2 colors for front gradient
-      settings.frontGradientStops = [suggestedColors[0], suggestedColors[1]];
-
-      // Use next 2 colors for back gradient
-      settings.backGradientStops = [suggestedColors[2], suggestedColors[3]];
-
-      // Use the most vibrant color for border (or first color if only 4 total)
-      settings.borderGradientStops = [suggestedColors[4] || suggestedColors[0]];
-
-      // Update UI and redraw
-      updateControlsFromState();
-      ['front', 'back', 'border'].forEach(renderGradientStopsUI);
-      drawIcon();
-
-      setMessage(
-        `✨ Applied ${suggestedColors.length} AI-suggested colors to your folder icon!`,
-        'success'
-      );
-    } else {
-      setMessage('⚠️ AI returned fewer colors than expected. Please try again.', 'warning');
-    }
-  } catch (error) {
-    console.error('Error getting AI color suggestions:', error);
-    let errorMessage = '❌ Failed to get AI color suggestions: ';
-
-    const err = error as Error;
-    if (err.message?.includes('API key')) {
-      errorMessage += 'Please check your API key configuration.';
-    } else if (err.message?.includes('quota') || err.message?.includes('limit')) {
-      errorMessage += 'API quota exceeded. Please try again later.';
-    } else if (err.message?.includes('Invalid response')) {
-      errorMessage += 'AI returned unexpected format. Please try again.';
-    } else {
-      errorMessage += err.message || 'Unknown error occurred.';
-    }
-
-    setMessage(errorMessage, 'error');
-  } finally {
-    // Restore button state
-    const button = document.getElementById('suggestColorsFromImageButton');
-    (button as HTMLButtonElement).disabled = false;
-    button.innerHTML = '<span class="relative z-10">✨ AI Colors</span>';
-  }
-}
-
-/**
- * Resets all settings to their default values after a confirmation prompt.
- */
-function resetToDefault() {
-  if (confirm('Reset all settings to default? This will clear your current configuration.')) {
-    // Reset to defaults
-    Object.assign(settings, defaultSettings);
-    updateControlsFromState();
-    ['front', 'back', 'border'].forEach(renderGradientStopsUI);
-    renderShadowControls();
-    drawIcon();
-    setMessage('🔄 Reset to defaults!', 'success');
-  }
-}
-
-/**
- * Copies the current settings object to the clipboard as a JSON string.
- */
-function copySettings() {
-  try {
-    const settingsJSON = JSON.stringify(settings, null, 2);
-    copyToClipboard(settingsJSON);
-  } catch (error) {
-    setMessage('❌ Failed to copy settings.', 'error');
-  }
-}
-
-/**
- * Pastes settings from the clipboard, parsing them as JSON and applying them to the application.
- */
-async function pasteSettings() {
-  try {
-    const text = await navigator.clipboard.readText();
-    const newSettings = JSON.parse(text);
-    Object.assign(settings, newSettings);
-    updateControlsFromState();
-    ['front', 'back', 'border'].forEach(renderGradientStopsUI);
-    renderShadowControls();
-    drawIcon();
-    setMessage('📋 Settings pasted!', 'success');
-  } catch (error) {
-    setMessage('❌ Invalid settings data in clipboard.', 'error');
-  }
-}
-
-/**
- * Updates the AI Colors button state based on image availability and API key configuration.
- * Disables button and sets appropriate tooltips when requirements aren't met.
- */
-export function updateAIColorsButtonState() {
-  const suggestColorsBtn = document.getElementById('suggestColorsFromImageButton');
-  if (!suggestColorsBtn) return;
-
-  const hasImage = !!loadedImageBase64;
-  const hasApiKey = isGeminiApiKeyConfigured();
-
-  if (hasImage && hasApiKey) {
-    (suggestColorsBtn as HTMLButtonElement).disabled = false;
-    suggestColorsBtn.title = 'Get AI-powered color suggestions from your image';
-  } else if (!hasImage && !hasApiKey) {
-    (suggestColorsBtn as HTMLButtonElement).disabled = true;
-    suggestColorsBtn.title =
-      'Load an image and configure Gemini API key to enable AI color suggestions';
-  } else if (!hasImage) {
-    (suggestColorsBtn as HTMLButtonElement).disabled = true;
-    suggestColorsBtn.title = 'Load an image to enable AI color suggestions';
-  } else if (!hasApiKey) {
-    (suggestColorsBtn as HTMLButtonElement).disabled = true;
-    suggestColorsBtn.title =
-      'Configure Gemini API key in Advanced section to enable AI color suggestions';
-  }
-}
+import {
+  randomizeColors,
+  suggestColorsFromImageButton,
+  resetToDefault,
+  copySettings,
+  pasteSettings,
+} from './features/actions';
 
 // Listen for Gemini API key changes to update button state
 window.addEventListener('geminiApiKeyChanged', updateAIColorsButtonState);
 
-/**
- * Sets up keyboard shortcuts for common actions like save, download, randomize, reset, copy/paste.
- * Also supports number keys for quick preset loading.
- */
-export function setupKeyboardShortcuts() {
-  document.addEventListener('keydown', (e) => {
-    // Only trigger if not typing in an input
-    const target = e.target as HTMLElement;
-    if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') return;
-
-    if (e.ctrlKey || e.metaKey) {
-      switch (e.key) {
-        case 's':
-          e.preventDefault();
-          saveCurrentAsPreset();
-          break;
-        case 'd':
-          e.preventDefault();
-          // Enhanced export would need to be implemented
-          if (downloadButton && !downloadButton.disabled) {
-            downloadButton.click();
-          }
-          break;
-        case 'r':
-          e.preventDefault();
-          // Trigger randomize colors
-          const randomizeBtn = document.getElementById('randomizeColorsBtn');
-          if (randomizeBtn) randomizeBtn.click();
-          break;
-        case 'z':
-          if (e.shiftKey) {
-            e.preventDefault();
-            redo();
-          } else {
-            e.preventDefault();
-            undo();
-          }
-          break;
-        case 'y':
-          e.preventDefault();
-          redo();
-          break;
-        case 'c':
-          e.preventDefault();
-          // Trigger copy settings
-          const copyBtn = document.getElementById('copySettingsBtn');
-          if (copyBtn) copyBtn.click();
-          break;
-        case 'v':
-          e.preventDefault();
-          // Trigger paste settings
-          const pasteBtn = document.getElementById('pasteSettingsBtn');
-          if (pasteBtn) pasteBtn.click();
-          break;
-      }
-    }
-
-    // Number keys for quick presets
-    if (e.key >= '1' && e.key <= '9') {
-      const presetIndex = parseInt(e.key) - 1;
-      const presetSelect = document.getElementById('presetSelect') as HTMLSelectElement;
-      if (presetSelect && presetSelect.options[presetIndex + 1]) {
-        // +1 to skip the first "Select preset" option
-        presetSelect.selectedIndex = presetIndex + 1;
-        loadPreset(presetSelect.value);
-      }
-    }
-  });
-}
+import { setupKeyboardShortcuts } from './features/keyboard-shortcuts';
 
 // Update canvas size based on screen size
 /**
@@ -1125,13 +513,8 @@ function enhanceAccessibility() {
   document.head.appendChild(style);
 }
 
-/**
- * Main initialization function that runs when the DOM is fully loaded.
- * It sets up all event listeners, loads settings, and initializes the UI.
- */
-document.addEventListener('DOMContentLoaded', () => {
-  console.log('🚀 DOMContentLoaded event fired!');
-
+export function initializeApp() {
+  console.log('🚀 Initializing application...');
   try {
     console.log('Loading settings...');
     loadSettings();
@@ -1282,9 +665,9 @@ document.addEventListener('DOMContentLoaded', () => {
     console.log('Setting up creative effects listeners...');
     setupCreativeEffectsListeners();
     console.log('✅ Creative effects listeners setup complete');
-    } catch (e) {
-        console.error('❌ Error setting up creative effects listeners:', (e as Error).message);
-    }
+  } catch (e) {
+    console.error('❌ Error setting up creative effects listeners:', (e as Error).message);
+  }
 
   console.log('🚀 Advanced folder icon maker loaded with enhanced features!');
   console.log('💡 Keyboard shortcuts:');
@@ -1296,7 +679,7 @@ document.addEventListener('DOMContentLoaded', () => {
   console.log('   Ctrl+V: Paste settings');
   console.log('   1-9: Load preset');
   setupShapeSelector();
-});
+}
 
 function setupCreativeEffectsListeners() {
     document.querySelectorAll('.effect-tab').forEach(tab => {
