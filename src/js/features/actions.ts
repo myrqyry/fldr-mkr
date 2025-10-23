@@ -1,5 +1,6 @@
 import { settings, loadedImageBase64, defaultSettings } from '../state';
-import { updateControlsFromState, setMessage } from '../dom';
+import { updateControlsFromState } from '../dom';
+import { setMessage } from '../utils';
 import { drawIcon } from '../drawing';
 import { renderGradientStopsUI } from '../gradients';
 import { saveToHistory } from '../history';

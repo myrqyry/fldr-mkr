@@ -6,7 +6,8 @@ import {
   imageInput,
   fileNameDisplay,
 } from '../dom-elements';
-import { handleFile, setMessage } from '../dom';
+import { handleFile } from '../dom';
+import { setMessage } from '../utils';
 import { hideCanvas } from '../drawing';
 import { resetLoadedImage, loadedImageBase64 } from '../state';
 import { isGeminiApiKeyConfigured } from '../gemini-api';
