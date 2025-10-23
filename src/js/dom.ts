@@ -322,6 +322,11 @@ export function resetTransformValues() {
  * @param {File | null} file - The file to be processed. Can be null if no file is selected.
  */
 export function handleFile(file: File | null): void {
+  const exportSvgButton = document.getElementById('exportSvgButton') as HTMLButtonElement | null;
+  if (exportSvgButton) {
+    exportSvgButton.disabled = true;
+  }
+
   if (!file) {
     setMessage('No file provided.', 'error');
     return;
@@ -341,6 +346,10 @@ export function handleFile(file: File | null): void {
       setLoadedImage(img, (e.target!.result as string).split(',')[1]);
       setMessage('✅ Image loaded. Generating icon...', 'success');
       drawIcon(); // Draw immediately after image loads
+      const exportSvgButton = document.getElementById('exportSvgButton') as HTMLButtonElement | null;
+      if (exportSvgButton) {
+        exportSvgButton.disabled = false;
+      }
     };
     img.onerror = () => {
       setMessage('❌ Error loading image data.', 'error');

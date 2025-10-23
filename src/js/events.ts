@@ -129,6 +129,7 @@ import {
   isGeminiApiKeyConfigured,
 } from './gemini-api.ts';
 import { downloadIcon } from './download.ts';
+import { exportToSvg } from './svg-export.ts';
 
 // Setup shadow toggle functionality
 /**
@@ -744,6 +745,22 @@ export function setupEnhancedFeatures() {
   const resetTransformBtn = document.getElementById('resetTransformBtn');
   const undoButton = document.getElementById('undoButton');
   const redoButton = document.getElementById('redoButton');
+  const exportSvgButton = document.getElementById('exportSvgButton');
+
+  if (exportSvgButton) {
+    exportSvgButton.addEventListener('click', () => {
+      const svgString = exportToSvg(settings);
+      const blob = new Blob([svgString], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${settings.currentShapeId}-icon.svg`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+  }
 
   if (randomizeColorsBtn)
     randomizeColorsBtn.addEventListener('click', () => {

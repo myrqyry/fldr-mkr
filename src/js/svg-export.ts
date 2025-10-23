@@ -1,0 +1,320 @@
+// src/js/svg-export.ts
+
+import { FolderIconSettings, settings, loadedImageBase64 } from './state';
+import { shapeRegistry } from './shapes';
+import { hexToRgba } from './utils';
+
+/**
+ * A helper class to build SVG path data strings from canvas-like drawing commands.
+ */
+class SvgPathBuilder {
+    private d: string = '';
+
+    // Mock canvas context methods
+    beginPath() {
+        this.d = '';
+    }
+
+    moveTo(x: number, y: number) {
+        this.d += `M ${x} ${y} `;
+    }
+
+    lineTo(x: number, y: number) {
+        this.d += `L ${x} ${y} `;
+    }
+
+    quadraticCurveTo(cpx: number, cpy: number, x: number, y: number) {
+        this.d += `Q ${cpx} ${cpy} ${x} ${y} `;
+    }
+
+    arc(x: number, y: number, radius: number, startAngle: number, endAngle: number) {
+        const start = {
+            x: x + radius * Math.cos(startAngle),
+            y: y + radius * Math.sin(startAngle)
+        };
+        const end = {
+            x: x + radius * Math.cos(endAngle),
+            y: y + radius * Math.sin(endAngle)
+        };
+        const largeArcFlag = endAngle - startAngle <= Math.PI ? '0' : '1';
+
+        this.moveTo(start.x, start.y);
+        this.d += `A ${radius} ${radius} 0 ${largeArcFlag} 1 ${end.x} ${end.y}`;
+    }
+
+    roundRect(x: number, y: number, w: number, h: number, r: number) {
+        if (r < 0) r = 0;
+        if (r > w / 2) r = w / 2;
+        if (r > h / 2) r = h / 2;
+        this.beginPath();
+        this.moveTo(x + r, y);
+        this.lineTo(x + w - r, y);
+        this.quadraticCurveTo(x + w, y, x + w, y + r);
+        this.lineTo(x + w, y + h - r);
+        this.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        this.lineTo(x + r, y + h);
+        this.quadraticCurveTo(x, y + h, x, y + h - r);
+        this.lineTo(x, y + r);
+        this.quadraticCurveTo(x, y, x + r, y);
+        this.closePath();
+    }
+
+
+    closePath() {
+        this.d += 'Z';
+    }
+
+    /**
+     * Returns the generated SVG path data.
+     * @returns {string} The SVG path data.
+     */
+    getPathData(): string {
+        return this.d.trim();
+    }
+}
+
+
+function getGradientPoints(angle: number, spread = 100) {
+    const radians = (angle * Math.PI) / 180;
+    const cos = Math.cos(radians);
+    const sin = Math.sin(radians);
+
+    const length = (spread) / 100;
+
+    const halfLength = length / 2;
+
+    const x1 = 50 - cos * halfLength * 100;
+    const y1 = 50 - sin * halfLength * 100;
+    const x2 = 50 + cos * halfLength * 100;
+    const y2 = 50 + sin * halfLength * 100;
+
+    return { x1, y1, x2, y2 };
+}
+
+
+/**
+ * Generates an SVG linear gradient definition.
+ * @param {string} id - The ID for the gradient.
+ * @param {string[]} stops - The color stops.
+ * @param {number} angle - The gradient angle.
+ * @returns {string} The SVG linearGradient element string.
+ */
+function createSvgGradient(id: string, stops: string[], angle: number, spread: number): string {
+    const gradPoints = getGradientPoints(angle, spread);
+    const stopElements = stops
+        .map((color, index) => {
+            const offset = (index / (stops.length - 1)) * 100;
+            return `<stop offset="${offset}%" stop-color="${color}" />`;
+        })
+        .join('\n');
+
+    return `
+<linearGradient id="${id}" x1="${gradPoints.x1}%" y1="${gradPoints.y1}%" x2="${gradPoints.x2}%" y2="${gradPoints.y2}%">
+  ${stopElements}
+</linearGradient>
+    `;
+}
+
+/**
+ * Generates an SVG filter for the drop shadow.
+ * @param {FolderIconSettings} settings - The current icon settings.
+ * @returns {string} The SVG filter element string.
+ */
+function createDropShadowFilter(settings: FolderIconSettings): string {
+    if (!settings.dropShadowEnabled) return '';
+
+    const shadowColor = hexToRgba(settings.shadowColor, settings.shadowOpacity);
+    return `
+<filter id="dropShadow" x="-50%" y="-50%" width="200%" height="200%">
+  <feDropShadow dx="${settings.shadowOffsetX}" dy="${settings.shadowOffsetY}" stdDeviation="${settings.shadowBlur}" flood-color="${shadowColor.color}" flood-opacity="${shadowColor.opacity}" />
+</filter>
+    `;
+}
+
+/**
+ * Generates an SVG string representation of the current icon design.
+ * @param {FolderIconSettings} currentSettings - The current icon settings.
+ * @returns {string} The generated SVG string.
+ */
+export function exportToSvg(currentSettings: FolderIconSettings): string {
+    const selectedShape = shapeRegistry.get(currentSettings.currentShapeId);
+    if (!selectedShape) {
+        console.error(`Shape with id "${currentSettings.currentShapeId}" not found.`);
+        return '';
+    }
+
+    const canvasWidth = 512;
+    const canvasHeight = 512;
+
+    const maxShadowEffect = currentSettings.dropShadowEnabled ?
+        currentSettings.shadowBlur + Math.max(Math.abs(currentSettings.shadowOffsetX), Math.abs(currentSettings.shadowOffsetY)) :
+        0;
+    const basePadding = currentSettings.borderWidth > 0 ? currentSettings.borderWidth : 2;
+    const shadowPadding = Math.max(basePadding, maxShadowEffect + basePadding) * 1.5;
+    const effW = canvasWidth - shadowPadding;
+    const effH = canvasHeight - shadowPadding;
+    const translateX = shadowPadding / 2;
+    const translateY = shadowPadding / 2;
+
+    const pathBuilder = new SvgPathBuilder();
+
+    // Generate path for the back part
+    let backPathData = '';
+    if (selectedShape.drawBack) {
+        pathBuilder.beginPath();
+        selectedShape.drawBack(pathBuilder as any, effW, effH, currentSettings);
+        backPathData = pathBuilder.getPathData();
+    }
+
+    // Generate path for the front part
+    pathBuilder.beginPath();
+    selectedShape.drawFront(pathBuilder as any, effW, effH, currentSettings);
+    const frontPathData = pathBuilder.getPathData();
+
+    const backGradientId = 'backGradient';
+    const frontGradientId = 'frontGradient';
+    const borderGradientId = 'borderGradient';
+
+    const backGradient = createSvgGradient(backGradientId, currentSettings.backGradientStops, currentSettings.backGradientAngle, currentSettings.backGradientSpread);
+    const frontGradient = createSvgGradient(frontGradientId, currentSettings.frontGradientStops, currentSettings.frontGradientAngle, currentSettings.frontGradientSpread);
+    const borderGradient = createSvgGradient(borderGradientId, currentSettings.borderGradientStops, currentSettings.borderGradientAngle, currentSettings.borderGradientSpread);
+    const shadowFilter = createDropShadowFilter(currentSettings);
+
+    let borders = '';
+    if (selectedShape.supportsBorder && currentSettings.borderWidth > 0) {
+        if (backPathData) {
+            borders += `<path d="${backPathData}" fill="none" stroke="url(#${borderGradientId})" stroke-width="${currentSettings.borderWidth}" />`;
+        }
+        borders += `<path d="${frontPathData}" fill="none" stroke="url(#${borderGradientId})" stroke-width="${currentSettings.borderWidth}" />`;
+    }
+
+    let highlights = '';
+    if (currentSettings.highlightStrength > 0 && currentSettings.borderWidth > 1) {
+        const highlightWidth = Math.max(1, currentSettings.borderWidth / 3);
+        const highlightOpacity = currentSettings.highlightStrength;
+        if (backPathData) {
+            highlights += `<path d="${backPathData}" fill="none" stroke="rgba(255, 255, 255, ${highlightOpacity})" stroke-width="${highlightWidth}" />`;
+        }
+        highlights += `<path d="${frontPathData}" fill="none" stroke="rgba(255, 255, 255, ${highlightOpacity})" stroke-width="${highlightWidth}" />`;
+    }
+
+    let image = '';
+    if (loadedImageBase64 && currentSettings.currentImageOpacity > 0) {
+        const imageClipPathId = 'imageClipPath';
+        const imageTransform = `translate(${effW / 2}, ${effH / 2}) scale(${currentSettings.imageScaleX / 100}, ${currentSettings.imageScaleY / 100}) rotate(${currentSettings.imageRotation}) translate(${currentSettings.imageOffsetX}, ${currentSettings.imageOffsetY})`;
+        image = `
+<defs>
+<clipPath id="${imageClipPathId}">
+<path d="${frontPathData}" />
+</clipPath>
+</defs>
+<image href="${loadedImageBase64}" width="${effW}" height="${effH}" clip-path="url(#${imageClipPathId})"
+transform="${imageTransform}"
+opacity="${currentSettings.currentImageOpacity}"
+/>
+`;
+    }
+
+    let textOverlay = '';
+    if (currentSettings.textOverlayEnabled && currentSettings.textOverlayContent) {
+        const x = (currentSettings.textOverlayX / 100) * effW;
+        const y = (currentSettings.textOverlayY / 100) * effH;
+        const fontWeight = currentSettings.textOverlayBold ? 'bold' : 'normal';
+        const fontStyle = currentSettings.textOverlayItalic ? 'italic' : 'normal';
+        const textShadow = currentSettings.textOverlayShadowEnabled ? `text-shadow: ${currentSettings.textOverlayShadowOffsetX}px ${currentSettings.textOverlayShadowOffsetY}px ${currentSettings.textOverlayShadowBlur}px ${currentSettings.textOverlayShadowColor};` : '';
+        const stroke = currentSettings.textOverlayStrokeEnabled ? `stroke="${currentSettings.textOverlayStrokeColor}" stroke-width="${currentSettings.textOverlayStrokeWidth}"` : '';
+
+        textOverlay = `
+<text
+  x="${x}"
+  y="${y}"
+  font-family="${currentSettings.textOverlayFont}"
+  font-size="${currentSettings.textOverlaySize}"
+  font-weight="${fontWeight}"
+  font-style="${fontStyle}"
+  fill="${currentSettings.textOverlayColor}"
+  text-anchor="middle"
+  dominant-baseline="middle"
+  transform="rotate(${currentSettings.textOverlayRotation} ${x} ${y})"
+  opacity="${currentSettings.textOverlayOpacity}"
+  style="${textShadow}"
+  ${stroke}
+>
+  ${currentSettings.textOverlayContent}
+</text>
+`;
+    }
+
+    let badge = '';
+    if (currentSettings.badgeEnabled) {
+        const x = (currentSettings.badgeX / 100) * effW;
+        const y = (currentSettings.badgeY / 100) * effH;
+        const transform = `translate(${x}, ${y}) rotate(${currentSettings.badgeRotation})`;
+        const shadowFilterId = 'badgeShadow';
+        let badgeShadowFilter = '';
+        if (currentSettings.badgeShadowEnabled) {
+            badgeShadowFilter = `
+<filter id="${shadowFilterId}" x="-50%" y="-50%" width="200%" height="200%">
+  <feDropShadow dx="2" dy="2" stdDeviation="${currentSettings.badgeShadowBlur}" flood-color="${currentSettings.badgeShadowColor}" />
+</filter>
+`;
+        }
+
+        if (currentSettings.badgeType === 'emoji' && currentSettings.badgeEmoji) {
+            badge = `
+${badgeShadowFilter}
+<text
+  x="${x}"
+  y="${y}"
+  font-size="${currentSettings.badgeSize}"
+  text-anchor="middle"
+  dominant-baseline="middle"
+  transform="rotate(${currentSettings.badgeRotation} ${x} ${y})"
+  opacity="${currentSettings.badgeOpacity}"
+  filter="${currentSettings.badgeShadowEnabled ? `url(#${shadowFilterId})` : ''}"
+>
+  ${currentSettings.badgeEmoji}
+</text>
+`;
+        } else if (currentSettings.badgeType === 'svg' && currentSettings.badgeSvgPath) {
+            badge = `
+${badgeShadowFilter}
+<image
+  href="${currentSettings.badgeSvgPath}"
+  x="${x - currentSettings.badgeSize / 2}"
+  y="${y - currentSettings.badgeSize / 2}"
+  width="${currentSettings.badgeSize}"
+  height="${currentSettings.badgeSize}"
+  transform="rotate(${currentSettings.badgeRotation} ${x} ${y})"
+  opacity="${currentSettings.badgeOpacity}"
+  filter="${currentSettings.badgeShadowEnabled ? `url(#${shadowFilterId})` : ''}"
+/>
+`;
+        }
+    }
+
+
+    const mainGroupFilter = currentSettings.dropShadowEnabled ? 'filter="url(#dropShadow)"' : '';
+
+    const svgString = `
+<svg width="${canvasWidth}" height="${canvasHeight}" viewBox="0 0 ${canvasWidth} ${canvasHeight}" xmlns="http://www.w3.org/2000/svg">
+<defs>
+${backGradient}
+${frontGradient}
+${borderGradient}
+${shadowFilter}
+</defs>
+  <g transform="translate(${translateX}, ${translateY})" ${mainGroupFilter}>
+    ${backPathData ? `<path d="${backPathData}" fill="url(#${backGradientId})"/>` : ''}
+    <path d="${frontPathData}" fill="url(#${frontGradientId})" />
+    ${image}
+    ${borders}
+    ${highlights}
+    ${textOverlay}
+    ${badge}
+    </g>
+</svg>
+    `;
+
+    return svgString.trim();
+}
