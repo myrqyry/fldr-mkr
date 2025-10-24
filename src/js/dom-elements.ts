@@ -17,10 +17,19 @@ export const downloadSpinner = document.getElementById('downloadSpinner') as HTM
 export const downloadSize = document.getElementById('downloadSize') as HTMLSelectElement | null;
 export const downloadFormat = document.getElementById('downloadFormat') as HTMLSelectElement | null;
 export const downloadLink = document.getElementById('downloadLink') as HTMLAnchorElement | null;
+export const downloadGifButton = document.getElementById('downloadGifButton') as HTMLButtonElement | null;
+export const batchGenerateButton = document.getElementById('batchGenerateButton') as HTMLButtonElement | null;
+export const batchVariations = document.getElementById('batchVariations') as HTMLTextAreaElement | null;
 // AI/Gemini Controls
 export const suggestColorsFromImageButton = document.getElementById(
   'suggestColorsFromImageButton'
 ) as HTMLButtonElement | null;
+export const suggestColorsFromPromptButton = document.getElementById(
+    'suggestColorsFromPromptButton'
+) as HTMLButtonElement | null;
+export const colorPromptInput = document.getElementById(
+    'colorPromptInput'
+) as HTMLInputElement | null;
 // Preset Controls
 export const presetSelect = document.getElementById('presetSelect') as HTMLSelectElement | null;
 export const loadPresetButton = document.getElementById(
@@ -33,6 +42,8 @@ export const customPresetsContainer = document.getElementById(
   'customPresetsContainer'
 ) as HTMLElement | null;
 export const customPresetsList = document.getElementById('customPresetsList') as HTMLElement | null;
+export const importPresetButton = document.getElementById('importPresetButton') as HTMLButtonElement | null;
+export const exportPresetButton = document.getElementById('exportPresetButton') as HTMLButtonElement | null;
 // Quick Action Buttons
 export const randomizeColorsBtn = document.getElementById(
   'randomizeColorsBtn'

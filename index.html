@@ -133,6 +133,74 @@
             
             <!-- Scrollable settings content wrapper -->
             <div class="settings-scrollable-content flex-1 overflow-y-auto pr-2 -mr-2">
+                <button type="button" class="collapsible settings-animation">
+                    <span class="flex items-center gap-2">
+                        <span>🎬</span>
+                        Animation Settings
+                    </span>
+                </button>
+                <div class="collapsible-content settings-animation-content" aria-hidden="true">
+                    <div class="space-y-2">
+                        <div class="advanced-control">
+                            <div class="advanced-control-title">
+                                <span >Frames</span>
+                            </div>
+                            <input type="range" id="animationFrames" min="2" max="60" value="10" class="w-full">
+                            <span id="animationFramesValue">10</span>
+                        </div>
+                        <div class="advanced-control">
+                            <div class="advanced-control-title">
+                                <span >Delay</span>
+                            </div>
+                            <input type="range" id="animationDelay" min="20" max="1000" value="200" class="w-full">
+                            <span id="animationDelayValue">200ms</span>
+                        </div>
+                        <button id="downloadGifButton" class="action-button action-button--primary">
+                            <span class="action-button__content">
+                                <span class="action-button__icon">💾</span>
+                                <span class="action-button__text">Download GIF</span>
+                            </span>
+                        </button>
+                    </div>
+                    <div class="flex gap-2">
+                        <button id="importPresetButton" class="preset-button preset-button--load flex-1 text-xs py-2 px-3 rounded transition-all duration-300 button-3d">
+                            <span class="flex items-center justify-center gap-1">
+                                <span >📥</span>
+                                Import Preset
+                            </span>
+                        </button>
+                        <button id="exportPresetButton" class="preset-button preset-button--save flex-1 text-xs py-2 px-3 rounded transition-all duration-300 button-3d">
+                            <span class="flex items-center justify-center gap-1">
+                                <span >📤</span>
+                                Export Preset
+                            </span>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="button" class="collapsible settings-batch">
+                    <span class="flex items-center gap-2">
+                        <span>📦</span>
+                        Batch Generation
+                    </span>
+                </button>
+                <div class="collapsible-content settings-batch-content" aria-hidden="true">
+                    <div class="space-y-2">
+                        <div class="advanced-control">
+                            <div class="advanced-control-title">
+                                <span >Variations</span>
+                            </div>
+                            <textarea id="batchVariations" class="w-full text-sm" rows="5" placeholder="Enter variations, one per line. e.g., #ff0000,#00ff00"></textarea>
+                        </div>
+                        <button id="batchGenerateButton" class="action-button action-button--primary">
+                            <span class="action-button__content">
+                                <span class="action-button__icon">💾</span>
+                                <span class="action-button__text">Generate Batch</span>
+                            </span>
+                        </button>
+                    </div>
+                </div>
+
                 <button type="button" class="collapsible settings-presets">
                 <span class="flex items-center gap-2">
                     <span>✨</span>
@@ -415,6 +483,12 @@
                                     disabled
                                     >
                                 <span class="relative z-10">✨ AI Colors</span>
+                            </button>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text" id="colorPromptInput" class="w-full text-sm" placeholder="e.g., cyberpunk city">
+                            <button id="suggestColorsFromPromptButton" class="gemini-button font-semibold py-2 px-3 rounded-md transition-all duration-300 text-xs relative overflow-hidden">
+                                <span class="relative z-10">🎨 Generate</span>
                             </button>
                         </div>
                     </div>
@@ -1134,6 +1208,8 @@
         </div>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/gif.js/dist/gif.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jszip/dist/jszip.min.js"></script>
     <script type="module" src="/src/main.ts"></script>
     
     <!-- Debug console setup -->
