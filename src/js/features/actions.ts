@@ -1,9 +1,9 @@
 import { settings, loadedImageBase64, defaultSettings } from '../state';
-import { updateControlsFromState, setMessage } from '../dom';
+import { updateControlsFromState, setMessage, colorPromptInput, suggestColorsFromPromptButton } from '../dom';
 import { drawIcon } from '../drawing';
 import { renderGradientStopsUI } from '../gradients';
 import { saveToHistory } from '../history';
-import { isGeminiApiKeyConfigured, suggestColorsFromImage } from '../gemini-api';
+import { isGeminiApiKeyConfigured, suggestColorsFromImage, suggestColorsFromPrompt } from '../gemini-api';
 import { copyToClipboard } from '../utils';
 import { renderShadowControls } from '../shadow';
 
@@ -148,4 +148,71 @@ export async function pasteSettings() {
   } catch (error) {
     setMessage('❌ Invalid settings data in clipboard.', 'error');
   }
+}
+
+/**
+ * An async function that triggers the Gemini API to suggest colors based on a text prompt.
+ */
+export async function suggestColorsFromPromptButton() {
+    try {
+        if (!isGeminiApiKeyConfigured()) {
+            setMessage('❌ Please configure your Gemini API key in the Advanced section first.', 'error');
+            return;
+        }
+
+        const prompt = colorPromptInput?.value.trim();
+
+        if (!prompt) {
+            setMessage('❌ Please enter a prompt to generate colors.', 'error');
+            return;
+        }
+
+        if (suggestColorsFromPromptButton) {
+            suggestColorsFromPromptButton.disabled = true;
+            suggestColorsFromPromptButton.innerHTML = '<span class="relative z-10">🔄 Generating...</span>';
+        }
+
+        setMessage('🤖 AI is generating your color palette...', 'info');
+
+        const suggestedColors = await suggestColorsFromPrompt(prompt);
+
+        if (suggestedColors && suggestedColors.length >= 4) {
+            settings.frontGradientStops = [suggestedColors[0], suggestedColors[1]];
+            settings.backGradientStops = [suggestedColors[2], suggestedColors[3]];
+            settings.borderGradientStops = [suggestedColors[4] || suggestedColors[0]];
+
+            updateControlsFromState();
+            ['front', 'back', 'border'].forEach(renderGradientStopsUI);
+            drawIcon();
+
+            setMessage(
+                `✨ Applied ${suggestedColors.length} AI-suggested colors to your folder icon!`,
+                'success'
+            );
+        } else {
+            setMessage('⚠️ AI returned fewer colors than expected. Please try again.', 'warning');
+        }
+    } catch (error) {
+        console.error('Error getting AI color suggestions:', error);
+        let errorMessage = '❌ Failed to get AI color suggestions: ';
+
+        const err = error as Error;
+        if (err.message?.includes('API key')) {
+            errorMessage += 'Please check your API key configuration.';
+        } else if (err.message?.includes('quota') || err.message?.includes('limit')) {
+            errorMessage += 'API quota exceeded. Please try again later.';
+        } else if (err.message?.includes('Invalid response')) {
+            errorMessage += 'AI returned unexpected format. Please try again.';
+        } else {
+            errorMessage += err.message || 'Unknown error occurred.';
+        }
+
+        setMessage(errorMessage, 'error');
+    } finally {
+        const button = document.getElementById('suggestColorsFromPromptButton');
+        if (button) {
+            (button as HTMLButtonElement).disabled = false;
+            button.innerHTML = '<span class="relative z-10">🎨 Generate</span>';
+        }
+    }
 }

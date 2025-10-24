@@ -299,6 +299,88 @@ export async function suggestColorsFromImage(imageBase64: string): Promise<strin
 }
 
 /**
+ * Uses the Gemini API to suggest a color palette based on a provided text prompt.
+ * @param {string} prompt - The text prompt for the color palette.
+ * @returns {Promise<string[]>} A promise that resolves to an array of suggested hex color strings.
+ * @throws {Error} If the API key is not configured, or if the API call fails.
+ */
+export async function suggestColorsFromPrompt(prompt: string): Promise<string[]> {
+    const apiKey = getGeminiApiKey();
+
+    if (!apiKey) {
+        throw new Error(
+            'No API key configured. Please add your Gemini API key in the Advanced section.'
+        );
+    }
+
+    try {
+        const ai = new GoogleGenAI({ apiKey });
+
+        const response = await ai.models.generateContent({
+            model: 'gemini-2.5-flash',
+            contents: `Suggest 5-6 beautiful, harmonious hex colors for a folder icon based on the following prompt: "${prompt}". The colors should be modern, visually appealing, and create good contrast.`,
+            config: {
+                responseMimeType: 'application/json',
+                responseSchema: {
+                    type: Type.OBJECT,
+                    properties: {
+                        colors: {
+                            type: Type.ARRAY,
+                            items: {
+                                type: Type.STRING,
+                            },
+                            description: 'Array of 5-6 hex color codes (including # symbol)',
+                        },
+                        reasoning: {
+                            type: Type.STRING,
+                            description: 'Brief explanation of why these colors work well together',
+                        },
+                    },
+                    required: ['colors'],
+                },
+                maxOutputTokens: 200,
+                temperature: 0.4,
+            },
+        });
+
+        if (!response.text) {
+            throw new Error('No response text from AI');
+        }
+
+        const result = JSON.parse(response.text);
+
+        if (!result.colors || !Array.isArray(result.colors) || result.colors.length === 0) {
+            throw new Error('No colors returned from AI');
+        }
+
+        const validColors = result.colors.filter((color: string) => /^#[0-9A-Fa-f]{6}$/.test(color));
+
+        if (validColors.length === 0) {
+            throw new Error('No valid hex colors returned from AI');
+        }
+
+        console.log('AI Color Suggestions:', {
+            colors: validColors,
+            reasoning: result.reasoning || 'N/A',
+        });
+
+        return validColors;
+    } catch (error: any) {
+        console.error('Error suggesting colors from prompt:', error);
+
+        if (error.message?.includes('API key')) {
+            throw new Error('Invalid API key. Please check your configuration.');
+        } else if (error.message?.includes('quota') || error.message?.includes('limit')) {
+            throw new Error('API quota exceeded. Please try again later or check your usage limits.');
+        } else if (error.message?.includes('model')) {
+            throw new Error('Model not available. Please ensure you have access to Gemini 2.5 Flash.');
+        } else {
+            throw new Error(error.message || 'Failed to get AI color suggestions');
+        }
+    }
+}
+
+/**
  * Sets up all event listeners for the Gemini API key management controls.
  */
 export function setupGeminiApiControls() {

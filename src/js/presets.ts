@@ -742,3 +742,56 @@ export function saveCurrentAsPreset() {
     setMessage(`💾 Saved preset: ${name}`, 'success'); // in utils.js
   }
 }
+
+export function importPreset() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = (event) => {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const preset = JSON.parse(e.target?.result as string);
+          if (preset.name && preset.settings) {
+            const customPresets = loadCustomPresets();
+            const key = preset.name.toLowerCase().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-');
+            customPresets[key] = preset;
+            saveCustomPresets(customPresets);
+            updateCustomPresetsUI();
+            setMessage(`📥 Imported preset: ${preset.name}`, 'success');
+          } else {
+            setMessage('❌ Invalid preset file.', 'error');
+          }
+        } catch (error) {
+          setMessage('❌ Error reading preset file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+  };
+  input.click();
+}
+
+export function exportPreset() {
+  const customPresets = loadCustomPresets();
+  const presetKey = prompt('Enter the name of the preset to export:');
+  if (presetKey) {
+    const key = presetKey.toLowerCase().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-');
+    if (customPresets[key]) {
+      const preset = customPresets[key];
+      const blob = new Blob([JSON.stringify(preset, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${key}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } else {
+      setMessage('❌ Preset not found.', 'error');
+    }
+  }
+}
