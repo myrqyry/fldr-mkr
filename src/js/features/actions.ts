@@ -1,5 +1,5 @@
 import { settings, loadedImageBase64, defaultSettings } from '../state';
-import { updateControlsFromState, setMessage } from '../dom';
+import { updateControlsFromState, setMessage, colorPromptInput, suggestColorsFromPromptButton } from '../dom';
 import { drawIcon } from '../drawing';
 import { renderGradientStopsUI } from '../gradients';
 import { saveToHistory } from '../history';
@@ -160,18 +160,16 @@ export async function suggestColorsFromPromptButton() {
             return;
         }
 
-        const promptInput = document.getElementById('colorPromptInput') as HTMLInputElement | null;
-        const prompt = promptInput?.value.trim();
+        const prompt = colorPromptInput?.value.trim();
 
         if (!prompt) {
             setMessage('❌ Please enter a prompt to generate colors.', 'error');
             return;
         }
 
-        const button = document.getElementById('suggestColorsFromPromptButton');
-        if (button) {
-            (button as HTMLButtonElement).disabled = true;
-            button.innerHTML = '<span class="relative z-10">🔄 Generating...</span>';
+        if (suggestColorsFromPromptButton) {
+            suggestColorsFromPromptButton.disabled = true;
+            suggestColorsFromPromptButton.innerHTML = '<span class="relative z-10">🔄 Generating...</span>';
         }
 
         setMessage('🤖 AI is generating your color palette...', 'info');
