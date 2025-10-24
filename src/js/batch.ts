@@ -5,7 +5,7 @@ import { drawIcon } from './drawing';
 declare var JSZip: any;
 
 export async function batchGenerate() {
-    const variations = (document.getElementById('batchVariations') as HTMLTextAreaElement).value.split('\n').map(v => v.trim()).filter(Boolean);
+    const variations = (document.getElementById('batchVariations') as HTMLTextAreaElement).value.split('\n');
     const zip = new JSZip();
 
     const canvas = document.getElementById('outputCanvas') as HTMLCanvasElement;

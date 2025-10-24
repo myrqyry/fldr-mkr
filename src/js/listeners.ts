@@ -469,7 +469,6 @@ export function setupEnhancedFeatures() {
   const batchGenerateButton = document.getElementById('batchGenerateButton');
   if (batchGenerateButton) {
     batchGenerateButton.addEventListener('click', () => {
-      console.log('Batch generate button clicked');
       batchGenerate();
       animateMessageArea();
     });
