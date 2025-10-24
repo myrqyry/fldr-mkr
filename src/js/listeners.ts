@@ -40,7 +40,7 @@ import { settings, loadedImage, loadedImageBase64, resetLoadedImage, defaultSett
 import { renderGradientStopsUI, updateGradientPreview } from './gradients.ts';
 type GradientType = 'front' | 'back' | 'border';
 import { renderShadowControls } from './shadow.ts';
-import { updateCustomPresetsUI, loadPreset, saveCurrentAsPreset } from './presets.ts';
+import { updateCustomPresetsUI, loadPreset, saveCurrentAsPreset, importPreset, exportPreset } from './presets.ts';
 import { loadSettings, saveSettings, copyToClipboard, debounce, setMessage } from './utils.ts';
 import { setupHarmonyControls } from './harmony.ts';
 import {
@@ -50,6 +50,8 @@ import {
 } from './gemini-api.ts';
 import { downloadIcon } from './download.ts';
 import { exportToSvg } from './svg-export.ts';
+import { downloadGif } from './animation.ts';
+import { batchGenerate } from './batch.ts';
 
 // Setup shadow toggle functionality
 /**
@@ -345,6 +347,20 @@ export function setupPresetListeners() {
       saveCurrentAsPreset();
     });
   }
+
+  const importPresetButton = document.getElementById('importPresetButton');
+  if (importPresetButton) {
+    importPresetButton.addEventListener('click', () => {
+      importPreset();
+    });
+  }
+
+  const exportPresetButton = document.getElementById('exportPresetButton');
+  if (exportPresetButton) {
+    exportPresetButton.addEventListener('click', () => {
+      exportPreset();
+    });
+  }
 }
 
 /**
@@ -355,6 +371,7 @@ export function setupEnhancedFeatures() {
   // Enhanced Features Event Listeners
   const randomizeColorsBtn = document.getElementById('randomizeColorsBtn');
   const suggestColorsBtn = document.getElementById('suggestColorsFromImageButton');
+  const suggestColorsFromPromptBtn = document.getElementById('suggestColorsFromPromptButton');
   const resetToDefaultBtn = document.getElementById('resetToDefaultBtn');
   const copySettingsBtn = document.getElementById('copySettingsBtn');
   const pasteSettingsBtn = document.getElementById('pasteSettingsBtn');
@@ -388,6 +405,11 @@ export function setupEnhancedFeatures() {
       await suggestColorsFromImageButton();
       animateMessageArea();
     });
+  if (suggestColorsFromPromptBtn)
+    suggestColorsFromPromptBtn.addEventListener('click', async () => {
+        await suggestColorsFromPromptButton();
+        animateMessageArea();
+    });
   if (resetToDefaultBtn)
     resetToDefaultBtn.addEventListener('click', () => {
       resetToDefault();
@@ -420,12 +442,46 @@ export function setupEnhancedFeatures() {
       animateMessageArea();
     });
 
+  const downloadGifButton = document.getElementById('downloadGifButton');
+  if (downloadGifButton) {
+    downloadGifButton.addEventListener('click', () => {
+      downloadGif();
+      animateMessageArea();
+    });
+  }
+
+  const animationFramesSlider = document.getElementById('animationFrames');
+  const animationFramesValue = document.getElementById('animationFramesValue');
+  if (animationFramesSlider && animationFramesValue) {
+    animationFramesSlider.addEventListener('input', () => {
+      animationFramesValue.textContent = (animationFramesSlider as HTMLInputElement).value;
+    });
+  }
+
+  const animationDelaySlider = document.getElementById('animationDelay');
+  const animationDelayValue = document.getElementById('animationDelayValue');
+  if (animationDelaySlider && animationDelayValue) {
+    animationDelaySlider.addEventListener('input', () => {
+      animationDelayValue.textContent = `${(animationDelaySlider as HTMLInputElement).value}ms`;
+    });
+  }
+
+  const batchGenerateButton = document.getElementById('batchGenerateButton');
+  if (batchGenerateButton) {
+    batchGenerateButton.addEventListener('click', () => {
+      console.log('Batch generate button clicked');
+      batchGenerate();
+      animateMessageArea();
+    });
+  }
+
   updateAIColorsButtonState();
 }
 
 import {
   randomizeColors,
   suggestColorsFromImageButton,
+  suggestColorsFromPromptButton,
   resetToDefault,
   copySettings,
   pasteSettings,
