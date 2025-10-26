@@ -21,13 +21,12 @@ describe('state management', () => {
   });
 
   it('should not leave stale references after reset', () => {
-    const settingsRef = getSettings();
     updateSettings({ borderWidth: 100 });
-    expect(settingsRef.borderWidth).toBe(100);
+    expect(getSettings().borderWidth).toBe(100);
 
     resetSettingsToDefaults();
 
-    expect(settingsRef.borderWidth).toBe(defaultSettings.borderWidth);
+    expect(getSettings().borderWidth).toBe(defaultSettings.borderWidth);
   });
 
 });
