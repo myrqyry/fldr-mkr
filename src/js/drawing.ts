@@ -1,7 +1,7 @@
 // Drawing Functions
 // Contains all canvas drawing logic for the folder icon generator
 import { canvas, ctx } from './dom-elements.ts';
-import { settings, loadedImage, TAB_HEIGHT, BACK_PANEL_INSET } from './state.ts';
+import { settings, loadedImage } from './state.ts';
 import { shapeRegistry } from './shapes.ts';
 import { setMessage, hexToRgba } from './utils.ts';
 import { renderGradientStopsUI } from './gradients.ts';
@@ -72,12 +72,12 @@ function applyImageWarp(
   offscreenCtx: CanvasRenderingContext2D,
   image: HTMLImageElement,
   sx: number, sy: number, sWidth: number, sHeight: number,
-  dx: number, dy: number, dWidth: number, dHeight: number,
+  _dx: number, _dy: number, dWidth: number, dHeight: number,
   scaleX: number, scaleY: number,
   taper: number,
   warpMode: string,
   folderAlignment: boolean,
-  pathWidth: number, pathHeight: number
+  _pathWidth: number, _pathHeight: number
 ) {
   if (taper === 0 && !folderAlignment) {
     // No warping needed - use standard draw
@@ -97,19 +97,19 @@ function applyImageWarp(
   switch (warpMode) {
     case 'shape-fit':
       applyShapeFitWarp(offscreenCtx, image, sx, sy, sWidth, sHeight,
-                       dx, dy, dWidth, dHeight, scaleX, scaleY,
-                       effectiveTaper, pathWidth, pathHeight);
+                       _dx, _dy, dWidth, dHeight, scaleX, scaleY,
+                       effectiveTaper, _pathWidth, _pathHeight);
       break;
 
     case 'quad-warp':
       applyQuadWarp(offscreenCtx, image, sx, sy, sWidth, sHeight,
-                   dx, dy, dWidth, dHeight, scaleX, scaleY,
-                   effectiveTaper, pathWidth, pathHeight);
+                   _dx, _dy, dWidth, dHeight, scaleX, scaleY,
+                   effectiveTaper, _pathWidth, _pathHeight);
       break;
 
     default: // 'simple'
       applySimpleMatrixWarp(offscreenCtx, image, sx, sy, sWidth, sHeight,
-                           dx, dy, dWidth, dHeight, scaleX, scaleY, effectiveTaper);
+                           _dx, _dy, dWidth, dHeight, scaleX, scaleY, effectiveTaper);
       break;
   }
 }
@@ -119,7 +119,7 @@ function applySimpleMatrixWarp(
   ctx: CanvasRenderingContext2D,
   image: HTMLImageElement,
   sx: number, sy: number, sWidth: number, sHeight: number,
-  dx: number, dy: number, dWidth: number, dHeight: number,
+  _dx: number, _dy: number, dWidth: number, dHeight: number,
   scaleX: number, scaleY: number,
   taper: number
 ) {
@@ -151,10 +151,10 @@ function applyShapeFitWarp(
   ctx: CanvasRenderingContext2D,
   image: HTMLImageElement,
   sx: number, sy: number, sWidth: number, sHeight: number,
-  dx: number, dy: number, dWidth: number, dHeight: number,
+  _dx: number, _dy: number, dWidth: number, dHeight: number,
   scaleX: number, scaleY: number,
   taper: number,
-  pathWidth: number, pathHeight: number
+  _pathWidth: number, _pathHeight: number
 ) {
   ctx.save();
 
@@ -199,10 +199,10 @@ function applyQuadWarp(
   ctx: CanvasRenderingContext2D,
   image: HTMLImageElement,
   sx: number, sy: number, sWidth: number, sHeight: number,
-  dx: number, dy: number, dWidth: number, dHeight: number,
+  _dx: number, _dy: number, dWidth: number, dHeight: number,
   scaleX: number, scaleY: number,
   taper: number,
-  pathWidth: number, pathHeight: number
+  _pathWidth: number, _pathHeight: number
 ) {
   // Create temporary canvas for pixel manipulation
   const tempCanvas = document.createElement('canvas');
@@ -266,10 +266,13 @@ function drawClippedImage(
 ) {
   if (!image || !settings.currentImageOpacity || settings.currentImageOpacity === 0) return;
   // Create offscreen canvas for applying filters
+  const dpr = window.devicePixelRatio || 1;
   const offscreenCanvas = document.createElement('canvas');
-  offscreenCanvas.width = pathWidth;
-  offscreenCanvas.height = pathHeight;
-  const offscreenCtx = offscreenCanvas.getContext('2d');
+  offscreenCanvas.width = Math.floor(pathWidth * dpr);
+  offscreenCanvas.height = Math.floor(pathHeight * dpr);
+  const offscreenCtx = offscreenCanvas.getContext('2d')!;
+  // Scale so drawing uses CSS pixels
+  offscreenCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   // Calculate scaling and positioning
   let dx = 0,
     dy = 0,
@@ -359,14 +362,18 @@ function drawClippedImage(
   // The image is ALWAYS drawn on top of the folder background (not between layers)
   // This ensures blend modes work correctly with the complete folder beneath
   ctx.save();
-  clipPathFn(ctx, pathWidth, pathHeight);
+  clipPathFn(ctx, pathWidth, pathHeight, settings);
   ctx.clip();
 
   // Apply the selected blend mode - ensure it's a valid GlobalCompositeOperation and fall back to 'source-over'
   const maybeBlendMode = String(settings.currentBlendMode || 'source-over') as GlobalCompositeOperation;
   ctx.globalCompositeOperation = maybeBlendMode;
   ctx.globalAlpha = settings.currentImageOpacity;
-  ctx.drawImage(offscreenCanvas, 0, 0);
+
+  // Draw offscreen canvas into the provided context. The provided ctx is expected to be
+  // scaled for DPR (so we draw using CSS size as destination). Use drawImage with
+  // destination width/height in CSS pixels so scaling lines up.
+  ctx.drawImage(offscreenCanvas, 0, 0, pathWidth, pathHeight);
 
   // Reset to default composition for subsequent drawing
   ctx.globalCompositeOperation = 'source-over';
@@ -494,31 +501,41 @@ export function drawIcon() {
     try {
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      const canvasWidth = canvas.width;
-      const canvasHeight = canvas.height;
+      const dpr = window.devicePixelRatio || 1;
+      // css sizes in user (CSS) pixels
+      const cssWidth = canvas.width / dpr;
+      const cssHeight = canvas.height / dpr;
       const maxShadowEffect = settings.dropShadowEnabled
         ? settings.shadowBlur + Math.max(Math.abs(settings.shadowOffsetX), Math.abs(settings.shadowOffsetY))
         : 0;
       const basePadding = settings.borderWidth > 0 ? settings.borderWidth : 2;
       const shadowPadding = Math.max(basePadding, maxShadowEffect + basePadding) * 1.5;
-      const effW = canvasWidth - shadowPadding;
-      const effH = canvasHeight - shadowPadding;
+      // Use CSS pixel dimensions for layout calculations (we'll scale contexts for DPR)
+      const effW = cssWidth - shadowPadding;
+      const effH = cssHeight - shadowPadding;
       const translateX = shadowPadding / 2;
       const translateY = shadowPadding / 2;
 
-      ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+      // Clear the full pixel-backed canvas
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Set up high-DPI aware transform so drawing uses CSS pixels
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.save();
-      ctx.translate(translateX, translateY);
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
 
       const offscreenCanvas = document.createElement('canvas');
-      offscreenCanvas.width = canvas.width;
-      offscreenCanvas.height = canvas.height;
+      // offscreen canvas must match pixel backing
+      offscreenCanvas.width = Math.floor(cssWidth * dpr);
+      offscreenCanvas.height = Math.floor(cssHeight * dpr);
       const offCtx = offscreenCanvas.getContext('2d')!;
-      offCtx.translate(translateX, translateY);
+      // Scale offscreen context so coordinates are in CSS pixels
+      offCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
       offCtx.lineJoin = 'round';
       offCtx.lineCap = 'round';
+      offCtx.translate(translateX, translateY);
 
       // Draw back panel if supported by shape
       if (selectedShape.drawBack) {
@@ -535,6 +552,24 @@ export function drawIcon() {
           offCtx.fillStyle = settings.backGradientStops[0] || '#313244';
         }
         offCtx.fill();
+
+        // Draw back border immediately after filling the back panel so the
+        // front panel (drawn later) can overlay it. Drawing the back border
+        // later caused the back border stroke to appear on top of the front
+        // panel and produced the visible seam you're seeing.
+        if (selectedShape.supportsBorder && settings.borderWidth > 0) {
+          // Recreate the path for the back panel and stroke
+          selectedShape.drawBack(offCtx, effW, effH, settings);
+          offCtx.lineWidth = settings.borderWidth;
+          if (settings.borderGradientStops && settings.borderGradientStops.length > 1) {
+            const grad = offCtx.createLinearGradient(0, 0, effW, effH);
+            settings.borderGradientStops.forEach((c, i, a) => grad.addColorStop(i / (a.length - 1 || 1), c));
+            offCtx.strokeStyle = grad;
+          } else {
+            offCtx.strokeStyle = settings.borderGradientStops[0] || '#cba6f7';
+          }
+          offCtx.stroke();
+        }
       }
 
       // Draw front panel
@@ -555,22 +590,10 @@ export function drawIcon() {
       // Draw image
       drawClippedImage(offCtx, loadedImage, effW, effH, selectedShape.drawFront);
 
-      // Draw borders if supported
+      // Draw front border if supported. The back border was drawn earlier
+      // immediately after the back fill so it does not overlay the front
+      // panel and cause seams.
       if (selectedShape.supportsBorder && settings.borderWidth > 0) {
-        // Back border
-        if (selectedShape.drawBack) {
-          selectedShape.drawBack(offCtx, effW, effH, settings);
-          offCtx.lineWidth = settings.borderWidth;
-          if (settings.borderGradientStops && settings.borderGradientStops.length > 1) {
-            const grad = offCtx.createLinearGradient(0, 0, effW, effH); // Simplified gradient
-            settings.borderGradientStops.forEach((c, i, a) => grad.addColorStop(i / (a.length - 1 || 1), c));
-            offCtx.strokeStyle = grad;
-          } else {
-            offCtx.strokeStyle = settings.borderGradientStops[0] || '#cba6f7';
-          }
-          offCtx.stroke();
-        }
-        // Front border
         selectedShape.drawFront(offCtx, effW, effH, settings);
         offCtx.lineWidth = settings.borderWidth;
         if (settings.borderGradientStops && settings.borderGradientStops.length > 1) {
@@ -605,13 +628,14 @@ export function drawIcon() {
 
       // Composite with shadow
       if (settings.dropShadowEnabled) {
+        // Shadows must be applied to the main context in CSS pixels
         ctx.save();
         ctx.shadowColor = hexToRgba(settings.shadowColor, settings.shadowOpacity);
         ctx.shadowBlur = settings.shadowBlur;
         ctx.shadowOffsetX = settings.shadowOffsetX;
         ctx.shadowOffsetY = settings.shadowOffsetY;
 
-        // Draw shapes to cast shadow
+        // Draw shapes to cast shadow using main ctx (already scaled)
         if (selectedShape.drawBack) {
             selectedShape.drawBack(ctx, effW, effH, settings);
             ctx.fillStyle = 'rgba(0,0,0,0.01)';
@@ -623,7 +647,9 @@ export function drawIcon() {
         ctx.restore();
       }
 
-      ctx.drawImage(offscreenCanvas, 0, 0);
+      // Composite offscreen (which uses CSS px coordinates) onto main ctx.
+      // Draw using CSS width/height so the scaled contexts line up correctly.
+      ctx.drawImage(offscreenCanvas, 0, 0, cssWidth, cssHeight);
 
       // Post-effects
       if (settings.activePostEffect) {

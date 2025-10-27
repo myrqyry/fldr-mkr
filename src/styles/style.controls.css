@@ -40,8 +40,8 @@ select:focus {
   background: linear-gradient(135deg, var(--surface0), var(--mantle));
   border: 1px solid var(--surface1);
   border-radius: var(--border-radius-lg);
-  padding: 1rem;
-  margin-bottom: 1rem;
+  padding: 0.6rem; /* compact spacing */
+  margin-bottom: 0.6rem;
   box-shadow: var(--shadow-md);
   position: relative;
   overflow: visible;
@@ -74,12 +74,12 @@ select:focus {
 
 .panel-header {
   font-weight: 600;
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.5rem; /* slightly tighter */
   color: var(--text);
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 1rem;
+  font-size: 0.98rem;
 }
 
 .panel-header span:first-child {
@@ -860,6 +860,46 @@ select:focus {
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
+/* Split button (Load / Generate) */
+.split-button {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.split-button__primary {
+  border-top-right-radius: 0.75rem;
+  border-bottom-right-radius: 0.75rem;
+  border-top-left-radius: 0.75rem;
+  border-bottom-left-radius: 0.75rem;
+  padding-right: 0.9rem;
+}
+
+.split-button__toggle {
+  padding: 0.55rem 0.8rem;
+  border-radius: 0.6rem;
+  min-width: 2.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.split-button[ data-mode="generate"] .split-button__primary {
+  background: linear-gradient(135deg, var(--lavender), var(--mauve));
+  border-color: var(--lavender);
+}
+
+.split-button__toggle[aria-pressed="true"] {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+}
+
+/* Keep split button compact on small screens */
+@media (max-width: 640px) {
+  .split-button__primary { padding: 0.5rem 0.9rem; }
+  .split-button__toggle { padding: 0.45rem 0.6rem; }
+}
+
 .action-button::before {
   content: '';
   position: absolute;
@@ -1350,7 +1390,7 @@ select:focus {
 }
 
 .shape-tab {
-  padding: 0.5rem 1rem;
+  padding: 0.35rem 0.6rem; /* compact tabs */
   border: none;
   background-color: transparent;
   color: var(--subtext0);
@@ -1401,4 +1441,89 @@ select:focus {
 .shape-name {
   font-size: 0.75rem;
   text-align: center;
+}
+
+/* Theme-aware vertical side headers for panels
+   - Each major settings area uses its palette variables to tint the left header bar
+   - Uses ::before for a slim vertical gradient bar and ::after for a soft shimmer highlight
+   - Keeps compact spacing by nudging the header content to the right
+*/
+.panel-header {
+  position: relative; /* needed for pseudo elements */
+  padding-left: calc(0.75rem + 12px); /* make space for the left bar */
+}
+
+.panel-header::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 10px;
+  height: 56%;
+  border-radius: 6px;
+  background: linear-gradient(180deg, var(--blue), var(--sapphire));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(137, 180, 250, 0.12);
+  z-index: 2;
+  opacity: 0.98;
+}
+
+.panel-header::after {
+  /* soft diagonal highlight that shimmers using existing shimmer keyframes */
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 50%;
+  transform: translateY(-50%) rotate(12deg);
+  width: 6px;
+  height: 52%;
+  border-radius: 6px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+  z-index: 3;
+  opacity: 0.6;
+  pointer-events: none;
+  animation: shimmer 3s ease-in-out infinite;
+}
+
+/* Per-section colour accents (use section wrapper classes present in markup)
+   Fallback to a blue/sapphire gradient for generic panels. */
+.settings-colors-content .panel-header::before {
+  background: linear-gradient(180deg, var(--green), var(--teal));
+  box-shadow: 0 6px 18px rgba(20, 80, 30, 0.12), 0 2px 8px rgba(148, 226, 213, 0.08);
+}
+.settings-image-content .panel-header::before {
+  background: linear-gradient(180deg, var(--lavender), var(--mauve));
+  box-shadow: 0 6px 18px rgba(80, 40, 120, 0.12), 0 2px 8px rgba(183, 189, 248, 0.08);
+}
+.settings-presets-content .panel-header::before {
+  background: linear-gradient(180deg, var(--yellow), var(--peach));
+  box-shadow: 0 6px 18px rgba(120, 80, 0, 0.12), 0 2px 8px rgba(249, 226, 175, 0.08);
+}
+.settings-advanced-content .panel-header::before {
+  background: linear-gradient(180deg, var(--mauve), var(--lavender));
+  box-shadow: 0 6px 18px rgba(90, 60, 120, 0.12), 0 2px 8px rgba(203, 166, 247, 0.08);
+}
+.settings-image-content .panel-header::after,
+.settings-presets-content .panel-header::after,
+.settings-colors-content .panel-header::after,
+.settings-advanced-content .panel-header::after {
+  animation-duration: 2.6s;
+}
+
+/* Small responsive tweak so the left bar doesn't crowd narrow screens */
+@media (max-width: 640px) {
+  .panel-header {
+    padding-left: calc(0.6rem + 10px);
+  }
+  .panel-header::before {
+    left: 6px;
+    width: 8px;
+    height: 48%;
+    border-radius: 5px;
+  }
+  .panel-header::after {
+    left: 6px;
+    width: 5px;
+    height: 46%;
+  }
 }

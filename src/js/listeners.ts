@@ -1,17 +1,7 @@
 
-import {
-  BREAKPOINTS,
-  DEFAULT_CANVAS_SIZES,
-  EXPAND_DURATION,
-  RIPPLE_DURATION,
-  COLLAPSE_DURATION,
-  MAX_COLLAPSIBLE_ATTEMPTS,
-  ATTEMPT_DELAY,
-  IS_DEVELOPMENT,
-  MAX_HISTORY_SIZE,
-} from './constants';
+import { BREAKPOINTS, DEFAULT_CANVAS_SIZES } from './constants';
 import { logger } from './logger';
-import { saveToHistory, undo, redo } from './history';
+import { undo, redo } from './history';
 
 // All interactive buttons and collapsible panels now have GSAP-powered Material 3 expressive animations and ripple effects.
 // No markup changes needed for most buttons, as ripple is JS/CSS driven. Collapsible panels are now fully animated and accessible.
@@ -19,35 +9,18 @@ import { saveToHistory, undo, redo } from './history';
 /**
  * Sets up the event listener for the main shadow enable/disable toggle switch.
  */
-import {
-  updateControlsFromState,
-  handleFile,
-  resetTransformValues,
-  animateMessageArea,
-} from './dom.ts';
-import { drawIcon, hideCanvas } from './drawing.ts';
+import { updateControlsFromState, resetTransformValues, animateMessageArea } from './dom.ts';
+import { drawIcon } from './drawing.ts';
 import { shapeRegistry } from './shapes.ts';
-import {
-  canvas,
-  canvasOverlay,
-  downloadButton,
-  dropZone,
-  imageInput,
-  fileNameDisplay,
-  shadowToggle,
-} from './dom-elements.ts';
-import { settings, loadedImage, loadedImageBase64, resetLoadedImage, defaultSettings } from './state.ts';
+import { shadowToggle } from './dom-elements.ts';
+import { settings, loadedImage } from './state.ts';
 import { renderGradientStopsUI, updateGradientPreview } from './gradients.ts';
 type GradientType = 'front' | 'back' | 'border';
 import { renderShadowControls } from './shadow.ts';
 import { updateCustomPresetsUI, loadPreset, saveCurrentAsPreset, importPreset, exportPreset } from './presets.ts';
-import { loadSettings, saveSettings, copyToClipboard, debounce, setMessage } from './utils.ts';
+import { loadSettings, saveSettings, debounce, setMessage } from './utils.ts';
 import { setupHarmonyControls } from './harmony.ts';
-import {
-  setupGeminiApiControls,
-  suggestColorsFromImage,
-  isGeminiApiKeyConfigured,
-} from './gemini-api.ts';
+import { setupGeminiApiControls } from './gemini-api.ts';
 import { downloadIcon } from './download.ts';
 import { exportToSvg } from './svg-export.ts';
 import { downloadGif } from './animation.ts';
@@ -191,13 +164,12 @@ function setupGradientPreviews() {
 
 import { initCollapsibleMenus } from './ui/collapsible';
 
-import { animateExpandCollapse, createRipple } from './ui/animations';
-
 import { setupMaterialRipple } from './ui/ripple';
 
 // --- Move all event listeners from script.js here ---
 
 import { setupFileHandling, updateAIColorsButtonState } from './features/file-handling';
+import { renderEffectControls } from './dom.ts';
 
 // Generic Control Listeners for non-color controls
 /**
@@ -364,6 +336,125 @@ export function setupPresetListeners() {
 }
 
 /**
+ * Sets up the split Load / Generate button in the main action row.
+ * Primary area performs the current mode; toggle flips between modes.
+ */
+export function setupLoadGenerateSplit() {
+  try {
+    const container = document.getElementById('loadGenerateSplit') as HTMLElement | null;
+    const primaryBtn = document.getElementById('splitPrimaryBtn') as HTMLButtonElement | null;
+    const toggleBtn = document.getElementById('splitToggleBtn') as HTMLButtonElement | null;
+    const primaryText = document.getElementById('splitPrimaryText') as HTMLElement | null;
+    const imageInputEl = document.getElementById('imageInput') as HTMLInputElement | null;
+
+    if (!container || !primaryBtn || !toggleBtn || !primaryText) return;
+
+    // Default mode is 'load'
+    if (!container.dataset.mode) container.dataset.mode = 'load';
+
+    function setMode(mode: 'load' | 'generate') {
+      container.dataset.mode = mode;
+      primaryText.textContent = mode === 'load' ? 'Load Image' : 'Generate Image';
+      toggleBtn.setAttribute('aria-pressed', String(mode === 'generate'));
+      // Update visual hint on container
+      if (mode === 'generate') container.setAttribute('data-mode', 'generate');
+      else container.setAttribute('data-mode', 'load');
+    }
+
+    // Toggle click switches the mode
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const newMode = container.dataset.mode === 'load' ? 'generate' : 'load';
+      setMode(newMode as 'load' | 'generate');
+    });
+
+    // Primary action: either open file picker or open Gemini generate UI
+    primaryBtn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      const mode = (container.dataset.mode as 'load' | 'generate') || 'load';
+      if (mode === 'load') {
+        if (imageInputEl) {
+          imageInputEl.click();
+        } else {
+          setMessage('❌ File picker not available.', 'error');
+        }
+        return;
+      }
+
+      // Generate mode: open the Effects panel and render the Gemini UI
+      try {
+        // Try to open the Effects collapsible if present
+        const effectsCollapsible = document.querySelector('.settings-effects') as HTMLElement | null;
+        if (effectsCollapsible && !effectsCollapsible.classList.contains('active')) {
+          effectsCollapsible.click();
+        }
+
+        // Render the Gemini AI controls (dom.ts exposes renderEffectControls)
+        renderEffectControls('gemini-ai');
+
+        // Focus the prompt input if present
+        setTimeout(() => {
+          const prompt = document.getElementById('gemini-prompt-input') as HTMLInputElement | null;
+          if (prompt) prompt.focus();
+        }, 150);
+      } catch (err) {
+        console.error('Error opening Gemini UI', err);
+        setMessage('❌ Gemini generation not available. Make sure AI is enabled in settings.', 'error');
+      }
+    });
+
+    // Keyboard accessibility: Enter on container triggers primary action
+    container.addEventListener('keydown', (ev) => {
+      const k = ev as KeyboardEvent;
+      if (k.key === 'Enter' || k.key === ' ') {
+        k.preventDefault();
+        primaryBtn.click();
+      }
+    });
+
+    // Initialize visual mode
+    setMode(container.dataset.mode === 'generate' ? 'generate' : 'load');
+  } catch (error) {
+    console.error('Failed to initialize Load/Generate split button', error);
+  }
+}
+
+/**
+ * Sets up the standalone Generate button in the main action row.
+ * When clicked it opens the Effects collapsible and renders the Gemini AI controls.
+ */
+export function setupGenerateButton() {
+  try {
+    const btn = document.getElementById('generateImageBtn') as HTMLButtonElement | null;
+    if (!btn) return;
+
+    btn.addEventListener('click', async (e) => {
+      e.preventDefault();
+      try {
+        const effectsCollapsible = document.querySelector('.settings-effects') as HTMLElement | null;
+        if (effectsCollapsible && !effectsCollapsible.classList.contains('active')) {
+          effectsCollapsible.click();
+        }
+
+        // Render the Gemini AI controls into the Effects panel
+        renderEffectControls('gemini-ai');
+
+        // Focus the prompt input if it appears
+        setTimeout(() => {
+          const prompt = document.getElementById('gemini-prompt-input') as HTMLInputElement | null;
+          if (prompt) prompt.focus();
+        }, 150);
+      } catch (err) {
+        console.error('Error opening Gemini UI', err);
+        setMessage('❌ Gemini generation not available. Make sure AI is enabled in settings.', 'error');
+      }
+    });
+  } catch (error) {
+    console.error('Failed to set up Generate button', error);
+  }
+}
+
+/**
  * Sets up event listeners for enhanced features like randomize colors, AI suggestions, reset, copy/paste settings.
  * Includes animation triggers for message area.
  */
@@ -436,11 +527,13 @@ export function setupEnhancedFeatures() {
       redo();
       animateMessageArea();
     });
-  if (downloadButton)
-    downloadButton.addEventListener('click', () => {
+  const downloadButtonEl = document.getElementById('downloadButton');
+  if (downloadButtonEl) {
+    downloadButtonEl.addEventListener('click', () => {
       downloadIcon();
       animateMessageArea();
     });
+  }
 
   const downloadGifButton = document.getElementById('downloadGifButton');
   if (downloadGifButton) {
@@ -513,19 +606,36 @@ function updateCanvasSize() {
     ({ width, height } = DEFAULT_CANVAS_SIZES.default);
   }
 
-  // Update canvas size
-  (canvas as HTMLCanvasElement).width = Math.floor(width);
-  (canvas as HTMLCanvasElement).height = Math.floor(height);
+  // Prefer using the placeholder's rendered size so CSS constraints (max-width/max-height)
+  // are respected. This avoids cases where the canvas is sized larger than its container
+  // and then visually overflows / gets cropped.
+  const rect = placeholder.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
 
-  // Update CSS sizing
-  canvas.style.width = `${Math.floor(width)}px`;
-  canvas.style.height = `${Math.floor(height)}px`;
-  placeholder.style.width = `${Math.floor(width)}px`;
-  placeholder.style.height = `${Math.floor(height)}px`;
+  // Compute pixel-backed canvas size using devicePixelRatio for crisp rendering
+  const targetWidth = Math.floor(rect.width * dpr) || Math.floor(width * dpr);
+  const targetHeight = Math.floor(rect.height * dpr) || Math.floor(height * dpr);
+
+  (canvas as HTMLCanvasElement).width = targetWidth;
+  (canvas as HTMLCanvasElement).height = targetHeight;
+
+  // CSS size should match the placeholder's layout size (not the pixel backing)
+  const cssWidth = Math.floor(rect.width) || Math.floor(width);
+  const cssHeight = Math.floor(rect.height) || Math.floor(height);
+  canvas.style.width = `${cssWidth}px`;
+  canvas.style.height = `${cssHeight}px`;
+
+  // Ensure the placeholder/overlay reflect the actual layout size as well
+  placeholder.style.width = `${cssWidth}px`;
+  placeholder.style.height = `${cssHeight}px`;
   if (overlay) {
-    overlay.style.width = `${Math.floor(width)}px`;
-    overlay.style.height = `${Math.floor(height)}px`;
+    overlay.style.width = `${cssWidth}px`;
+    overlay.style.height = `${cssHeight}px`;
   }
+
+  // Add defensive max sizing on the canvas element so CSS rules can't be bypassed
+  canvas.style.maxWidth = '100%';
+  canvas.style.maxHeight = '100%';
 
   // Redraw if canvas is visible and has content
   if (!canvas.classList.contains('hidden') && loadedImage) {
@@ -665,6 +775,13 @@ export function initializeApp() {
   } catch (e) {
     console.error('❌ Error setting up file handling:', (e as Error).message);
   }
+  try {
+    console.log('Setting up Generate button...');
+    setupGenerateButton();
+    console.log('✅ Generate button setup complete');
+  } catch (e) {
+    console.error('❌ Error setting up Generate button:', (e as Error).message);
+  }
 
   try {
     console.log('Setting up control listeners...');
@@ -738,15 +855,14 @@ export function initializeApp() {
 
 function setupCreativeEffectsListeners() {
     document.querySelectorAll('.effect-tab').forEach(tab => {
-        tab.addEventListener('click', () => {
-            const category = (tab as HTMLElement).dataset.category;
-            const parent = tab.closest('.panel-section');
-            if (parent) {
-                parent.querySelectorAll('.effect-tab').forEach(t => t.classList.remove('active'));
-                tab.classList.add('active');
-                // In a real implementation, you would filter the effects grid here
-            }
-        });
+      tab.addEventListener('click', () => {
+        const parent = tab.closest('.panel-section');
+        if (parent) {
+          parent.querySelectorAll('.effect-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          // In a real implementation, you would filter the effects grid here
+        }
+      });
     });
 
     document.querySelectorAll('.effect-item').forEach(item => {

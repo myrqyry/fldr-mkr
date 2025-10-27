@@ -1,6 +1,8 @@
 // Import GSAP for smooth animations
 import { gsap } from 'gsap';
 import { setMessage } from './utils.ts';
+// Re-export setMessage so modules can import it from './dom' for convenience
+export { setMessage };
 import { renderGradientStopsUI } from './gradients.ts';
 import * as domElements from './dom-elements.ts';
 import { effects } from './effects.ts';
@@ -85,6 +87,8 @@ const {
   shadowOpacityValue,
   shadowSpreadSlider,
   shadowSpreadValue,
+  effectControls,
+  effectSettings,
 } = domElements;
 
 // Re-export DOM element references from a single module for convenience
@@ -426,7 +430,111 @@ export function renderEffectControls(effectId: string) {
         return;
     }
 
-    effectSettings.innerHTML = effect.controls.map(control => {
+  // Special-case UI for the Gemini AI effect
+  if (effect.id === 'gemini-ai') {
+    effectSettings.innerHTML = `
+      <div class="gemini-ui space-y-2">
+        <label class="text-sm">Prompt</label>
+        <input id="gemini-prompt-input" class="w-full p-2 rounded bg-[var(--bg0)] border" placeholder="Describe the image or edits you want" />
+        <label class="text-sm">Mode</label>
+        <select id="gemini-mode-select" class="w-full p-2 rounded bg-[var(--bg0)] border">
+          <option value="generate">Generate</option>
+          <option value="edit">Edit (use current canvas)</option>
+        </select>
+        <div class="flex gap-2">
+          <button id="gemini-generate-btn" class="btn">Generate</button>
+          <button id="gemini-accept-btn" class="btn" disabled>Accept</button>
+        </div>
+        <div id="gemini-status" class="text-sm text-[var(--subtext0)] mt-2"></div>
+      </div>
+    `;
+
+    // Attach listeners after DOM populated
+    setTimeout(() => {
+      const promptInput = document.getElementById('gemini-prompt-input') as HTMLInputElement | null;
+      const modeSelect = document.getElementById('gemini-mode-select') as HTMLSelectElement | null;
+      const genBtn = document.getElementById('gemini-generate-btn') as HTMLButtonElement | null;
+      const acceptBtn = document.getElementById('gemini-accept-btn') as HTMLButtonElement | null;
+      const status = document.getElementById('gemini-status') as HTMLElement | null;
+
+      if (!genBtn || !promptInput) return;
+
+      genBtn.addEventListener('click', async () => {
+        try {
+          if (status) status.textContent = '⏳ Sending request...';
+          genBtn.disabled = true;
+
+          const mode = (modeSelect?.value) || 'generate';
+          const prompt = promptInput.value || '';
+
+          const payload: any = { prompt };
+          if (mode === 'edit') {
+            // capture current canvas as data URL and send as image
+            const canvasEl = document.getElementById('outputCanvas') as HTMLCanvasElement | null;
+            if (canvasEl) {
+              const dataUrl = canvasEl.toDataURL('image/png');
+              payload.images = [dataUrl];
+            }
+          }
+
+          const { generateWithGemini } = await import('./gemini-client.ts');
+          const resp = await generateWithGemini(payload as any);
+
+          // resp.images is array of base64 strings
+          if (resp.images && resp.images.length > 0) {
+            // use the first returned image as preview
+            const b64 = resp.images[0];
+            // If it doesn't look like dataURL, create one
+            const maybeDataUrl = b64.startsWith('data:') ? b64 : `data:image/png;base64,${b64}`;
+            const img = new Image();
+            img.onload = () => {
+              // set the loaded image into the editor state but don't auto-accept
+              // Use existing setLoadedImage to preserve state
+              // setLoadedImage expects (img, rawBase64)
+              const raw = maybeDataUrl.split(',')[1];
+              // import state setter lazily to avoid circulars
+              import('./state.ts').then(({ setLoadedImage }) => {
+                setLoadedImage(img, raw);
+                // redraw icon
+                drawIcon();
+                if (status) status.textContent = '✅ Image ready — click Accept to apply.';
+                if (acceptBtn) acceptBtn.disabled = false;
+              });
+            };
+            img.onerror = () => {
+              if (status) status.textContent = '❌ Error loading generated image.';
+            };
+            img.src = maybeDataUrl;
+          } else if (resp.texts && resp.texts.length) {
+            if (status) status.textContent = resp.texts.join('\n');
+          } else {
+            if (status) status.textContent = 'No image returned.';
+          }
+        } catch (err) {
+          console.error('Gemini UI error', err);
+          const status = document.getElementById('gemini-status') as HTMLElement | null;
+          if (status) status.textContent = `Error: ${String((err as any)?.message ?? err)}`;
+        } finally {
+          const genBtn = document.getElementById('gemini-generate-btn') as HTMLButtonElement | null;
+          if (genBtn) genBtn.disabled = false;
+        }
+      });
+
+      if (acceptBtn) {
+        acceptBtn.addEventListener('click', () => {
+          // Accept simply redraws with current loaded image (already set via setLoadedImage)
+          drawIcon();
+          acceptBtn.disabled = true;
+          if (status) status.textContent = 'Applied.';
+        });
+      }
+    }, 0);
+
+    effectControls.style.display = 'block';
+    return;
+  }
+
+  effectSettings.innerHTML = effect.controls.map(control => {
         const controlId = `effect-${effect.id}-${control.name.replace(/\s+/g, '-')}`;
         const value = settings.effectSettings?.[effect.id]?.[control.name] ?? control.default;
 

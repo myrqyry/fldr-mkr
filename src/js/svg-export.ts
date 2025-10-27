@@ -1,8 +1,7 @@
 // src/js/svg-export.ts
 
-import { FolderIconSettings, settings, loadedImageBase64 } from './state';
+import { FolderIconSettings, loadedImageBase64 } from './state';
 import { shapeRegistry } from './shapes';
-import { hexToRgba } from './utils';
 
 /**
  * A helper class to build SVG path data strings from canvas-like drawing commands.
@@ -123,12 +122,17 @@ function createSvgGradient(id: string, stops: string[], angle: number, spread: n
 function createDropShadowFilter(settings: FolderIconSettings): string {
     if (!settings.dropShadowEnabled) return '';
 
-    const shadowColor = hexToRgba(settings.shadowColor, settings.shadowOpacity);
-    return `
+        // hexToRgba returns an rgba() string. For SVG filters we can supply the
+        // shadow color directly and use the separate opacity value. This avoids
+        // expecting hexToRgba to return an object with `.color` and `.opacity`.
+        const floodColor = settings.shadowColor || '#000000';
+        const floodOpacity = typeof settings.shadowOpacity === 'number' ? settings.shadowOpacity : 1;
+
+        return `
 <filter id="dropShadow" x="-50%" y="-50%" width="200%" height="200%">
-  <feDropShadow dx="${settings.shadowOffsetX}" dy="${settings.shadowOffsetY}" stdDeviation="${settings.shadowBlur}" flood-color="${shadowColor.color}" flood-opacity="${shadowColor.opacity}" />
+    <feDropShadow dx="${settings.shadowOffsetX}" dy="${settings.shadowOffsetY}" stdDeviation="${settings.shadowBlur}" flood-color="${floodColor}" flood-opacity="${floodOpacity}" />
 </filter>
-    `;
+        `;
 }
 
 /**
@@ -249,7 +253,7 @@ opacity="${currentSettings.currentImageOpacity}"
     if (currentSettings.badgeEnabled) {
         const x = (currentSettings.badgeX / 100) * effW;
         const y = (currentSettings.badgeY / 100) * effH;
-        const transform = `translate(${x}, ${y}) rotate(${currentSettings.badgeRotation})`;
+        // badge transform variable was unused — removed to satisfy TS no-unused-vars rule
         const shadowFilterId = 'badgeShadow';
         let badgeShadowFilter = '';
         if (currentSettings.badgeShadowEnabled) {
