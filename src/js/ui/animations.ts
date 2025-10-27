@@ -237,9 +237,9 @@ export function removeHoverAnimation(element: HTMLElement) {
   if (prefersReducedMotion) return;
   gsap.to(element, {
     scale: 1,
-    boxShadow: '0 2px 6px rgba(0, 0, 0, 0.05)',
     duration: 0.2,
     ease: 'power2.inOut',
+    clearProps: 'boxShadow',
   });
 }
 
