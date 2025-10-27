@@ -682,7 +682,7 @@ function loadCustomPreset(key: string): void {
 function deleteCustomPreset(key: string): void {
   if (confirm('Are you sure you want to delete this preset?')) {
     const customPresets = loadCustomPresets();
-    const presetElement = document.querySelector(`[onclick="loadCustomPreset('${key}')"]`)?.parentElement;
+    const presetElement = document.querySelector(`[data-preset-key="${key}"]`);
     if (presetElement) {
       slideAndFadeOut(presetElement as HTMLElement, () => {
         delete customPresets[key];
