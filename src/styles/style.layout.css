@@ -186,6 +186,12 @@ canvas:hover {
   max-height: 100%;
 }
 
+/* Safety: ensure canvas does not intercept UI input and stays visually behind panels */
+#outputCanvas {
+  pointer-events: none;
+  z-index: 0;
+}
+
 /* Ensure the placeholder clips any overflow from canvas */
 #canvasPlaceholder {
   overflow: hidden;

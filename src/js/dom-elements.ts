@@ -3,7 +3,6 @@
 // File Input and Display
 export const imageInput = document.getElementById('imageInput') as HTMLInputElement | null;
 export const fileNameDisplay = document.getElementById('fileName') as HTMLElement | null;
-export const canvas = document.getElementById('outputCanvas') as HTMLCanvasElement | null;
 export const messageArea = document.getElementById('messageArea') as HTMLElement | null;
 export const canvasPlaceholder = document.getElementById('canvasPlaceholder') as HTMLElement | null;
 export const canvasOverlay = document.getElementById('canvasOverlay') as HTMLElement | null;
@@ -268,5 +267,31 @@ export const postEffectsGrid = document.getElementById('postEffectsGrid') as HTM
 export const effectControls = document.getElementById('effectControls') as HTMLElement | null;
 export const effectSettings = document.getElementById('effectSettings') as HTMLElement | null;
 
-// Canvas context
-export const ctx = canvas?.getContext('2d') as CanvasRenderingContext2D | null;
+// Canvas element and context (initialized after DOM is ready)
+export let canvas: HTMLCanvasElement | null = null;
+export let ctx: CanvasRenderingContext2D | null = null;
+
+/**
+ * Initialize DOM elements that require the document to be loaded.
+ * This is safe to call multiple times; it will re-query the canvas and context.
+ */
+export function initDomElements() {
+  try {
+    // Only set these two here — other DOM refs are available immediately where safe.
+    canvas = document.getElementById('outputCanvas') as HTMLCanvasElement | null;
+    ctx = canvas ? (canvas.getContext('2d') as CanvasRenderingContext2D | null) : null;
+  } catch (e) {
+    // swallow errors — caller code should guard for null ctx/canvas
+    // but still log to console for debugging
+    // eslint-disable-next-line no-console
+    console.warn('initDomElements: failed to initialize canvas/context', e);
+  }
+}
+
+// Auto-initialize when the document is ready to keep existing startup flow working.
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => initDomElements());
+} else {
+  // document already ready
+  initDomElements();
+}

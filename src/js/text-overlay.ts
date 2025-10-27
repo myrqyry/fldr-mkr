@@ -46,6 +46,29 @@ const COMMON_FONTS = [
   'Brush Script MT',
 ];
 
+// Reuse a single offscreen canvas and context for font detection to avoid
+// creating many temporary canvases which can stress the GC on startup.
+const _fontTestCanvas = document.createElement('canvas');
+const _fontTestCtx = _fontTestCanvas.getContext('2d');
+
+// Cache font availability to avoid repeated expensive checks.
+const _fontAvailabilityCache = new Map<string, boolean>();
+const _cachedAvailableFontsKey = 'fldr-mkr.availableFonts';
+let _cachedAvailableFonts: string[] | null = null;
+
+// Attempt to load persisted available fonts from sessionStorage to skip checks across reloads
+try {
+  const raw = sessionStorage.getItem(_cachedAvailableFontsKey);
+  if (raw) {
+    const parsed = JSON.parse(raw) as string[];
+    if (Array.isArray(parsed)) {
+      _cachedAvailableFonts = parsed;
+      for (const f of parsed) _fontAvailabilityCache.set(f, true);
+    }
+  }
+} catch (e) {
+  // ignore storage errors
+}
 /**
  * Detects if a font is available on the user's system using the Font Loading API and canvas measurement.
  * @param {string} fontName - The name of the font to check.
@@ -55,22 +78,22 @@ async function isFontAvailable(fontName: string): Promise<boolean> {
   try {
     // Use the Font Loading API
     await document.fonts.load(`12px "${fontName}"`);
-    
-    // Create a test using canvas
-    const canvas = document.createElement('canvas');
-    const context = canvas.getContext('2d');
-    if (!context) return false;
-    
+    // Check cache first
+    if (_fontAvailabilityCache.has(fontName)) return _fontAvailabilityCache.get(fontName)!;
+
+    // Use the shared test context
+    if (!_fontTestCtx) return false;
     // Measure text width with a baseline font
-    context.font = '72px monospace';
-    const baselineWidth = context.measureText('abcdefghijklmnopqrstuvwxyz').width;
-    
+    _fontTestCtx.font = '72px monospace';
+    const baselineWidth = _fontTestCtx.measureText('abcdefghijklmnopqrstuvwxyz').width;
+
     // Measure with the test font (with monospace fallback)
-    context.font = `72px "${fontName}", monospace`;
-    const testWidth = context.measureText('abcdefghijklmnopqrstuvwxyz').width;
-    
-    // If widths differ, the font is available
-    return baselineWidth !== testWidth;
+    _fontTestCtx.font = `72px "${fontName}", monospace`;
+    const testWidth = _fontTestCtx.measureText('abcdefghijklmnopqrstuvwxyz').width;
+
+    const avail = baselineWidth !== testWidth;
+    _fontAvailabilityCache.set(fontName, avail);
+    return avail;
   } catch {
     return false;
   }
@@ -81,13 +104,49 @@ async function isFontAvailable(fontName: string): Promise<boolean> {
  * @param {HTMLSelectElement} selectElement - The <select> element to populate with font options.
  */
 async function populateSystemFonts(selectElement: HTMLSelectElement): Promise<void> {
+  // If we have a cached available fonts list, use that to populate immediately
+  if (_cachedAvailableFonts) {
+    selectElement.innerHTML = '';
+    _cachedAvailableFonts.forEach(font => {
+      const option = document.createElement('option');
+      option.value = font;
+      option.textContent = font;
+      option.style.fontFamily = font;
+      selectElement.appendChild(option);
+    });
+    // Append separator & generic fonts
+    if (_cachedAvailableFonts.length > 0) {
+      const separator = document.createElement('option');
+      separator.disabled = true;
+      separator.textContent = '────────────────';
+      selectElement.appendChild(separator);
+    }
+    const genericFonts = ['monospace', 'sans-serif', 'serif', 'cursive', 'fantasy'];
+    genericFonts.forEach(font => {
+      const option = document.createElement('option');
+      option.value = font;
+      option.textContent = font.charAt(0).toUpperCase() + font.slice(1);
+      option.style.fontFamily = font;
+      selectElement.appendChild(option);
+    });
+    return;
+  }
+
   const availableFonts: string[] = [];
-  
-  // Check each common font
+
+  // Check each common font (with memoized checks inside isFontAvailable)
   for (const font of COMMON_FONTS) {
     if (await isFontAvailable(font)) {
       availableFonts.push(font);
     }
+  }
+
+  // Persist the discovered set to sessionStorage to speed up future loads
+  try {
+    sessionStorage.setItem(_cachedAvailableFontsKey, JSON.stringify(availableFonts));
+    _cachedAvailableFonts = availableFonts.slice();
+  } catch (e) {
+    // ignore storage errors
   }
   
   // Add generic font families at the end
@@ -165,12 +224,28 @@ export function initTextOverlay(): void {
 
   // Populate font selector with system fonts
   if (textFont) {
-    populateSystemFonts(textFont).then(() => {
-      // Set value after fonts are loaded
+    // Lazy-populate fonts only when the user opens the select.
+    // If we already discovered available fonts earlier, populate immediately.
+    const doPopulate = async () => {
+      await populateSystemFonts(textFont);
       if (settings.textOverlayFont) {
-        textFont.value = settings.textOverlayFont;
+        try {
+          textFont.value = settings.textOverlayFont;
+        } catch {}
       }
-    });
+    };
+
+    if (_cachedAvailableFonts) {
+      // fast-path
+      void doPopulate();
+    } else {
+      // Populate on first user interaction (focus or mouse down)
+      const onOpen = () => {
+        void doPopulate();
+      };
+      textFont.addEventListener('focus', onOpen, { once: true });
+      textFont.addEventListener('mousedown', onOpen, { once: true });
+    }
   }
 
   // Initialize values from state
