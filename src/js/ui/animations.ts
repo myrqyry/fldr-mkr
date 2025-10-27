@@ -179,7 +179,7 @@ export function setupInputAnimations(input: HTMLInputElement | HTMLTextAreaEleme
       });
     }
     gsap.to(input, {
-      borderColor: '#CCCCCC',
+      borderColor: 'var(--surface1)',
       duration: 0.2,
       ease: 'power2.inOut',
     });
