@@ -45,7 +45,7 @@ const glitchEffect: CreativeEffect = {
   name: '⚡ Digital Glitch',
   category: 'glitch',
   type: 'post',
-  apply: (ctx, settings) => {
+  apply: (_ctx, _settings) => {
     // RGB channel separation
     // applyRGBShift(ctx, settings.shiftAmount);
 
@@ -65,4 +65,15 @@ const glitchEffect: CreativeEffect = {
 export const effects: CreativeEffect[] = [
     vintageFilmEffect,
     glitchEffect
+      // Gemini AI effect: presents a UI in the effects panel for image generation/editing
+      ,{
+        id: 'gemini-ai',
+        name: '🤖 Gemini AI',
+        category: 'overlay',
+        type: 'post',
+        apply: (_ctx, _settings) => {
+          // No canvas-side effect here; this effect provides UI hooks to generate/edit images
+        },
+        controls: []
+      }
 ];

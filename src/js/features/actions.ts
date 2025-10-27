@@ -153,7 +153,7 @@ export async function pasteSettings() {
 /**
  * An async function that triggers the Gemini API to suggest colors based on a text prompt.
  */
-export async function suggestColorsFromPromptButton() {
+export async function suggestColorsFromPromptHandler() {
     try {
         if (!isGeminiApiKeyConfigured()) {
             setMessage('❌ Please configure your Gemini API key in the Advanced section first.', 'error');
@@ -168,8 +168,8 @@ export async function suggestColorsFromPromptButton() {
         }
 
         if (suggestColorsFromPromptButton) {
-            suggestColorsFromPromptButton.disabled = true;
-            suggestColorsFromPromptButton.innerHTML = '<span class="relative z-10">🔄 Generating...</span>';
+          suggestColorsFromPromptButton.disabled = true;
+          suggestColorsFromPromptButton.innerHTML = '<span class="relative z-10">🔄 Generating...</span>';
         }
 
         setMessage('🤖 AI is generating your color palette...', 'info');
@@ -216,3 +216,6 @@ export async function suggestColorsFromPromptButton() {
         }
     }
 }
+
+      // For backwards compatibility export the handler under a friendly name if needed
+      export { suggestColorsFromPromptHandler as suggestColorsFromPromptButton };

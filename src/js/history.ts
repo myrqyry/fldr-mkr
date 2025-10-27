@@ -1,5 +1,6 @@
 import { settings } from './state';
-import { updateControlsFromState, setMessage } from './dom';
+import { updateControlsFromState } from './dom';
+import { setMessage } from './utils.ts';
 import { drawIcon } from './drawing';
 import { renderGradientStopsUI } from './gradients';
 import { renderShadowControls } from './shadow';
