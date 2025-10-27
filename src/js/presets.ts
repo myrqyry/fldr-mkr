@@ -2,6 +2,7 @@
 import { settings, CUSTOM_PRESETS_KEY, type FolderIconSettings } from './state.ts';
 import { updateControlsFromState } from './dom.ts';
 import { drawIcon } from './drawing.ts';
+import { slideAndFadeIn, slideAndFadeOut } from './ui/animations';
 import { customPresetsContainer, customPresetsList } from './dom-elements.ts';
 import { setMessage } from './utils.ts';
 import { renderGradientStopsUI } from './gradients.ts';
@@ -640,6 +641,7 @@ export function updateCustomPresetsUI(): void {
             </button>
         `;
     presetsList.appendChild(presetItem);
+    slideAndFadeIn(presetItem);
   });
 }
 
@@ -680,10 +682,15 @@ function loadCustomPreset(key: string): void {
 function deleteCustomPreset(key: string): void {
   if (confirm('Are you sure you want to delete this preset?')) {
     const customPresets = loadCustomPresets();
-    delete customPresets[key];
-    saveCustomPresets(customPresets);
-    updateCustomPresetsUI();
-    setMessage('🗑️ Preset deleted', 'default'); // in utils.js
+    const presetElement = document.querySelector(`[data-preset-key="${key}"]`);
+    if (presetElement) {
+      slideAndFadeOut(presetElement as HTMLElement, () => {
+        delete customPresets[key];
+        saveCustomPresets(customPresets);
+        updateCustomPresetsUI();
+        setMessage('🗑️ Preset deleted', 'default'); // in utils.js
+      });
+    }
   }
 }
 

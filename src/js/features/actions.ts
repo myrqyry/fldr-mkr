@@ -45,9 +45,13 @@ export async function suggestColorsFromImageButton() {
 
     // Show loading state
     const button = document.getElementById('suggestColorsFromImageButton');
+    const canvasShimmer = document.getElementById('canvasShimmer');
     if (button) {
       (button as HTMLButtonElement).disabled = true;
       button.innerHTML = '<span class="relative z-10">🔄 Analyzing...</span>';
+    }
+    if (canvasShimmer) {
+      canvasShimmer.style.display = 'block';
     }
 
     setMessage('🤖 AI is analyzing your image for color suggestions...', 'info');
@@ -98,9 +102,13 @@ export async function suggestColorsFromImageButton() {
   } finally {
     // Restore button state
     const button = document.getElementById('suggestColorsFromImageButton');
+    const canvasShimmer = document.getElementById('canvasShimmer');
     if (button) {
       (button as HTMLButtonElement).disabled = false;
       button.innerHTML = '<span class="relative z-10">✨ AI Colors</span>';
+    }
+    if (canvasShimmer) {
+      canvasShimmer.style.display = 'none';
     }
   }
 }
