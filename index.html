@@ -42,6 +42,9 @@
                         </div>
                         <canvas id="outputCanvas" width="1024" height="896" class="absolute top-0 left-0 w-full h-full rounded-md hidden shadow-lg transition-all duration-500 pointer-events-none"></canvas>
                         
+                        <!-- Shimmer effect for loading -->
+                        <div id="canvasShimmer" class="absolute top-0 left-0 w-full h-full rounded-md hidden bg-shimmer"></div>
+
                         <!-- Overlay for when canvas is shown -->
                         <div id="canvasOverlay" class="absolute inset-0 bg-black bg-opacity-50 rounded-md hidden opacity-0 hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
                             <div class="text-white text-center pointer-events-none">
@@ -108,7 +111,7 @@
                             <span class="action-button__icon">💾</span>
                             <span class="action-button__text">Download Icon</span>
                         </span>
-                        <div id="downloadSpinner" class="action-button__spinner">
+                        <div id="downloadSpinner" class="action-button__spinner" style="display: none;">
                             <div class="spinner"></div>
                         </div>
                     </button>

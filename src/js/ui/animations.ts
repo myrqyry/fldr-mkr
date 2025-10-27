@@ -1,12 +1,20 @@
 import { gsap } from 'gsap';
 import { COLLAPSE_DURATION, EXPAND_DURATION, RIPPLE_DURATION } from '../constants';
 
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /**
  * Animates the expansion or collapse of a menu section.
  * @param {HTMLElement} content - The content element to animate.
  * @param {boolean} expand - True to expand, false to collapse.
  */
 export function animateExpandCollapse(content: HTMLElement, expand: boolean) {
+  if (prefersReducedMotion) {
+    content.style.display = expand ? 'block' : 'none';
+    content.style.opacity = expand ? '1' : '0';
+    content.style.height = expand ? 'auto' : '0';
+    return;
+  }
   // Animate height and opacity for expressive Material 3 feel
   if (expand) {
     gsap.killTweensOf(content);
@@ -78,6 +86,7 @@ export function animateExpandCollapse(content: HTMLElement, expand: boolean) {
  * @param {PointerEvent} e - The pointer event that triggered the ripple.
  */
 export function createRipple(e: PointerEvent) {
+  if (prefersReducedMotion) return;
   const button = e.currentTarget as HTMLElement;
   if (!button) return;
 
@@ -118,4 +127,144 @@ export function createRipple(e: PointerEvent) {
       },
     }
   );
+}
+
+/**
+ * Applies a subtle hover animation to an element.
+ * @param {HTMLElement} element - The element to animate.
+ */
+export function applyHoverAnimation(element: HTMLElement) {
+  if (prefersReducedMotion) return;
+  gsap.to(element, {
+    scale: 1.05,
+    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
+    duration: 0.2,
+    ease: 'power2.out',
+  });
+}
+
+/**
+ * Applies focus and input animations to a form input and its label.
+ * @param {HTMLInputElement | HTMLTextAreaElement} input - The input element.
+ * @param {HTMLLabelElement} label - The label element.
+ */
+export function setupInputAnimations(input: HTMLInputElement | HTMLTextAreaElement, label: HTMLLabelElement) {
+  if (prefersReducedMotion) return;
+  const originalLabelColor = getComputedStyle(label).color;
+  const focusColor = getComputedStyle(document.documentElement).getPropertyValue('--blue').trim();
+
+  input.addEventListener('focus', () => {
+    gsap.to(label, {
+      y: -20,
+      scale: 0.8,
+      color: focusColor,
+      duration: 0.2,
+      ease: 'power2.out',
+    });
+    gsap.to(input, {
+      borderColor: focusColor,
+      duration: 0.2,
+      ease: 'power2.out',
+    });
+  });
+
+  input.addEventListener('blur', () => {
+    if (input.value === '') {
+      gsap.to(label, {
+        y: 0,
+        scale: 1,
+        color: originalLabelColor,
+        duration: 0.2,
+        ease: 'power2.inOut',
+      });
+    }
+    gsap.to(input, {
+      borderColor: 'var(--surface1)',
+      duration: 0.2,
+      ease: 'power2.inOut',
+    });
+  });
+}
+
+/**
+ * Animates an element sliding and fading in.
+ * @param {HTMLElement} element - The element to animate.
+ */
+export function slideAndFadeIn(element: HTMLElement) {
+  if (prefersReducedMotion) {
+    element.style.opacity = '1';
+    element.style.transform = 'translateY(0)';
+    return;
+  }
+  gsap.fromTo(element,
+    { opacity: 0, y: 20 },
+    { opacity: 1, y: 0, duration: 0.3, ease: 'power2.out' }
+  );
+}
+
+/**
+ * Animates an element sliding and fading out.
+ * @param {HTMLElement} element - The element to animate.
+ * @param {() => void} [onComplete] - A callback function to execute after the animation completes.
+ */
+export function slideAndFadeOut(element: HTMLElement, onComplete?: () => void) {
+  if (prefersReducedMotion) {
+    element.remove();
+    if (onComplete) {
+      onComplete();
+    }
+    return;
+  }
+  gsap.to(element, {
+    opacity: 0,
+    x: -20,
+    duration: 0.3,
+    ease: 'power2.in',
+    onComplete: () => {
+      element.remove();
+      if (onComplete) {
+        onComplete();
+      }
+    },
+  });
+}
+
+/**
+ * Removes the hover animation from an element.
+ * @param {HTMLElement} element - The element to animate.
+ */
+export function removeHoverAnimation(element: HTMLElement) {
+  if (prefersReducedMotion) return;
+  gsap.to(element, {
+    scale: 1,
+    duration: 0.2,
+    ease: 'power2.inOut',
+    clearProps: 'boxShadow',
+  });
+}
+
+/**
+ * Applies a press-down animation to an element.
+ * @param {HTMLElement} element - The element to animate.
+ */
+export function applyPressAnimation(element: HTMLElement) {
+  if (prefersReducedMotion) return;
+  gsap.to(element, {
+    scale: 0.95,
+    duration: 0.1,
+    ease: 'power2.in',
+  });
+}
+
+/**
+ * Removes the press-down animation from an element.
+ * @param {HTMLElement} element - The element to animate.
+ */
+export function removePressAnimation(element: HTMLElement) {
+  if (prefersReducedMotion) return;
+  gsap.to(element, {
+    scale: 1,
+    duration: 0.1,
+    ease: 'power2.out',
+  });
 }
