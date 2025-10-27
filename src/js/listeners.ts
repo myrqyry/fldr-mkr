@@ -165,6 +165,39 @@ function setupGradientPreviews() {
 import { initCollapsibleMenus } from './ui/collapsible';
 
 import { setupMaterialRipple } from './ui/ripple';
+import {
+  applyHoverAnimation,
+  removeHoverAnimation,
+  applyPressAnimation,
+  removePressAnimation,
+  setupInputAnimations
+} from './ui/animations';
+
+function setupInteractiveElementAnimations() {
+  const interactiveElements = document.querySelectorAll('.action-button, .preset-button, .gemini-button, .collapsible, .shape-tab, .effect-tab');
+  interactiveElements.forEach(element => {
+    const htmlElement = element as HTMLElement;
+    htmlElement.classList.add('interactive-element');
+
+    htmlElement.addEventListener('mouseenter', () => applyHoverAnimation(htmlElement));
+    htmlElement.addEventListener('mouseleave', () => removeHoverAnimation(htmlElement));
+    htmlElement.addEventListener('mousedown', () => applyPressAnimation(htmlElement));
+    htmlElement.addEventListener('mouseup', () => removePressAnimation(htmlElement));
+    htmlElement.addEventListener('focus', () => applyHoverAnimation(htmlElement));
+    htmlElement.addEventListener('blur', () => removeHoverAnimation(htmlElement));
+  });
+}
+
+function setupFormInputAnimations() {
+  const inputs = document.querySelectorAll('input[type="text"], input[type="password"], textarea');
+  inputs.forEach(input => {
+    const inputElement = input as HTMLInputElement | HTMLTextAreaElement;
+    const label = document.querySelector(`label[for="${inputElement.id}"]`) as HTMLLabelElement;
+    if (label) {
+      setupInputAnimations(inputElement, label);
+    }
+  });
+}
 
 // --- Move all event listeners from script.js here ---
 
@@ -765,6 +798,22 @@ export function initializeApp() {
     console.log('✅ Material 3 ripple effect enabled');
   } catch (e) {
     console.error('❌ Error setting up ripple effect:', (e as Error).message);
+  }
+
+  try {
+    console.log('Setting up interactive element animations...');
+    setupInteractiveElementAnimations();
+    console.log('✅ Interactive element animations setup complete');
+  } catch (e) {
+    console.error('❌ Error setting up interactive element animations:', (e as Error).message);
+  }
+
+  try {
+    console.log('Setting up form input animations...');
+    setupFormInputAnimations();
+    console.log('✅ Form input animations setup complete');
+  } catch (e) {
+    console.error('❌ Error setting up form input animations:', (e as Error).message);
   }
 
   // Setup all event listeners

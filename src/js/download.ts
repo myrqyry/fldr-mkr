@@ -21,6 +21,14 @@ export function downloadIcon(): void {
     return;
   }
 
+  const downloadButton = document.getElementById('downloadButton');
+  const downloadSpinner = document.getElementById('downloadSpinner');
+  const downloadButtonText = document.getElementById('downloadButtonText');
+
+  if (downloadButton) (downloadButton as HTMLButtonElement).disabled = true;
+  if (downloadSpinner) downloadSpinner.style.display = 'block';
+  if (downloadButtonText) downloadButtonText.style.display = 'none';
+
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     setMessage('❌ Unable to access canvas context for download.', 'error');
@@ -58,6 +66,10 @@ export function downloadIcon(): void {
   } catch (error) {
     console.error('Download error:', error);
     setMessage('❌ Failed to download icon.', 'error');
+  } finally {
+    if (downloadButton) (downloadButton as HTMLButtonElement).disabled = false;
+    if (downloadSpinner) downloadSpinner.style.display = 'none';
+    if (downloadButtonText) downloadButtonText.style.display = 'block';
   }
 }
 
