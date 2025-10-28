@@ -3,7 +3,7 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { setMessage } from './utils.ts';
 
-const GEMINI_API_KEY_STORAGE = 'gemini_api_key';
+const GEMINI_API_KEY_STORAGE = 'gemini_api_key_session';
 
 // Get DOM elements with proper typing
 const apiKeyInput = document.getElementById('geminiApiKey') as HTMLInputElement | null;
@@ -21,9 +21,11 @@ const apiKeyStatus = document.getElementById('apiKeyStatus') as HTMLElement | nu
  */
 export function loadGeminiApiKey() {
   try {
-    const savedKey = localStorage.getItem(GEMINI_API_KEY_STORAGE);
+    const savedKey = sessionStorage.getItem(GEMINI_API_KEY_STORAGE);
     if (savedKey && apiKeyInput) {
-      apiKeyInput.value = savedKey;
+      // Don't display the full key in the input field
+      apiKeyInput.value = '***' + savedKey.slice(-4);
+      apiKeyInput.setAttribute('data-has-key', 'true');
       updateApiKeyStatus('🔑 API key loaded from storage', 'success');
     }
   } catch (error) {
@@ -37,18 +39,23 @@ export function loadGeminiApiKey() {
 function saveGeminiApiKey() {
   const apiKey = apiKeyInput?.value?.trim();
 
-  if (!apiKey) {
-    updateApiKeyStatus('❌ Please enter an API key', 'error');
+  if (!apiKey || apiKey.startsWith('***')) {
+    updateApiKeyStatus('❌ Please enter a valid API key', 'error');
+    return;
+  }
+
+  // Validate API key format
+  if (!/^AIza[0-9A-Za-z-_]{35}$/.test(apiKey)) {
+    updateApiKeyStatus('❌ Invalid API key format', 'error');
     return;
   }
 
   try {
-    localStorage.setItem(GEMINI_API_KEY_STORAGE, apiKey);
+    sessionStorage.setItem(GEMINI_API_KEY_STORAGE, apiKey);
+    // Mask the key in the UI
+    apiKeyInput.value = '***' + apiKey.slice(-4);
+    apiKeyInput.setAttribute('data-has-key', 'true');
     updateApiKeyStatus('✅ API key saved successfully', 'success');
-    setMessage('🔑 Gemini API key saved!', 'success');
-
-    // Dispatch custom event to notify other modules
-    window.dispatchEvent(new CustomEvent('geminiApiKeyChanged'));
   } catch (error) {
     console.error('Error saving API key:', error);
     updateApiKeyStatus('❌ Failed to save API key', 'error');
@@ -113,7 +120,7 @@ function clearGeminiApiKey() {
   }
 
   try {
-    localStorage.removeItem(GEMINI_API_KEY_STORAGE);
+    sessionStorage.removeItem(GEMINI_API_KEY_STORAGE);
     updateApiKeyStatus('🗑️ API key cleared', 'info');
     setMessage('🔑 Gemini API key cleared', 'info');
 
@@ -188,7 +195,7 @@ function getStatusClass(type: 'success' | 'error' | 'warning' | 'info') {
  * @returns {string | null} The API key, or null if not set.
  */
 export function getGeminiApiKey(): string | null {
-  return localStorage.getItem(GEMINI_API_KEY_STORAGE);
+  return sessionStorage.getItem(GEMINI_API_KEY_STORAGE);
 }
 
 /**

@@ -15,12 +15,25 @@ import bodyParser from 'body-parser';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
+import validator from 'validator';
 
 dotenv.config();
 
 const app = express();
 app.use(bodyParser.json({ limit: '10mb' }));
-app.use(cors());
+const allowedOrigins = process.env.NODE_ENV === 'production'    ? ['https://yourdomain.com', 'https://www.yourdomain.com']   : ['http://localhost:5173', 'http://localhost:5174', 'http://127.0.0.1:5173'];
+app.use(cors({
+  origin: function (origin, callback) {
+    if (!origin || allowedOrigins.indexOf(origin) !== -1) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: false,
+  methods: ['GET', 'POST'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
 
 const PORT = process.env.PORT || 5174;
 const API_KEY = process.env.GEMINI_API_KEY;
@@ -38,8 +51,25 @@ app.post('/api/gemini/generate', async (req, res) => {
   try {
     const { prompt, mode = 'generate', images = [], opts = {} } = req.body || {};
 
+    // Validate inputs
     if (!prompt || (typeof prompt !== 'string' && !Array.isArray(prompt))) {
-      return res.status(400).json({ error: 'prompt is required (string or array)' });
+      return res.status(400).json({ error: 'Invalid prompt format' });
+    }
+
+    // Sanitize string prompts
+    const sanitizedPrompt = typeof prompt === 'string'
+       ? validator.escape(prompt).substring(0, 2000) // Limit length
+      : prompt.map(p => validator.escape(String(p)).substring(0, 500));
+
+    // Validate mode
+    const allowedModes = ['generate', 'edit'];
+    if (!allowedModes.includes(mode)) {
+      return res.status(400).json({ error: 'Invalid mode' });
+    }
+
+    // Validate images array
+    if (!Array.isArray(images) || images.length > 5) {
+      return res.status(400).json({ error: 'Invalid images format or too many images' });
     }
 
     // Build contents per the examples: inline images are objects with inlineData
@@ -59,10 +89,10 @@ app.post('/api/gemini/generate', async (req, res) => {
     }
 
     // Then the textual prompt
-    if (typeof prompt === 'string') {
-      contents.push({ text: prompt });
-    } else if (Array.isArray(prompt)) {
-      for (const p of prompt) contents.push({ text: p });
+    if (typeof sanitizedPrompt === 'string') {
+      contents.push({ text: sanitizedPrompt });
+    } else if (Array.isArray(sanitizedPrompt)) {
+      for (const p of sanitizedPrompt) contents.push({ text: p });
     }
 
     // Call Gemini
