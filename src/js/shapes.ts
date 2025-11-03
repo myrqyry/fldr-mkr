@@ -49,21 +49,21 @@ const folderShape: ShapeDefinition = {
     const effLeftX = halfBorder;
     const effRightX = w - halfBorder;
     const effBottomY = h - halfBorder;
-    const frontTopEdgeY = TAB_HEIGHT + currentFrontOffsetY;
-    const effTopY = Math.min(
-      effBottomY - currentCornerRadius,
-      Math.max(halfBorder + currentCornerRadius, frontTopEdgeY)
-    );
+    const frontTopEdgeY = Math.max(halfBorder, currentFrontOffsetY + halfBorder);
+    const effTopLimit = effBottomY - Math.max(currentCornerRadius, 1);
+    const effTopY = Math.min(frontTopEdgeY, effTopLimit);
     const effWidth = effRightX - effLeftX;
     const actualTaperAmount = Math.min(currentTaperAmount, effWidth / 2 - currentCornerRadius);
     const bottomLeftX = effLeftX + actualTaperAmount;
     const bottomRightX = effRightX - actualTaperAmount;
     const topLeftX = effLeftX;
     const topRightX = effRightX;
+    const frontHeight = Math.max(1, effBottomY - effTopY);
+    const maxHeightRadius = Math.max(1, frontHeight / 2);
     const maxBottomRadius = Math.max(1, (bottomRightX - bottomLeftX) / 2);
-    const bottomCornerRadius = Math.min(currentCornerRadius, maxBottomRadius);
+    const bottomCornerRadius = Math.min(currentCornerRadius, maxBottomRadius, maxHeightRadius);
     const maxTopRadius = Math.max(1, (topRightX - topLeftX) / 2);
-    const topCornerRadius = Math.min(currentCornerRadius, maxTopRadius);
+    const topCornerRadius = Math.min(currentCornerRadius, maxTopRadius, maxHeightRadius);
 
     ctx.beginPath();
     ctx.moveTo(bottomLeftX + bottomCornerRadius, effBottomY);
@@ -144,9 +144,9 @@ const folderShape: ShapeDefinition = {
       id: 'frontPartOffsetY',
       name: 'Front Offset Y',
       type: 'slider',
-      min: 0,
-      max: 50,
-      default: 20,
+      min: 40,
+      max: 120,
+      default: 40,
     },
     { id: 'dynamicTabWidth', name: 'Tab Width', type: 'slider', min: 20, max: 200, default: 80 },
     { id: 'dynamicTabOffset', name: 'Tab Offset X', type: 'slider', min: 0, max: 150, default: 20 },

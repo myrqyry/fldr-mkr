@@ -537,35 +537,84 @@ export function drawIcon() {
       offCtx.lineCap = 'round';
       offCtx.translate(translateX, translateY);
 
-      // Draw back panel if supported by shape
+      // Draw back panel first and clip out the overlapping front area to keep outlines authentic
       if (selectedShape.drawBack) {
         offCtx.save();
         selectedShape.drawBack(offCtx, effW, effH, settings);
         if (selectedShape.supportsGradients) {
           const offsetY = ((settings.backGradientOffsetY || 0) * effH) / 100;
-          const gradPoints = getGradientPoints(settings.backGradientAngle, effW, effH, settings.backGradientSpread, offsetY);
+          const gradPoints = getGradientPoints(
+            settings.backGradientAngle,
+            effW,
+            effH,
+            settings.backGradientSpread,
+            offsetY
+          );
           const grad = offCtx.createLinearGradient(gradPoints.x0, gradPoints.y0, gradPoints.x1, gradPoints.y1);
-          settings.backGradientStops.forEach((color, idx, arr) => grad.addColorStop(idx / (arr.length - 1 || 1), color));
+          settings.backGradientStops.forEach((color, idx, arr) =>
+            grad.addColorStop(idx / (arr.length - 1 || 1), color)
+          );
           offCtx.fillStyle = grad;
         } else {
           offCtx.fillStyle = settings.backGradientStops[0] || '#313244';
         }
         offCtx.fill();
+        // Remove the area where the front panel will sit so back outlines do not bleed through
+        offCtx.save();
+        offCtx.globalCompositeOperation = 'destination-out';
+        offCtx.fillStyle = 'rgba(0,0,0,1)';
+        selectedShape.drawFront(offCtx, effW, effH, settings);
+        offCtx.fill();
+        offCtx.restore();
+
+        // Show the clipped image within the back panel interior without touching its border
+        if (loadedImage) {
+          offCtx.save();
+          drawClippedImage(offCtx, loadedImage, effW, effH, selectedShape.drawBack);
+          offCtx.globalCompositeOperation = 'destination-out';
+          offCtx.fillStyle = 'rgba(0,0,0,1)';
+          selectedShape.drawFront(offCtx, effW, effH, settings);
+          offCtx.fill();
+          offCtx.restore();
+        }
+
+        // Restore default composition and redraw outlines on top
         if (selectedShape.supportsBorder && settings.borderWidth > 0) {
+          selectedShape.drawBack(offCtx, effW, effH, settings);
           offCtx.lineWidth = settings.borderWidth;
-          if (settings.borderGradientStops && settings.borderGradientStops.length > 1) {
-            const grad = offCtx.createLinearGradient(0, 0, effW, effH);
+          if (settings.borderGradientStops && settings.borderGradientStops.length > 0) {
+            const borderOffsetY = ((settings.borderGradientOffsetY || 0) * effH) / 100;
+            const borderGradPoints = getGradientPoints(
+              settings.borderGradientAngle,
+              effW,
+              effH,
+              settings.borderGradientSpread,
+              borderOffsetY
+            );
+            const grad = offCtx.createLinearGradient(
+              borderGradPoints.x0,
+              borderGradPoints.y0,
+              borderGradPoints.x1,
+              borderGradPoints.y1
+            );
             settings.borderGradientStops.forEach((c, i, a) => grad.addColorStop(i / (a.length - 1 || 1), c));
             offCtx.strokeStyle = grad;
           } else {
-            offCtx.strokeStyle = settings.borderGradientStops[0] || '#cba6f7';
+            offCtx.strokeStyle = settings.borderGradientStops?.[0] || '#cba6f7';
           }
+          offCtx.stroke();
+        }
+
+        if (settings.highlightStrength > 0 && settings.borderWidth > 1) {
+          selectedShape.drawBack(offCtx, effW, effH, settings);
+          offCtx.lineWidth = Math.max(1, settings.borderWidth / 3);
+          offCtx.strokeStyle = `rgba(255, 255, 255, ${settings.highlightStrength})`;
           offCtx.stroke();
         }
         offCtx.restore();
       }
 
-      // Draw front panel
+      // Draw front panel fill
       offCtx.save();
       selectedShape.drawFront(offCtx, effW, effH, settings);
       offCtx.clip();
@@ -573,7 +622,9 @@ export function drawIcon() {
         const offsetY = ((settings.frontGradientOffsetY || 0) * effH) / 100;
         const gradPoints = getGradientPoints(settings.frontGradientAngle, effW, effH, settings.frontGradientSpread, offsetY);
         const grad = offCtx.createLinearGradient(gradPoints.x0, gradPoints.y0, gradPoints.x1, gradPoints.y1);
-        settings.frontGradientStops.forEach((color, idx, arr) => grad.addColorStop(idx / (arr.length - 1 || 1), toOpaqueColor(color)));
+        settings.frontGradientStops.forEach((color, idx, arr) =>
+          grad.addColorStop(idx / (arr.length - 1 || 1), toOpaqueColor(color))
+        );
         offCtx.fillStyle = grad;
       } else {
         offCtx.fillStyle = toOpaqueColor(settings.frontGradientStops[0] || '#45475a');
@@ -600,48 +651,32 @@ export function drawIcon() {
         offCtx.stroke();
       }
 
-      // Draw highlight if supported
+      // Draw front highlight on top if enabled
       if (settings.highlightStrength > 0 && settings.borderWidth > 1) {
-          if (selectedShape.drawBack) {
-            selectedShape.drawBack(offCtx, effW, effH, settings);
-            offCtx.lineWidth = Math.max(1, settings.borderWidth / 3);
-            offCtx.strokeStyle = `rgba(255, 255, 255, ${settings.highlightStrength})`;
-            offCtx.stroke();
-          }
-          selectedShape.drawFront(offCtx, effW, effH, settings);
-          offCtx.lineWidth = Math.max(1, settings.borderWidth / 3);
-          offCtx.strokeStyle = `rgba(255, 255, 255, ${settings.highlightStrength})`;
-          offCtx.stroke();
+        offCtx.save();
+        selectedShape.drawFront(offCtx, effW, effH, settings);
+        offCtx.lineWidth = Math.max(1, settings.borderWidth / 3);
+        offCtx.strokeStyle = `rgba(255, 255, 255, ${settings.highlightStrength})`;
+        offCtx.stroke();
+        offCtx.restore();
       }
 
       // Draw overlays
       drawTextOverlay(offCtx, effW, effH);
       drawBadge(offCtx, effW, effH);
 
-      // Composite with shadow
+      // Composite offscreen content back to the main canvas, optionally with a drop shadow
       if (settings.dropShadowEnabled) {
-        // Shadows must be applied to the main context in CSS pixels
         ctx.save();
         ctx.shadowColor = hexToRgba(settings.shadowColor, settings.shadowOpacity);
         ctx.shadowBlur = settings.shadowBlur;
         ctx.shadowOffsetX = settings.shadowOffsetX;
         ctx.shadowOffsetY = settings.shadowOffsetY;
-
-        // Draw shapes to cast shadow using main ctx (already scaled)
-        if (selectedShape.drawBack) {
-            selectedShape.drawBack(ctx, effW, effH, settings);
-            ctx.fillStyle = 'rgba(0,0,0,0.01)';
-            ctx.fill();
-        }
-        selectedShape.drawFront(ctx, effW, effH, settings);
-        ctx.fillStyle = 'rgba(0,0,0,0.01)';
-        ctx.fill();
+        ctx.drawImage(offscreenCanvas, 0, 0, cssWidth, cssHeight);
         ctx.restore();
+      } else {
+        ctx.drawImage(offscreenCanvas, 0, 0, cssWidth, cssHeight);
       }
-
-      // Composite offscreen (which uses CSS px coordinates) onto main ctx.
-      // Draw using CSS width/height so the scaled contexts line up correctly.
-      ctx.drawImage(offscreenCanvas, 0, 0, cssWidth, cssHeight);
 
       // Post-effects
       if (settings.activePostEffect) {
