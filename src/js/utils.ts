@@ -91,6 +91,25 @@ export function hexToRgba(hex: string, alpha: number = 1): string {
 }
 
 /**
+ * Converts a color string (hex or rgba) to a fully opaque RGB color string.
+ * @param {string} color - The color string to convert.
+ * @returns {string} The opaque RGB color string.
+ */
+export function toOpaqueColor(color: string): string {
+  if (!color) return 'rgb(0,0,0)';
+  if (color.startsWith('rgba')) {
+    const parts = color.substring(5, color.length - 1).split(',');
+    return `rgb(${parts[0]}, ${parts[1]}, ${parts[2]})`;
+  }
+  if (color.startsWith('#')) {
+    const rgba = hexToRgba(color, 1);
+    const parts = rgba.substring(5, rgba.length - 1).split(',');
+    return `rgb(${parts[0]}, ${parts[1]}, ${parts[2]})`;
+  }
+  return color;
+}
+
+/**
  * Generates a random hex color string.
  * @returns {string} A random hex color.
  */
