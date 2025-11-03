@@ -113,7 +113,7 @@ export const BACK_PANEL_INSET = 5;
 export const defaultSettings: FolderIconSettings = {
   borderWidth: 6,
   cornerRadius: 15,
-  frontPartOffsetY: 10,
+  frontPartOffsetY: 40,
   dynamicTabWidth: 160,
   dynamicTabOffset: 30,
   taperAmount: 10,
