@@ -3,7 +3,7 @@
 import { canvas, ctx } from './dom-elements.ts';
 import { settings, loadedImage } from './state.ts';
 import { shapeRegistry } from './shapes.ts';
-import { setMessage, hexToRgba } from './utils.ts';
+import { setMessage, hexToRgba, toOpaqueColor } from './utils.ts';
 import { renderGradientStopsUI } from './gradients.ts';
 import { drawTextOverlay } from './text-overlay.ts';
 import { drawBadge } from './badge.ts';
@@ -539,27 +539,19 @@ export function drawIcon() {
 
       // Draw back panel if supported by shape
       if (selectedShape.drawBack) {
+        offCtx.save();
         selectedShape.drawBack(offCtx, effW, effH, settings);
         if (selectedShape.supportsGradients) {
           const offsetY = ((settings.backGradientOffsetY || 0) * effH) / 100;
           const gradPoints = getGradientPoints(settings.backGradientAngle, effW, effH, settings.backGradientSpread, offsetY);
           const grad = offCtx.createLinearGradient(gradPoints.x0, gradPoints.y0, gradPoints.x1, gradPoints.y1);
-          settings.backGradientStops.forEach((color, idx, arr) => {
-            grad.addColorStop(idx / (arr.length - 1 || 1), color);
-          });
+          settings.backGradientStops.forEach((color, idx, arr) => grad.addColorStop(idx / (arr.length - 1 || 1), color));
           offCtx.fillStyle = grad;
         } else {
           offCtx.fillStyle = settings.backGradientStops[0] || '#313244';
         }
         offCtx.fill();
-
-        // Draw back border immediately after filling the back panel so the
-        // front panel (drawn later) can overlay it. Drawing the back border
-        // later caused the back border stroke to appear on top of the front
-        // panel and produced the visible seam you're seeing.
         if (selectedShape.supportsBorder && settings.borderWidth > 0) {
-          // Recreate the path for the back panel and stroke
-          selectedShape.drawBack(offCtx, effW, effH, settings);
           offCtx.lineWidth = settings.borderWidth;
           if (settings.borderGradientStops && settings.borderGradientStops.length > 1) {
             const grad = offCtx.createLinearGradient(0, 0, effW, effH);
@@ -570,40 +562,40 @@ export function drawIcon() {
           }
           offCtx.stroke();
         }
+        offCtx.restore();
       }
 
       // Draw front panel
+      offCtx.save();
       selectedShape.drawFront(offCtx, effW, effH, settings);
+      offCtx.clip();
       if (selectedShape.supportsGradients) {
         const offsetY = ((settings.frontGradientOffsetY || 0) * effH) / 100;
         const gradPoints = getGradientPoints(settings.frontGradientAngle, effW, effH, settings.frontGradientSpread, offsetY);
         const grad = offCtx.createLinearGradient(gradPoints.x0, gradPoints.y0, gradPoints.x1, gradPoints.y1);
-        settings.frontGradientStops.forEach((color, idx, arr) => {
-          grad.addColorStop(idx / (arr.length - 1 || 1), color);
-        });
+        settings.frontGradientStops.forEach((color, idx, arr) => grad.addColorStop(idx / (arr.length - 1 || 1), toOpaqueColor(color)));
         offCtx.fillStyle = grad;
       } else {
-        offCtx.fillStyle = settings.frontGradientStops[0] || '#45475a';
+        offCtx.fillStyle = toOpaqueColor(settings.frontGradientStops[0] || '#45475a');
       }
       offCtx.fill();
+      offCtx.restore();
 
       // Draw image
       drawClippedImage(offCtx, loadedImage, effW, effH, selectedShape.drawFront);
 
-      // Draw front border if supported. The back border was drawn earlier
-      // immediately after the back fill so it does not overlay the front
-      // panel and cause seams.
+      // Draw front border
       if (selectedShape.supportsBorder && settings.borderWidth > 0) {
         selectedShape.drawFront(offCtx, effW, effH, settings);
         offCtx.lineWidth = settings.borderWidth;
         if (settings.borderGradientStops && settings.borderGradientStops.length > 1) {
-            const offsetY = ((settings.borderGradientOffsetY || 0) * effH) / 100;
-            const gradPoints = getGradientPoints(settings.borderGradientAngle, effW, effH, settings.borderGradientSpread, offsetY);
-            const grad = offCtx.createLinearGradient(gradPoints.x0, gradPoints.y0, gradPoints.x1, gradPoints.y1);
-            settings.borderGradientStops.forEach((c, i, a) => grad.addColorStop(i / (a.length - 1 || 1), c));
-            offCtx.strokeStyle = grad;
+          const offsetY = ((settings.borderGradientOffsetY || 0) * effH) / 100;
+          const gradPoints = getGradientPoints(settings.borderGradientAngle, effW, effH, settings.borderGradientSpread, offsetY);
+          const grad = offCtx.createLinearGradient(gradPoints.x0, gradPoints.y0, gradPoints.x1, gradPoints.y1);
+          settings.borderGradientStops.forEach((c, i, a) => grad.addColorStop(i / (a.length - 1 || 1), c));
+          offCtx.strokeStyle = grad;
         } else {
-            offCtx.strokeStyle = settings.borderGradientStops[0] || '#cba6f7';
+          offCtx.strokeStyle = settings.borderGradientStops[0] || '#cba6f7';
         }
         offCtx.stroke();
       }
