@@ -505,16 +505,20 @@ export function drawIcon() {
       // css sizes in user (CSS) pixels
       const cssWidth = canvas.width / dpr;
       const cssHeight = canvas.height / dpr;
-      const maxShadowEffect = settings.dropShadowEnabled
-        ? settings.shadowBlur + Math.max(Math.abs(settings.shadowOffsetX), Math.abs(settings.shadowOffsetY))
-        : 0;
       const basePadding = settings.borderWidth > 0 ? settings.borderWidth : 2;
-      const shadowPadding = Math.max(basePadding, maxShadowEffect + basePadding) * 1.5;
+      const shadowBlur = settings.dropShadowEnabled ? Math.max(0, settings.shadowBlur) : 0;
+      const shadowOffsetX = settings.dropShadowEnabled ? settings.shadowOffsetX : 0;
+      const shadowOffsetY = settings.dropShadowEnabled ? settings.shadowOffsetY : 0;
+      const blurPadding = shadowBlur * 2;
+      const leftPadding = basePadding + blurPadding + Math.max(0, -shadowOffsetX);
+      const rightPadding = basePadding + blurPadding + Math.max(0, shadowOffsetX);
+      const topPadding = basePadding + blurPadding + Math.max(0, -shadowOffsetY);
+      const bottomPadding = basePadding + blurPadding + Math.max(0, shadowOffsetY);
       // Use CSS pixel dimensions for layout calculations (we'll scale contexts for DPR)
-      const effW = cssWidth - shadowPadding;
-      const effH = cssHeight - shadowPadding;
-      const translateX = shadowPadding / 2;
-      const translateY = shadowPadding / 2;
+      const effW = Math.max(10, cssWidth - (leftPadding + rightPadding));
+      const effH = Math.max(10, cssHeight - (topPadding + bottomPadding));
+      const translateX = leftPadding;
+      const translateY = topPadding;
 
       // Clear the full pixel-backed canvas
       ctx.setTransform(1, 0, 0, 1, 0, 0);
