@@ -114,3 +114,19 @@ export function bad(res: any, code: number, message: string) {
   res.setHeader('Content-Type', 'application/json');
   res.status(code).send(JSON.stringify({ error: message }));
 }
+
+export async function parseJsonBody(req: any): Promise<any> {
+  // In Vercel Node functions, req.body may be undefined; parse the stream
+  if (req.body && typeof req.body === 'object') return req.body;
+  const chunks: Buffer[] = [];
+  await new Promise<void>((resolve, reject) => {
+    req.on('data', (chunk: Buffer) => chunks.push(chunk));
+    req.on('end', () => resolve());
+    req.on('error', (err: any) => reject(err));
+  });
+  const raw = Buffer.concat(chunks).toString('utf8');
+  if (!raw) return {};
+  try { return JSON.parse(raw); } catch {
+    return {};
+  }
+}
