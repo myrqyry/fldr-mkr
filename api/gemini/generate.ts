@@ -1,5 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
-import { bad, ok } from './_shared';
+import { bad, ok, parseJsonBody } from './_shared';
+
+export const config = { runtime: 'nodejs20.x' };
 
 export default async function handler(req: any, res: any) {
   if (req.method && req.method !== 'POST') return bad(res, 405, 'Method Not Allowed');
@@ -7,7 +9,8 @@ export default async function handler(req: any, res: any) {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return bad(res, 503, 'Gemini API key not configured on server');
 
-    const { prompt, images = [], opts = {} } = (req.body ?? {});
+    const body = await parseJsonBody(req);
+    const { prompt, images = [], opts = {} } = (body ?? {});
 
     if (!prompt || (typeof prompt !== 'string' && !Array.isArray(prompt))) {
       return bad(res, 400, 'Invalid prompt format');
@@ -31,6 +34,10 @@ export default async function handler(req: any, res: any) {
     else for (const p of prompt) contents.push({ text: String(p) });
 
     const config: any = { ...(opts.config || {}) };
+    if (!config.responseMimeType) {
+      // Default to image/png so model returns inline image data when applicable
+      config.responseMimeType = 'image/png';
+    }
     if (opts.aspectRatio) {
       const imageGeneration = { ...(config.imageGeneration || {}) };
       imageGeneration.aspectRatio = opts.aspectRatio;
@@ -59,6 +66,7 @@ export default async function handler(req: any, res: any) {
 
     return ok(res, { texts, images: imagesOut });
   } catch (err: any) {
+    console.error('generate function error', err);
     return bad(res, 500, String(err?.message || err));
   }
 }
