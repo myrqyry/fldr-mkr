@@ -1,11 +1,25 @@
 // Shared helpers for Vercel serverless functions
-import { GoogleGenAI } from '@google/genai';
 import validator from 'validator';
 
-export function getAi() {
+export function getApiKey() {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY not configured');
-  return new GoogleGenAI({ apiKey });
+  return apiKey;
+}
+
+export async function callGeminiREST(apiKey: string, payload: any) {
+  const model = payload.model || 'gemini-2.0-flash-exp';
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.text();
+    throw new Error(`Gemini API error: ${res.status} ${err}`);
+  }
+  return res.json();
 }
 
 export const colorPaletteJsonSchema = {
@@ -63,22 +77,22 @@ export async function extractStructuredJson(response: any) {
   return null;
 }
 
-export async function requestColorPalette(ai: GoogleGenAI, { prompt, imageBase64 }: { prompt?: string, imageBase64?: string }) {
-  const contents: any[] = [];
+export async function requestColorPalette(apiKey: string, { prompt, imageBase64 }: { prompt?: string, imageBase64?: string }) {
+  const parts: any[] = [];
   if (imageBase64) {
     const match = /^data:(.+);base64,(.+)$/.exec(imageBase64);
     const mimeType = match ? match[1] : 'image/jpeg';
     const data = match ? match[2] : imageBase64;
-    contents.push({ inlineData: { data, mimeType } });
+    parts.push({ inlineData: { mimeType, data } });
   }
-  if (prompt) contents.push({ text: sanitizePrompt(prompt) });
+  if (prompt) parts.push({ text: sanitizePrompt(prompt) });
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash',
-    contents,
-    config: {
+  const response = await callGeminiREST(apiKey, {
+    model: 'gemini-2.0-flash-exp',
+    contents: [{ parts }],
+    generationConfig: {
       responseMimeType: 'application/json',
-      responseJsonSchema: colorPaletteJsonSchema as any,
+      responseSchema: colorPaletteJsonSchema,
       maxOutputTokens: 200,
       temperature: 0.4,
     },
