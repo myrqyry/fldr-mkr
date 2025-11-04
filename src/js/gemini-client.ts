@@ -2,6 +2,13 @@
 // with fallback to direct SDK usage (API key from Advanced section or Vite env)
 import { GoogleGenAI } from '@google/genai';
 import { getGeminiApiKey } from './gemini-api.ts';
+function getProxyBase(): string | null {
+  const override = (window as any).__GEMINI_PROXY_URL;
+  if (override && typeof override === 'string') return override.replace(/\/$/, '');
+  if (location.protocol === 'http:') return `http://${location.hostname}:5174`;
+  return null;
+}
+
 
 type GeneratePayload = { prompt: string | string[]; images?: string[]; opts?: any };
 
@@ -75,33 +82,39 @@ async function directGenerateWithGemini(payload: GeneratePayload) {
 }
 
 export async function generateWithGemini(payload: GeneratePayload) {
-  // Default to localhost:5174 for the proxy. If you run the proxy on a different
-  // port or host, set window.__GEMINI_PROXY_URL = 'http://host:port' before app init.
-  const base = (window as any).__GEMINI_PROXY_URL || `http://${location.hostname}:5174`;
-  const url = `${base.replace(/\/$/, '')}/api/gemini/generate`;
+  // Only use proxy when available and safe for current protocol
+  const base = getProxyBase();
+  const url = base ? `${base}/api/gemini/generate` : null;
   let networkError: any = null;
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
+  if (url) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
 
-    if (res.ok) return res.json();
+      if (res.ok) return res.json();
 
-    // On 5xx errors, try fallback to direct SDK usage if a client key exists
-    if (res.status >= 500) {
+      // On 5xx errors, try fallback to direct SDK usage if a client key exists
+      if (res.status >= 500) {
+        const key = getClientApiKey();
+        if (key) return directGenerateWithGemini(payload);
+      }
+
+      const text = await res.text();
+      throw new Error(`Gemini proxy error: ${res.status} ${text}`);
+    } catch (err: any) {
+      networkError = err;
+      // Network error / connection refused -> fallback if possible
       const key = getClientApiKey();
       if (key) return directGenerateWithGemini(payload);
+      throw networkError;
     }
-
-    const text = await res.text();
-    throw new Error(`Gemini proxy error: ${res.status} ${text}`);
-  } catch (err: any) {
-    networkError = err;
-    // Network error / connection refused -> fallback if possible
-    const key = getClientApiKey();
-    if (key) return directGenerateWithGemini(payload);
-    throw networkError;
   }
+
+  // No proxy (HTTPS page with no HTTPS proxy override) -> direct
+  const key = getClientApiKey();
+  if (key) return directGenerateWithGemini(payload);
+  throw new Error('Gemini proxy unavailable on HTTPS and no client API key is configured.');
 }
