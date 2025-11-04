@@ -27,5 +27,11 @@ initBadge();
 // Populate creative effect grids
 populateEffectGrids();
 
+import { initShadowToggle, debugShadowControls } from './js/shadow.ts';
+
 // Initialize the application once the DOM is fully loaded
-document.addEventListener('DOMContentLoaded', initializeApp);
+document.addEventListener('DOMContentLoaded', () => {
+    initShadowToggle();
+    initializeApp();
+    debugShadowControls();
+});

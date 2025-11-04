@@ -1,7 +1,7 @@
 // Drawing Functions
 // Contains all canvas drawing logic for the folder icon generator
 import { canvas, ctx } from './dom-elements.ts';
-import { settings, loadedImage } from './state.ts';
+import { stateManager } from './state.ts';
 import { shapeRegistry } from './shapes.ts';
 import { setMessage, hexToRgba, toOpaqueColor } from './utils.ts';
 import { renderGradientStopsUI } from './gradients.ts';
@@ -262,8 +262,9 @@ function drawClippedImage(
   image: HTMLImageElement,
   pathWidth: number,
   pathHeight: number,
-  clipPathFn: (ctx: CanvasRenderingContext2D, w: number, h: number, s: typeof settings) => void
+  clipPathFn: (ctx: CanvasRenderingContext2D, w: number, h: number, s: any) => void
 ) {
+  const { settings } = stateManager.getState();
   if (!image || !settings.currentImageOpacity || settings.currentImageOpacity === 0) return;
   // Create offscreen canvas for applying filters
   const dpr = window.devicePixelRatio || 1;
@@ -382,6 +383,7 @@ function drawClippedImage(
 }
 // Update UI controls from current state
 export function updateControlsFromState() {
+  const { settings } = stateManager.getState();
   // Shape controls - with null checks
   const strokeWidthSlider = document.getElementById('strokeWidthSlider') as HTMLInputElement | null;
   const strokeWidthValue = document.getElementById('strokeWidthValue') as HTMLElement | null;
@@ -487,6 +489,7 @@ export function drawIcon() {
     console.error('Canvas or context not available');
     return;
   }
+  const { settings, loadedImage } = stateManager.getState();
   const selectedShape = shapeRegistry.get(settings.currentShapeId);
   if (!selectedShape) {
     console.error(`Shape with id "${settings.currentShapeId}" not found.`);
@@ -637,7 +640,9 @@ export function drawIcon() {
       offCtx.restore();
 
       // Draw image
-      drawClippedImage(offCtx, loadedImage, effW, effH, selectedShape.drawFront);
+      if (loadedImage) {
+        drawClippedImage(offCtx, loadedImage, effW, effH, selectedShape.drawFront);
+      }
 
       // Draw front border
       if (selectedShape.supportsBorder && settings.borderWidth > 0) {

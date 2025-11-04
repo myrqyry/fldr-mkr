@@ -1,5 +1,5 @@
 /**
- * @file Centralized state management using Zustand for the folder icon generator app.
+ * @file Centralized state management for the folder icon generator app.
  * @module state
  */
 
@@ -191,91 +191,102 @@ export const defaultSettings: FolderIconSettings = {
   shapeSettings: {},
 };
 
-/**
- * Loads settings from local storage, merging them with defaults.
- * @returns {FolderIconSettings} The loaded or default settings.
- */
-function loadSettings(): FolderIconSettings {
-  try {
-    const stored = localStorage.getItem(SETTINGS_KEY);
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      return { ...defaultSettings, ...parsed };
+interface AppState {
+  settings: FolderIconSettings;
+  loadedImage: HTMLImageElement | null;
+  loadedImageBase64: string | null;
+  history: FolderIconSettings[];
+  currentHistoryIndex: number;
+}
+
+class StateManager {
+  private state: AppState;
+  private subscribers: Set<(state: AppState) => void> = new Set();
+
+  constructor() {
+    this.state = {
+      settings: this.loadSettings(),
+      loadedImage: null,
+      loadedImageBase64: null,
+      history: [],
+      currentHistoryIndex: -1
+    };
+  }
+
+  public getState(): Readonly<AppState> {
+    return Object.freeze({ ...this.state });
+  }
+
+  public updateSettings(newSettings: Partial<FolderIconSettings>): void {
+    const updatedSettings = { ...this.state.settings, ...newSettings };
+    this.setState({
+      ...this.state,
+      settings: updatedSettings,
+      history: [...this.state.history, updatedSettings].slice(-50), // Keep last 50 states
+      currentHistoryIndex: this.state.currentHistoryIndex + 1
+    });
+    this.saveSettingsToStorage(updatedSettings);
+  }
+
+  public setLoadedImage(image: HTMLImageElement | null, base64: string | null): void {
+    this.setState({ ...this.state, loadedImage: image, loadedImageBase64: base64 });
+  }
+
+  public resetLoadedImage(): void {
+    this.setState({
+      ...this.state,
+      loadedImage: null,
+    });
+  }
+
+
+  public resetSettingsToDefaults(): void {
+    this.updateSettings(defaultSettings);
+  }
+
+  public subscribe(callback: (state: AppState) => void): () => void {
+    this.subscribers.add(callback);
+    return () => this.subscribers.delete(callback);
+  }
+
+  private setState(newState: AppState): void {
+    this.state = newState;
+    this.notifySubscribers();
+  }
+
+  private notifySubscribers(): void {
+    this.subscribers.forEach(callback => callback(this.getState()));
+  }
+
+  private loadSettings(): FolderIconSettings {
+    try {
+      const stored = localStorage.getItem(SETTINGS_KEY);
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        return { ...defaultSettings, ...parsed };
+      }
+    } catch (error) {
+      console.error('Error loading settings:', error);
     }
-  } catch (error) {
-    console.error('Error loading settings:', error);
+    return { ...defaultSettings };
   }
-  return { ...defaultSettings };
-}
 
-/**
- * Saves the current settings object to local storage.
- * @param {FolderIconSettings} settings - The settings object to save.
- */
-function saveSettingsToStorage(settings: FolderIconSettings): void {
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch (error) {
-    console.error('Error saving settings:', error);
-  }
-}
-
-/**
- * App state management
- */
-export let settings: FolderIconSettings = loadSettings();
-export let loadedImage: HTMLImageElement | null = null;
-export let loadedImageBase64: string | null = null;
-
-/**
- * Updates the global settings object with new values and saves it to storage.
- * @param {Partial<FolderIconSettings>} newSettings - An object containing the settings to update.
- */
-export function updateSettings(newSettings: Partial<FolderIconSettings>): void {
-  settings = { ...settings, ...newSettings };
-  saveSettingsToStorage(settings);
-}
-
-/**
- * Resets the global settings object to the default values.
- */
-export function resetSettingsToDefaults(): void {
-  // Clear the existing settings object
-  for (const key in settings) {
-    if (Object.prototype.hasOwnProperty.call(settings, key)) {
-      delete settings[key];
+  private saveSettingsToStorage(settings: FolderIconSettings): void {
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    } catch (error) {
+      console.error('Error saving settings:', error);
     }
   }
-  // Assign the default settings to the existing object
-  Object.assign(settings, defaultSettings);
-  saveSettingsToStorage(settings);
 }
 
-/**
- * Sets the currently loaded image and its base64 representation in the state.
- * @param {HTMLImageElement} image - The loaded image element.
- * @param {string} base64Data - The base64-encoded string of the image.
- */
-export function setLoadedImage(image: HTMLImageElement, base64Data: string): void {
-  loadedImage = image;
-  loadedImageBase64 = base64Data;
-}
-
-/**
- * Resets the loaded image and its base64 data from the state.
- */
-export function resetLoadedImage(): void {
-  loadedImage = null;
-  loadedImageBase64 = null;
-}
-
-/**
- * Returns the current settings object.
- * @returns {FolderIconSettings} The current settings.
- */
-export function getSettings(): FolderIconSettings {
-  return settings;
-}
+export const stateManager = new StateManager();
+export const getState = () => stateManager.getState();
+export const updateSettings = (newSettings: Partial<FolderIconSettings>) => stateManager.updateSettings(newSettings);
+export const subscribe = (callback: (state: AppState) => void) => stateManager.subscribe(callback);
+export const setLoadedImage = (image: HTMLImageElement | null, base64: string | null) => stateManager.setLoadedImage(image, base64);
+export const resetLoadedImage = () => stateManager.resetLoadedImage();
+export const resetSettingsToDefaults = () => stateManager.resetSettingsToDefaults();
 
 /**
  * API Key for Gemini features (configure as needed).

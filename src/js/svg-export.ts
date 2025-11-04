@@ -1,6 +1,6 @@
 // src/js/svg-export.ts
 
-import { FolderIconSettings, loadedImageBase64 } from './state';
+import { FolderIconSettings, stateManager } from './state';
 import { shapeRegistry } from './shapes';
 
 /**
@@ -203,6 +203,7 @@ export function exportToSvg(currentSettings: FolderIconSettings): string {
     }
 
     let image = '';
+    const { loadedImageBase64 } = stateManager.getState();
     if (loadedImageBase64 && currentSettings.currentImageOpacity > 0) {
         const imageClipPathId = 'imageClipPath';
         const imageTransform = `translate(${effW / 2}, ${effH / 2}) scale(${currentSettings.imageScaleX / 100}, ${currentSettings.imageScaleY / 100}) rotate(${currentSettings.imageRotation}) translate(${currentSettings.imageOffsetX}, ${currentSettings.imageOffsetY})`;
