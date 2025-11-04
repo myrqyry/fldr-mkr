@@ -1,7 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { bad, ok, parseJsonBody } from './_shared';
 
-export const config = { runtime: 'nodejs20.x' };
+export const config = { runtime: 'nodejs' };
 
 export default async function handler(req: any, res: any) {
   if (req.method && req.method !== 'POST') return bad(res, 405, 'Method Not Allowed');

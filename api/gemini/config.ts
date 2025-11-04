@@ -1,4 +1,4 @@
-export const config = { runtime: 'nodejs20.x' };
+export const config = { runtime: 'nodejs' };
 
 export default async function handler(_req: any, res: any) {
   const hasApiKey = Boolean(process.env.GEMINI_API_KEY);
