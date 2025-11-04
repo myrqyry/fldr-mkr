@@ -191,6 +191,17 @@ export const defaultSettings: FolderIconSettings = {
   shapeSettings: {},
 };
 
+const LEGACY_SETTINGS_KEY = 'fldr-mkr-settings';
+const INTERNAL_HISTORY_LIMIT = 50;
+
+const cloneSettings = <T>(source: T): T => JSON.parse(JSON.stringify(source)) as T;
+
+const mutableSettings: FolderIconSettings = cloneSettings(defaultSettings);
+
+export const settings: FolderIconSettings = mutableSettings;
+export let loadedImage: HTMLImageElement | null = null;
+export let loadedImageBase64: string | null = null;
+
 interface AppState {
   settings: FolderIconSettings;
   loadedImage: HTMLImageElement | null;
@@ -199,50 +210,53 @@ interface AppState {
   currentHistoryIndex: number;
 }
 
-class StateManager {
-  private state: AppState;
+export class StateManager {
+  public readonly settings: FolderIconSettings = mutableSettings;
   private subscribers: Set<(state: AppState) => void> = new Set();
+  private history: FolderIconSettings[] = [];
+  private currentHistoryIndex = -1;
 
   constructor() {
-    this.state = {
-      settings: this.loadSettings(),
-      loadedImage: null,
-      loadedImageBase64: null,
-      history: [],
-      currentHistoryIndex: -1
-    };
+    const initialSettings = this.loadSettings();
+    this.replaceSettings(initialSettings);
+    this.pushHistorySnapshot();
   }
 
   public getState(): Readonly<AppState> {
-    return Object.freeze({ ...this.state });
+    return Object.freeze({
+      settings: mutableSettings,
+      loadedImage,
+      loadedImageBase64,
+      history: [...this.history],
+      currentHistoryIndex: this.currentHistoryIndex,
+    });
   }
 
   public updateSettings(newSettings: Partial<FolderIconSettings>): void {
-    const updatedSettings = { ...this.state.settings, ...newSettings };
-    this.setState({
-      ...this.state,
-      settings: updatedSettings,
-      history: [...this.state.history, updatedSettings].slice(-50), // Keep last 50 states
-      currentHistoryIndex: this.state.currentHistoryIndex + 1
-    });
-    this.saveSettingsToStorage(updatedSettings);
+    Object.assign(mutableSettings, newSettings);
+    this.pushHistorySnapshot();
+    this.saveSettingsToStorage(mutableSettings);
+    this.notifySubscribers();
   }
 
   public setLoadedImage(image: HTMLImageElement | null, base64: string | null): void {
-    this.setState({ ...this.state, loadedImage: image, loadedImageBase64: base64 });
+    loadedImage = image;
+    loadedImageBase64 = base64;
+    this.notifySubscribers();
   }
 
   public resetLoadedImage(): void {
-    this.setState({
-      ...this.state,
-      loadedImage: null,
-      loadedImageBase64: null,
-    });
+    loadedImage = null;
+    loadedImageBase64 = null;
+    this.notifySubscribers();
   }
 
-
   public resetSettingsToDefaults(): void {
-    this.updateSettings(defaultSettings);
+    const defaults = cloneSettings(defaultSettings);
+    this.replaceSettings(defaults);
+    this.pushHistorySnapshot();
+    this.saveSettingsToStorage(mutableSettings);
+    this.notifySubscribers();
   }
 
   public subscribe(callback: (state: AppState) => void): () => void {
@@ -250,31 +264,41 @@ class StateManager {
     return () => this.subscribers.delete(callback);
   }
 
-  private setState(newState: AppState): void {
-    this.state = newState;
-    this.notifySubscribers();
+  private replaceSettings(nextSettings: FolderIconSettings): void {
+    Object.assign(mutableSettings, nextSettings);
+  }
+
+  private pushHistorySnapshot(): void {
+    const snapshot = cloneSettings(mutableSettings);
+    this.history = [...this.history, snapshot].slice(-INTERNAL_HISTORY_LIMIT);
+    this.currentHistoryIndex = this.history.length - 1;
   }
 
   private notifySubscribers(): void {
-    this.subscribers.forEach(callback => callback(this.getState()));
+    const snapshot = this.getState();
+    this.subscribers.forEach((callback) => callback(snapshot));
   }
 
   private loadSettings(): FolderIconSettings {
     try {
-      const stored = localStorage.getItem(SETTINGS_KEY);
+      const stored =
+        localStorage.getItem(SETTINGS_KEY) ?? localStorage.getItem(LEGACY_SETTINGS_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
-        return { ...defaultSettings, ...parsed };
+        const defaults = cloneSettings(defaultSettings);
+        return { ...defaults, ...parsed };
       }
     } catch (error) {
       console.error('Error loading settings:', error);
     }
-    return { ...defaultSettings };
+    return cloneSettings(defaultSettings);
   }
 
-  private saveSettingsToStorage(settings: FolderIconSettings): void {
+  private saveSettingsToStorage(nextSettings: FolderIconSettings): void {
     try {
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      const serialized = JSON.stringify(nextSettings);
+      localStorage.setItem(SETTINGS_KEY, serialized);
+      localStorage.setItem(LEGACY_SETTINGS_KEY, serialized);
     } catch (error) {
       console.error('Error saving settings:', error);
     }

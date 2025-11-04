@@ -432,6 +432,15 @@ export function renderEffectControls(effectId: string) {
 
   // Special-case UI for the Gemini AI effect
   if (effect.id === 'gemini-ai') {
+    const SHAPE_ASPECT_RATIOS: Record<string, string> = {
+      folder: '16:9',
+      circle: '1:1',
+      hexagon: '1:1',
+      rectangle: '4:5',
+      phone: '9:16',
+    };
+    const DEFAULT_ASPECT_RATIO = '1:1';
+
     effectSettings.innerHTML = `
       <div class="gemini-ui space-y-2">
         <label class="text-sm">Prompt</label>
@@ -476,6 +485,13 @@ export function renderEffectControls(effectId: string) {
               payload.images = [dataUrl];
             }
           }
+
+          const aspectRatio =
+            SHAPE_ASPECT_RATIOS[settings.currentShapeId] || DEFAULT_ASPECT_RATIO;
+          payload.opts = {
+            ...(payload.opts || {}),
+            aspectRatio,
+          };
 
           const { generateWithGemini } = await import('./gemini-client.ts');
           const resp = await generateWithGemini(payload as any);
