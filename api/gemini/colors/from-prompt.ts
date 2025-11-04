@@ -1,4 +1,4 @@
-import { getAi, requestColorPalette, bad, ok, parseJsonBody } from '../_shared';
+import { getApiKey, requestColorPalette, bad, ok, parseJsonBody } from '../_shared';
 
 export const config = { runtime: 'nodejs' };
 
@@ -8,8 +8,8 @@ export default async function handler(req: any, res: any) {
     const body = await parseJsonBody(req);
     const { prompt } = (body ?? {});
     if (!prompt || typeof prompt !== 'string') return bad(res, 400, 'prompt must be a non-empty string');
-    const ai = getAi();
-    const result = await requestColorPalette(ai as any, { prompt });
+    const apiKey = getApiKey();
+    const result = await requestColorPalette(apiKey, { prompt });
     return ok(res, result);
   } catch (err: any) {
     console.error('colors/from-prompt error', err);
