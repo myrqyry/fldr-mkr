@@ -1,0 +1,14 @@
+import { getAi, requestColorPalette, bad, ok } from '../_shared';
+
+export default async function handler(req: any, res: any) {
+  if (req.method && req.method !== 'POST') return bad(res, 405, 'Method Not Allowed');
+  try {
+    const { imageBase64 } = (req.body ?? {});
+    if (!imageBase64 || typeof imageBase64 !== 'string') return bad(res, 400, 'imageBase64 must be a base64 string');
+    const ai = getAi();
+    const result = await requestColorPalette(ai as any, { imageBase64 });
+    return ok(res, result);
+  } catch (err: any) {
+    return bad(res, 500, String(err?.message || err));
+  }
+}

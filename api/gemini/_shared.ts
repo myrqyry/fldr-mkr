@@ -1,0 +1,116 @@
+// Shared helpers for Vercel serverless functions
+import { GoogleGenAI } from '@google/genai';
+import validator from 'validator';
+
+export function getAi() {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error('GEMINI_API_KEY not configured');
+  return new GoogleGenAI({ apiKey });
+}
+
+export const colorPaletteJsonSchema = {
+  type: 'object',
+  properties: {
+    colors: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'Array of 5-6 hex color codes (including # symbol)',
+    },
+    reasoning: {
+      type: 'string',
+      description: 'Brief explanation of why these colors work together',
+    },
+  },
+  required: ['colors'],
+  additionalProperties: false,
+} as const;
+
+export function sanitizePrompt(input?: string) {
+  const trimmed = (input ?? '').toString().trim();
+  if (!trimmed) return 'Suggest 5-6 modern, harmonious hex colors suitable for a stylish folder icon.';
+  const withoutLow = validator.stripLow(trimmed, true);
+  return validator.escape(withoutLow).substring(0, 2000);
+}
+
+export async function extractStructuredJson(response: any) {
+  if (!response) return null;
+  const attemptParse = (value: unknown) => {
+    if (!value) return null;
+    if (typeof value === 'string') {
+      try { return JSON.parse(value); } catch { return null; }
+    }
+    if (typeof value === 'object') return value as any;
+    return null;
+  };
+
+  if (typeof response?.text === 'string') {
+    const parsed = attemptParse(response.text);
+    if (parsed) return parsed;
+  }
+
+  const sources: any[] = [];
+  if (Array.isArray(response?.candidates)) sources.push(...response.candidates);
+  // Some SDK shapes may differ; ignore unknown containers
+  for (const c of sources) {
+    const parts = c?.content?.parts ?? [];
+    for (const part of parts) {
+      const partValue = part?.functionCall?.args ?? part?.json ?? (typeof part?.text === 'string' ? part.text : null);
+      const parsed = attemptParse(partValue);
+      if (parsed) return parsed;
+    }
+  }
+  // No further nested containers handled
+  return null;
+}
+
+export async function requestColorPalette(ai: GoogleGenAI, { prompt, imageBase64 }: { prompt?: string, imageBase64?: string }) {
+  const contents: any[] = [];
+  if (imageBase64) {
+    const match = /^data:(.+);base64,(.+)$/.exec(imageBase64);
+    const mimeType = match ? match[1] : 'image/jpeg';
+    const data = match ? match[2] : imageBase64;
+    contents.push({ inlineData: { data, mimeType } });
+  }
+  if (prompt) contents.push({ text: sanitizePrompt(prompt) });
+
+  const response = await ai.models.generateContent({
+    model: 'gemini-2.5-flash',
+    contents,
+    config: {
+      responseMimeType: 'application/json',
+      responseJsonSchema: colorPaletteJsonSchema as any,
+      maxOutputTokens: 200,
+      temperature: 0.4,
+    },
+  });
+
+  const parsed = await extractStructuredJson(response);
+  if (parsed && Array.isArray(parsed.colors)) {
+    const colors = parsed.colors.filter((c: string) => /^#[0-9A-Fa-f]{6}$/.test(c));
+    if (colors.length) return { colors, reasoning: parsed.reasoning || '' };
+  }
+  // Fallback: try to pull hex codes from text
+  const texts: string[] = [];
+  if (typeof response?.text === 'string') { texts.push(response.text); }
+  const candidates: any[] = [];
+  if (Array.isArray(response?.candidates)) candidates.push(...response.candidates);
+  for (const c of candidates) {
+    for (const p of c?.content?.parts ?? []) {
+      if (typeof p?.text === 'string') texts.push(p.text);
+    }
+  }
+  const unique = new Set<string>();
+  for (const t of texts) for (const m of (t.match(/#[0-9a-fA-F]{6}\b/g) || [])) { if (unique.size < 6) unique.add(m); }
+  if (unique.size) return { colors: Array.from(unique), reasoning: 'Extracted from textual output (fallback).' };
+  throw new Error('Gemini response missing colors array');
+}
+
+export function ok(res: any, data: any) {
+  res.setHeader('Content-Type', 'application/json');
+  res.status(200).send(JSON.stringify(data));
+}
+
+export function bad(res: any, code: number, message: string) {
+  res.setHeader('Content-Type', 'application/json');
+  res.status(code).send(JSON.stringify({ error: message }));
+}

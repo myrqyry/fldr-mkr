@@ -1,0 +1,14 @@
+import { getAi, requestColorPalette, bad, ok } from '../_shared';
+
+export default async function handler(req: any, res: any) {
+  if (req.method && req.method !== 'POST') return bad(res, 405, 'Method Not Allowed');
+  try {
+    const { prompt } = (req.body ?? {});
+    if (!prompt || typeof prompt !== 'string') return bad(res, 400, 'prompt must be a non-empty string');
+    const ai = getAi();
+    const result = await requestColorPalette(ai as any, { prompt });
+    return ok(res, result);
+  } catch (err: any) {
+    return bad(res, 500, String(err?.message || err));
+  }
+}
