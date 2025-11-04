@@ -16,10 +16,21 @@ const testApiKeyBtn = document.getElementById('testApiKey') as HTMLButtonElement
 const clearApiKeyBtn = document.getElementById('clearApiKey') as HTMLButtonElement | null;
 const apiKeyStatus = document.getElementById('apiKeyStatus') as HTMLElement | null;
 
-const proxyBase = (window as any).__GEMINI_PROXY_URL || `http://${location.hostname}:5174`;
-const buildProxyUrl = (path: string) => {
-  const normalizedBase = proxyBase.replace(/\/$/, '');
-  return `${normalizedBase}${path.startsWith('/') ? path : `/${path}`}`;
+function getProxyBase(): string | null {
+  const override = (window as any).__GEMINI_PROXY_URL;
+  if (override && typeof override === 'string') return override.replace(/\/$/, '');
+  // Only use the localhost dev proxy automatically when on http (local dev)
+  if (location.protocol === 'http:') {
+    return `http://${location.hostname}:5174`;
+  }
+  // On https pages, avoid mixed content unless an https proxy URL override is provided
+  return null;
+}
+
+const buildProxyUrl = (path: string): string | null => {
+  const base = getProxyBase();
+  if (!base) return null;
+  return `${base}${path.startsWith('/') ? path : `/${path}`}`;
 };
 
 let serverHasApiKey = false;
@@ -73,7 +84,9 @@ function applyServerKeyState() {
 
 const serverConfigPromise = (async () => {
   try {
-    const response = await fetch(buildProxyUrl('/api/gemini/config'));
+    const url = buildProxyUrl('/api/gemini/config');
+    if (!url) return; // No proxy available/safe in this environment
+    const response = await fetch(url);
     if (response.ok) {
       const data = await response.json();
       serverHasApiKey = Boolean(data?.hasApiKey);
@@ -299,7 +312,9 @@ export function isGeminiApiKeyConfigured(): boolean {
 }
 
 async function callGeminiProxy<T>(path: string, payload: Record<string, unknown>): Promise<T> {
-  const response = await fetch(buildProxyUrl(path), {
+  const url = buildProxyUrl(path);
+  if (!url) throw new Error('Gemini proxy is not available over HTTPS. Use a client API key.');
+  const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
