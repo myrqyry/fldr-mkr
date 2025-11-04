@@ -31,11 +31,8 @@ export function initCollapsibleMenus() {
         // Initialize content element styles if not already done
         if (!(content as any)._collapsibleInit) {
           content.setAttribute('aria-hidden', 'true');
-          // Remove inline styles and use CSS classes instead
-          content.style.overflow = 'hidden';
-          content.style.display = 'none';
-          content.style.height = '0';
-          content.style.opacity = '0';
+          // Let CSS and GSAP handle the initial state.
+          // Removing all inline style manipulations.
           (content as any)._collapsibleInit = true;
         }
 

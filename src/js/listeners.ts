@@ -13,12 +13,12 @@ import { updateControlsFromState, resetTransformValues, animateMessageArea } fro
 import { drawIcon } from './drawing.ts';
 import { shapeRegistry } from './shapes.ts';
 import { shadowToggle } from './dom-elements.ts';
-import { settings, loadedImage } from './state.ts';
+import { stateManager } from './state.ts';
 import { renderGradientStopsUI, updateGradientPreview } from './gradients.ts';
 type GradientType = 'front' | 'back' | 'border';
 import { renderShadowControls } from './shadow.ts';
 import { updateCustomPresetsUI, loadPreset, saveCurrentAsPreset, importPreset, exportPreset } from './presets.ts';
-import { loadSettings, saveSettings, debounce, setMessage } from './utils.ts';
+import { debounce, setMessage } from './utils.ts';
 import { setupHarmonyControls } from './harmony.ts';
 import { setupGeminiApiControls } from './gemini-api.ts';
 import { downloadIcon } from './download.ts';
@@ -41,14 +41,13 @@ function setupShadowToggle() {
     }
 
     // Set initial state
-    toggle.checked = settings.dropShadowEnabled;
+    toggle.checked = stateManager.getState().settings.dropShadowEnabled;
 
     // Helper to update state
     function setShadowEnabled(val: boolean) {
       try {
-        settings.dropShadowEnabled = val;
+        stateManager.updateSettings({ dropShadowEnabled: val });
         if (toggle) toggle.checked = val;
-        saveSettings();
         renderShadowControls();
         drawIcon();
         logger.log(`🔔 Shadow ${val ? 'enabled' : 'disabled'}`);
@@ -97,9 +96,8 @@ export function setupGradientControls() {
           angleSlider.addEventListener('input', () => {
             try {
               if (angleValueEl) angleValueEl.textContent = `${angleSlider.value}°`;
-              settings[`${type}GradientAngle`] = parseInt(angleSlider.value, 10);
+              stateManager.updateSettings({ [`${type}GradientAngle`]: parseInt(angleSlider.value, 10) });
               updateGradientPreview(type); // Update preview immediately
-              saveSettings();
               drawIcon();
             } catch (error) {
               console.error(`Error updating ${type} gradient angle:`, error);
@@ -112,9 +110,8 @@ export function setupGradientControls() {
           spreadSlider.addEventListener('input', () => {
             try {
               if (spreadValueEl) spreadValueEl.textContent = `${spreadSlider.value}%`;
-              settings[`${type}GradientSpread`] = parseInt(spreadSlider.value, 10);
+              stateManager.updateSettings({ [`${type}GradientSpread`]: parseInt(spreadSlider.value, 10) });
               updateGradientPreview(type); // Update preview immediately
-              saveSettings();
               drawIcon();
             } catch (error) {
               console.error(`Error updating ${type} gradient spread:`, error);
@@ -127,9 +124,8 @@ export function setupGradientControls() {
           offsetSlider.addEventListener('input', () => {
             try {
               if (offsetValueEl) offsetValueEl.textContent = `${offsetSlider.value}px`;
-              settings[`${type}GradientOffsetY`] = parseInt(offsetSlider.value, 10);
+              stateManager.updateSettings({ [`${type}GradientOffsetY`]: parseInt(offsetSlider.value, 10) });
               updateGradientPreview(type); // Update preview immediately
-              saveSettings();
               drawIcon();
             } catch (error) {
               console.error(`Error updating ${type} gradient offset:`, error);
@@ -224,8 +220,7 @@ function setupSimpleSliderListener(
     const debouncedUpdate = debounce(() => {
       const sliderEl = slider as HTMLInputElement;
       valueDisplay.textContent = sliderEl.value;
-      settings[settingKey] = isPercent ? parseInt(sliderEl.value) / 100 : parseInt(sliderEl.value);
-      saveSettings();
+      stateManager.updateSettings({ [settingKey]: isPercent ? parseInt(sliderEl.value) / 100 : parseInt(sliderEl.value) });
       drawIcon();
     }, 100); // 100ms debounce
 
@@ -286,16 +281,14 @@ export function setupControlListeners() {
 
   if (imageWarpModeSelect) {
     imageWarpModeSelect.addEventListener('change', () => {
-      settings.imageWarpMode = imageWarpModeSelect.value;
-      saveSettings();
+      stateManager.updateSettings({ imageWarpMode: imageWarpModeSelect.value });
       drawIcon();
     });
   }
 
   if (imageFolderAlignmentCheckbox) {
     imageFolderAlignmentCheckbox.addEventListener('change', () => {
-      settings.imageFolderAlignment = imageFolderAlignmentCheckbox.checked;
-      saveSettings();
+      stateManager.updateSettings({ imageFolderAlignment: imageFolderAlignmentCheckbox.checked });
       drawIcon();
     });
   }
@@ -307,12 +300,11 @@ export function setupControlListeners() {
           ? 'change'
           : 'input';
       el.addEventListener(eventType, () => {
-        if (el.id === 'imageFitSelect') settings.imageFit = (el as HTMLSelectElement).value;
+        if (el.id === 'imageFitSelect') stateManager.updateSettings({ imageFit: (el as HTMLSelectElement).value });
         else if (el.id === 'blendModeSelect')
-          settings.currentBlendMode = (el as HTMLSelectElement).value;
+          stateManager.updateSettings({ currentBlendMode: (el as HTMLSelectElement).value });
         else if (el.id === 'shadowColorPicker')
-          settings.shadowColor = (el as HTMLInputElement).value;
-        saveSettings();
+          stateManager.updateSettings({ shadowColor: (el as HTMLInputElement).value });
         drawIcon();
       });
     }
@@ -506,12 +498,12 @@ export function setupEnhancedFeatures() {
 
   if (exportSvgButton) {
     exportSvgButton.addEventListener('click', () => {
-      const svgString = exportToSvg(settings);
+      const svgString = exportToSvg(stateManager.getState().settings);
       const blob = new Blob([svgString], { type: 'image/svg+xml' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${settings.currentShapeId}-icon.svg`;
+      a.download = `${stateManager.getState().settings.currentShapeId}-icon.svg`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -671,7 +663,7 @@ function updateCanvasSize() {
   canvas.style.maxHeight = '100%';
 
   // Redraw if canvas is visible and has content
-  if (!canvas.classList.contains('hidden') && loadedImage) {
+  if (!canvas.classList.contains('hidden') && stateManager.getState().loadedImage) {
     setTimeout(() => drawIcon(), 100);
   }
 }
@@ -713,14 +705,6 @@ function enhanceAccessibility() {
 
 export function initializeApp() {
   console.log('🚀 Initializing application...');
-  try {
-    console.log('Loading settings...');
-    loadSettings();
-    console.log('✅ Settings loaded');
-  } catch (e) {
-    console.error('❌ Error loading settings:', (e as Error).message);
-  }
-
   try {
     console.log('Updating controls from state...');
     updateControlsFromState();
@@ -934,7 +918,7 @@ function populateShapeGrid(category: string = 'basic') {
 
   shapes.forEach(shape => {
     const shapeItem = document.createElement('div');
-    shapeItem.className = `shape-item ${settings.currentShapeId === shape.id ? 'active' : ''}`;
+    shapeItem.className = `shape-item ${stateManager.getState().settings.currentShapeId === shape.id ? 'active' : ''}`;
     shapeItem.dataset.shapeId = shape.id;
     shapeItem.innerHTML = `
       <div class="shape-preview">${shape.preview}</div>
@@ -977,8 +961,7 @@ function setupShapeSelector() {
       if (target) {
         const shapeId = (target as HTMLElement).dataset.shapeId;
         if (shapeId) {
-          settings.currentShapeId = shapeId;
-          saveSettings(); // Save the new shape choice
+          stateManager.updateSettings({ currentShapeId: shapeId });
           drawIcon();
           // Update active class
           shapeGrid.querySelectorAll('.shape-item').forEach(item => {
@@ -995,5 +978,5 @@ function setupShapeSelector() {
   populateShapeGrid();
 
   // Initial check for folder-specific controls visibility
-  updateFolderControlsVisibility(settings.currentShapeId);
+  updateFolderControlsVisibility(stateManager.getState().settings.currentShapeId);
 }
