@@ -727,7 +727,7 @@
                     <div class="text-xs text-[var(--subtext0)] mb-3">
                         Add custom text overlay to your folder icon
                     </div>
-                    <div class="space-y-3">
+                    <form id="geminiApiKeyForm" class="space-y-3" novalidate autocomplete="off" onsubmit="return false;">
                         <div class="flex items-center justify-between">
                             <label for="textOverlayToggle" class="text-xs font-medium text-[var(--subtext1)]">
                                 Enable Text Overlay
@@ -860,7 +860,7 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </form>
                 </div>
                 
                 <!-- Badge Overlay -->
@@ -1082,6 +1082,8 @@
                                 <input 
                                     type="password" 
                                     id="geminiApiKey" 
+                                    name="geminiApiKey"
+                                    form="geminiApiKeyForm"
                                     class="w-full px-3 py-2 text-sm bg-[var(--surface0)] border border-[var(--surface1)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--lavender)] focus:border-transparent transition-all duration-200"
                                     placeholder="Enter your Gemini API key..."
                                     autocomplete="off"
@@ -1098,18 +1100,21 @@
                         </div>
                         <div class="flex gap-2">
                             <button 
+                                type="button"
                                 id="saveApiKey" 
                                 class="gemini-button flex-1 text-xs py-2 px-3"
                             >
                                 💾 Save Key
                             </button>
                             <button 
+                                type="button"
                                 id="testApiKey" 
                                 class="gemini-button flex-1 text-xs py-2 px-3"
                             >
                                 🧪 Test Connection
                             </button>
                             <button 
+                                type="button"
                                 id="clearApiKey" 
                                 class="text-xs py-2 px-3 rounded bg-[var(--surface1)] hover:bg-[var(--red)] hover:text-white transition-all duration-200"
                             >

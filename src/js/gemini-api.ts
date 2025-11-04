@@ -1,6 +1,6 @@
 // Gemini API Integration using Official @google/genai SDK
 // Updated to use modern SDK patterns as per https://github.com/googleapis/js-genai
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI } from '@google/genai';
 import { setMessage } from './utils.ts';
 
 const GEMINI_API_KEY_STORAGE = 'gemini_api_key_session';
@@ -16,10 +16,83 @@ const testApiKeyBtn = document.getElementById('testApiKey') as HTMLButtonElement
 const clearApiKeyBtn = document.getElementById('clearApiKey') as HTMLButtonElement | null;
 const apiKeyStatus = document.getElementById('apiKeyStatus') as HTMLElement | null;
 
+const proxyBase = (window as any).__GEMINI_PROXY_URL || `http://${location.hostname}:5174`;
+const buildProxyUrl = (path: string) => {
+  const normalizedBase = proxyBase.replace(/\/$/, '');
+  return `${normalizedBase}${path.startsWith('/') ? path : `/${path}`}`;
+};
+
+let serverHasApiKey = false;
+
+const colorPaletteJsonSchema = {
+  type: 'object',
+  properties: {
+    colors: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'Array of 5-6 hex color codes (including # symbol)',
+    },
+    reasoning: {
+      type: 'string',
+      description: 'Brief explanation of why these colors work well together',
+    },
+  },
+  required: ['colors'],
+  additionalProperties: false,
+} as const;
+
+function applyServerKeyState() {
+  if (!apiKeyInput) return;
+
+  apiKeyInput.disabled = serverHasApiKey;
+  if (serverHasApiKey) {
+    apiKeyInput.value = '';
+    apiKeyInput.placeholder = 'Using server-configured API key';
+    if (saveApiKeyBtn) saveApiKeyBtn.disabled = true;
+    if (testApiKeyBtn) testApiKeyBtn.disabled = false;
+    if (clearApiKeyBtn) clearApiKeyBtn.disabled = false;
+    if (toggleVisibilityBtn) toggleVisibilityBtn.disabled = true;
+    if (eyeIcon) eyeIcon.textContent = '👁️';
+    if (apiKeyStatus) {
+      apiKeyStatus.textContent = '🔒 Server API key detected via environment variables';
+      apiKeyStatus.className =
+        'text-xs text-[var(--green)] bg-[var(--green)]/10 px-2 py-1 rounded border border-[var(--green)]/20';
+      apiKeyStatus.classList.remove('hidden');
+    }
+  } else {
+    apiKeyInput.placeholder = 'Enter your Gemini API key...';
+    if (saveApiKeyBtn) saveApiKeyBtn.disabled = false;
+    if (testApiKeyBtn) testApiKeyBtn.disabled = false;
+    if (clearApiKeyBtn) clearApiKeyBtn.disabled = false;
+    if (toggleVisibilityBtn) toggleVisibilityBtn.disabled = false;
+    if (apiKeyStatus) {
+      apiKeyStatus.classList.add('hidden');
+    }
+  }
+}
+
+const serverConfigPromise = (async () => {
+  try {
+    const response = await fetch(buildProxyUrl('/api/gemini/config'));
+    if (response.ok) {
+      const data = await response.json();
+      serverHasApiKey = Boolean(data?.hasApiKey);
+    }
+  } catch (error) {
+    console.warn('Unable to fetch Gemini proxy configuration', error);
+  } finally {
+    applyServerKeyState();
+    window.dispatchEvent(new CustomEvent('geminiApiKeyChanged'));
+  }
+})();
+
 /**
  * Loads the Gemini API key from local storage and populates the input field.
  */
 export function loadGeminiApiKey() {
+  if (serverHasApiKey) {
+    return;
+  }
   try {
     const savedKey = sessionStorage.getItem(GEMINI_API_KEY_STORAGE);
     if (savedKey && apiKeyInput) {
@@ -37,6 +110,10 @@ export function loadGeminiApiKey() {
  * Saves the Gemini API key from the input field to local storage after validation.
  */
 function saveGeminiApiKey() {
+  if (serverHasApiKey) {
+    updateApiKeyStatus('ℹ️ Server-provided API key in use. No need to save a local key.', 'info');
+    return;
+  }
   const apiKey = apiKeyInput?.value?.trim();
 
   if (!apiKey || apiKey.startsWith('***')) {
@@ -67,6 +144,11 @@ function saveGeminiApiKey() {
  * Updates the status message with the result of the test.
  */
 async function testGeminiApiKey() {
+  if (serverHasApiKey) {
+    updateApiKeyStatus('✅ Server API key is active via proxy.', 'success');
+    setMessage('🤖 Gemini proxy is using the server API key.', 'success');
+    return;
+  }
   const apiKey = apiKeyInput?.value?.trim();
 
   if (!apiKey) {
@@ -117,11 +199,17 @@ async function testGeminiApiKey() {
 function clearGeminiApiKey() {
   if (apiKeyInput) {
     apiKeyInput.value = '';
+    apiKeyInput.removeAttribute('data-has-key');
   }
 
   try {
     sessionStorage.removeItem(GEMINI_API_KEY_STORAGE);
-    updateApiKeyStatus('🗑️ API key cleared', 'info');
+    updateApiKeyStatus(
+      serverHasApiKey
+        ? 'ℹ️ Local API key cleared. Server key is still active via proxy.'
+        : '🗑️ API key cleared',
+      'info'
+    );
     setMessage('🔑 Gemini API key cleared', 'info');
 
     // Dispatch custom event to notify other modules
@@ -129,12 +217,15 @@ function clearGeminiApiKey() {
   } catch (error) {
     console.error('Error clearing API key:', error);
   }
+
+  applyServerKeyState();
 }
 
 /**
  * Toggles the visibility of the API key input field between 'text' and 'password'.
  */
 function toggleApiKeyVisibility() {
+  if (serverHasApiKey) return;
   if (!apiKeyInput || !eyeIcon) return;
 
   if (apiKeyInput.type === 'password') {
@@ -204,7 +295,86 @@ export function getGeminiApiKey(): string | null {
  */
 export function isGeminiApiKeyConfigured(): boolean {
   const key = getGeminiApiKey();
-  return key !== null && key.trim().length > 0;
+  return serverHasApiKey || (key !== null && key.trim().length > 0);
+}
+
+async function callGeminiProxy<T>(path: string, payload: Record<string, unknown>): Promise<T> {
+  const response = await fetch(buildProxyUrl(path), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  const text = await response.text();
+  if (!response.ok) {
+    throw new Error(text || 'Gemini proxy request failed');
+  }
+
+  try {
+    return JSON.parse(text) as T;
+  } catch (error) {
+    throw new Error(text || 'Failed to parse Gemini proxy response');
+  }
+}
+
+function sanitizePromptForSchema(prompt: string) {
+  return prompt.trim().slice(0, 2000);
+}
+
+async function extractStructuredJson(response: any) {
+  const attemptParse = (value: unknown) => {
+    if (!value) return null;
+    if (typeof value === 'string') {
+      try {
+        return JSON.parse(value);
+      } catch {
+        return null;
+      }
+    }
+    if (typeof value === 'object') {
+      return value;
+    }
+    return null;
+  };
+
+  if (typeof response?.text === 'string') {
+    const parsed = attemptParse(response.text);
+    if (parsed) return parsed;
+  } else if (typeof response?.text === 'function') {
+    try {
+      const textValue = await response.text();
+      const parsed = attemptParse(textValue);
+      if (parsed) return parsed;
+    } catch (err) {
+      console.warn('Gemini response text() failed', err);
+    }
+  }
+
+  const candidateSources: any[] = [];
+  if (Array.isArray(response?.candidates)) {
+    candidateSources.push(...response.candidates);
+  }
+  if (Array.isArray(response?.response?.candidates)) {
+    candidateSources.push(...response.response.candidates);
+  }
+
+  for (const candidate of candidateSources) {
+    const parts = candidate?.content?.parts ?? [];
+    for (const part of parts) {
+      const partValue =
+        part?.functionCall?.args ??
+        part?.json ??
+        (typeof part?.text === 'string' ? part.text : null);
+      const parsed = attemptParse(partValue);
+      if (parsed) return parsed;
+    }
+  }
+
+  if (response?.response && response.response !== response) {
+    return extractStructuredJson(response.response);
+  }
+
+  return null;
 }
 
 /**
@@ -214,6 +384,21 @@ export function isGeminiApiKeyConfigured(): boolean {
  * @throws {Error} If the API key is not configured, or if the API call fails.
  */
 export async function suggestColorsFromImage(imageBase64: string): Promise<string[]> {
+  await serverConfigPromise;
+
+  if (serverHasApiKey) {
+    const result = await callGeminiProxy<{ colors: string[] }>(
+      '/api/gemini/colors/from-image',
+      { imageBase64 }
+    );
+
+    if (!result?.colors?.length) {
+      throw new Error('Gemini proxy returned no colors');
+    }
+
+    return result.colors;
+  }
+
   const apiKey = getGeminiApiKey();
 
   if (!apiKey) {
@@ -243,34 +428,17 @@ export async function suggestColorsFromImage(imageBase64: string): Promise<strin
       ],
       config: {
         responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            colors: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.STRING,
-              },
-              description: 'Array of 5-6 hex color codes (including # symbol)',
-            },
-            reasoning: {
-              type: Type.STRING,
-              description: 'Brief explanation of why these colors work well together',
-            },
-          },
-          required: ['colors'],
-        },
+        responseJsonSchema: colorPaletteJsonSchema,
         maxOutputTokens: 200,
         temperature: 0.4,
       },
     });
 
-    // Parse the JSON response (guaranteed to be valid JSON with responseSchema)
-    if (!response.text) {
-      throw new Error('No response text from AI');
-    }
+    const result = await extractStructuredJson(response);
 
-    const result = JSON.parse(response.text);
+    if (!result || typeof result !== 'object') {
+      throw new Error('Failed to parse AI response');
+    }
 
     if (!result.colors || !Array.isArray(result.colors) || result.colors.length === 0) {
       throw new Error('No colors returned from AI');
@@ -312,79 +480,78 @@ export async function suggestColorsFromImage(imageBase64: string): Promise<strin
  * @throws {Error} If the API key is not configured, or if the API call fails.
  */
 export async function suggestColorsFromPrompt(prompt: string): Promise<string[]> {
-    const apiKey = getGeminiApiKey();
+  await serverConfigPromise;
 
-    if (!apiKey) {
-        throw new Error(
-            'No API key configured. Please add your Gemini API key in the Advanced section.'
-        );
+  if (serverHasApiKey) {
+    const result = await callGeminiProxy<{ colors: string[] }>(
+      '/api/gemini/colors/from-prompt',
+      { prompt }
+    );
+
+    if (!result?.colors?.length) {
+      throw new Error('Gemini proxy returned no colors');
     }
 
-    try {
-        const ai = new GoogleGenAI({ apiKey });
+    return result.colors;
+  }
 
-        const response = await ai.models.generateContent({
-            model: 'gemini-2.5-flash',
-            contents: `Suggest 5-6 beautiful, harmonious hex colors for a folder icon based on the following prompt: "${prompt}". The colors should be modern, visually appealing, and create good contrast.`,
-            config: {
-                responseMimeType: 'application/json',
-                responseSchema: {
-                    type: Type.OBJECT,
-                    properties: {
-                        colors: {
-                            type: Type.ARRAY,
-                            items: {
-                                type: Type.STRING,
-                            },
-                            description: 'Array of 5-6 hex color codes (including # symbol)',
-                        },
-                        reasoning: {
-                            type: Type.STRING,
-                            description: 'Brief explanation of why these colors work well together',
-                        },
-                    },
-                    required: ['colors'],
-                },
-                maxOutputTokens: 200,
-                temperature: 0.4,
-            },
-        });
+  const apiKey = getGeminiApiKey();
 
-        if (!response.text) {
-            throw new Error('No response text from AI');
-        }
+  if (!apiKey) {
+    throw new Error(
+      'No API key configured. Please add your Gemini API key in the Advanced section.'
+    );
+  }
 
-        const result = JSON.parse(response.text);
+  try {
+    const ai = new GoogleGenAI({ apiKey });
 
-        if (!result.colors || !Array.isArray(result.colors) || result.colors.length === 0) {
-            throw new Error('No colors returned from AI');
-        }
+    const response = await ai.models.generateContent({
+      model: 'gemini-2.5-flash',
+      contents: `Suggest 5-6 beautiful, harmonious hex colors for a folder icon based on the following prompt: "${sanitizePromptForSchema(prompt)}". The colors should be modern, visually appealing, and create good contrast.`,
+      config: {
+        responseMimeType: 'application/json',
+        responseJsonSchema: colorPaletteJsonSchema,
+        maxOutputTokens: 200,
+        temperature: 0.4,
+      },
+    });
 
-        const validColors = result.colors.filter((color: string) => /^#[0-9A-Fa-f]{6}$/.test(color));
+    const result = await extractStructuredJson(response);
 
-        if (validColors.length === 0) {
-            throw new Error('No valid hex colors returned from AI');
-        }
-
-        console.log('AI Color Suggestions:', {
-            colors: validColors,
-            reasoning: result.reasoning || 'N/A',
-        });
-
-        return validColors;
-    } catch (error: any) {
-        console.error('Error suggesting colors from prompt:', error);
-
-        if (error.message?.includes('API key')) {
-            throw new Error('Invalid API key. Please check your configuration.');
-        } else if (error.message?.includes('quota') || error.message?.includes('limit')) {
-            throw new Error('API quota exceeded. Please try again later or check your usage limits.');
-        } else if (error.message?.includes('model')) {
-            throw new Error('Model not available. Please ensure you have access to Gemini 2.5 Flash.');
-        } else {
-            throw new Error(error.message || 'Failed to get AI color suggestions');
-        }
+    if (!result || typeof result !== 'object') {
+      throw new Error('Failed to parse AI response');
     }
+
+    if (!result.colors || !Array.isArray(result.colors) || result.colors.length === 0) {
+      throw new Error('No colors returned from AI');
+    }
+
+    const validColors = result.colors.filter((color: string) => /^#[0-9A-Fa-f]{6}$/.test(color));
+
+    if (validColors.length === 0) {
+      throw new Error('No valid hex colors returned from AI');
+    }
+
+    console.log('AI Color Suggestions:', {
+      colors: validColors,
+      reasoning: result.reasoning || 'N/A',
+    });
+
+    return validColors;
+  } catch (error: any) {
+    console.error('Error suggesting colors from prompt:', error);
+
+    if (error.message?.includes('API key')) {
+      throw new Error('Invalid API key. Please check your configuration.');
+    } else if (error.message?.includes('quota') || error.message?.includes('limit')) {
+      throw new Error('API quota exceeded. Please try again later or check your usage limits.');
+    } else if (error.message?.includes('model')) {
+      throw new Error('Model not available. Please ensure you have access to Gemini 2.5 Flash.');
+    } else {
+      throw new Error(error.message || 'Failed to get AI color suggestions');
+    }
+  }
 }
 
 /**
@@ -411,6 +578,10 @@ export function setupGeminiApiControls() {
 
   // Load saved key
   loadGeminiApiKey();
+
+  void serverConfigPromise.then(() => {
+    applyServerKeyState();
+  });
 
   console.log('✅ Gemini API controls setup complete');
 }
