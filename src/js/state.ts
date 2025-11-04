@@ -236,6 +236,7 @@ class StateManager {
     this.setState({
       ...this.state,
       loadedImage: null,
+      loadedImageBase64: null,
     });
   }
 
