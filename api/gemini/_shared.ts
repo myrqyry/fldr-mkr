@@ -116,17 +116,30 @@ export function bad(res: any, code: number, message: string) {
 }
 
 export async function parseJsonBody(req: any): Promise<any> {
-  // In Vercel Node functions, req.body may be undefined; parse the stream
-  if (req.body && typeof req.body === 'object') return req.body;
-  const chunks: Buffer[] = [];
-  await new Promise<void>((resolve, reject) => {
-    req.on('data', (chunk: Buffer) => chunks.push(chunk));
-    req.on('end', () => resolve());
-    req.on('error', (err: any) => reject(err));
-  });
-  const raw = Buffer.concat(chunks).toString('utf8');
-  if (!raw) return {};
-  try { return JSON.parse(raw); } catch {
-    return {};
+  // In Vercel Node functions, req.body is usually already parsed
+  if (req.body && typeof req.body === 'object') {
+    console.log('Using pre-parsed req.body');
+    return req.body;
   }
+  // Fallback: manual stream parsing
+  console.log('Manually parsing request body');
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk: Buffer) => chunks.push(chunk));
+    req.on('end', () => {
+      const raw = Buffer.concat(chunks).toString('utf8');
+      if (!raw) return resolve({});
+      try { 
+        const parsed = JSON.parse(raw);
+        resolve(parsed);
+      } catch (err) {
+        console.error('JSON parse error', err);
+        resolve({});
+      }
+    });
+    req.on('error', (err: any) => {
+      console.error('Request stream error', err);
+      reject(err);
+    });
+  });
 }

@@ -1,15 +1,26 @@
 import { GoogleGenAI } from '@google/genai';
 import { bad, ok, parseJsonBody } from './_shared';
 
-export const config = { runtime: 'nodejs' };
+export const config = { 
+  runtime: 'nodejs',
+  maxDuration: 60,
+  // Vercel body size limit
+  bodyParser: { sizeLimit: '10mb' }
+};
 
 export default async function handler(req: any, res: any) {
   if (req.method && req.method !== 'POST') return bad(res, 405, 'Method Not Allowed');
   try {
+    console.log('Generate: starting handler');
     const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) return bad(res, 503, 'Gemini API key not configured on server');
+    if (!apiKey) {
+      console.error('Generate: GEMINI_API_KEY not set');
+      return bad(res, 503, 'Gemini API key not configured on server');
+    }
 
+    console.log('Generate: parsing body');
     const body = await parseJsonBody(req);
+    console.log('Generate: body parsed', { hasPrompt: !!body?.prompt, imageCount: body?.images?.length || 0 });
     const { prompt, images = [], opts = {} } = (body ?? {});
 
     if (!prompt || (typeof prompt !== 'string' && !Array.isArray(prompt))) {
@@ -19,7 +30,14 @@ export default async function handler(req: any, res: any) {
       return bad(res, 400, 'Invalid images format or too many images');
     }
 
-    const ai = new GoogleGenAI({ apiKey });
+    console.log('Generate: initializing SDK');
+    let ai;
+    try {
+      ai = new GoogleGenAI({ apiKey });
+    } catch (sdkErr: any) {
+      console.error('Generate: SDK initialization failed', sdkErr);
+      return bad(res, 500, 'Failed to initialize AI SDK: ' + sdkErr.message);
+    }
     const contents: any[] = [];
 
     for (const b64 of images) {
@@ -44,11 +62,13 @@ export default async function handler(req: any, res: any) {
       config.imageGeneration = imageGeneration;
     }
 
+    console.log('Generate: calling Gemini API', { model: opts.model || 'gemini-2.5-flash-image-preview', contentCount: contents.length });
     const response = await ai.models.generateContent({
       model: opts.model || 'gemini-2.5-flash-image-preview',
       contents,
       ...(Object.keys(config).length ? { config } : {}),
     });
+    console.log('Generate: got response from Gemini');
 
     const parts = (response as any).candidates?.[0]?.content?.parts || [];
     const imagesOut: string[] = [];
