@@ -20,10 +20,9 @@ function getProxyBase(): string | null {
   const override = (window as any).__GEMINI_PROXY_URL;
   if (override && typeof override === 'string') return override.replace(/\/$/, '');
   // Only use the localhost dev proxy automatically when on http (local dev)
-  if (location.protocol === 'http:') {
-    return `http://${location.hostname}:5174`;
-  }
-  // On https pages, avoid mixed content unless an https proxy URL override is provided
+  if (location.protocol === 'http:') return `http://${location.hostname}:5174`;
+  // On https, default to same-origin serverless /api
+  if (location.protocol === 'https:') return '';
   return null;
 }
 
