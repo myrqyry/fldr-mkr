@@ -6,7 +6,7 @@ function getProxyBase(): string | null {
   const override = (window as any).__GEMINI_PROXY_URL;
   if (override && typeof override === 'string') return override.replace(/\/$/, '');
   if (location.protocol === 'http:') return `http://${location.hostname}:5174`;
-  if (location.protocol === 'https:') return '';
+  if (location.protocol === 'https:') return window.location.origin;
   return null;
 }
 

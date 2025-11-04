@@ -22,7 +22,7 @@ function getProxyBase(): string | null {
   // Only use the localhost dev proxy automatically when on http (local dev)
   if (location.protocol === 'http:') return `http://${location.hostname}:5174`;
   // On https, default to same-origin serverless /api
-  if (location.protocol === 'https:') return '';
+  if (location.protocol === 'https:') return window.location.origin;
   return null;
 }
 
