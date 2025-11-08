@@ -176,7 +176,7 @@ async function testGeminiApiKey() {
 
     // Test with a simple request
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-2.5-flash-image',
       contents: 'Hello! Please respond with just "OK" to confirm the connection.',
       config: {
         maxOutputTokens: 10,
@@ -521,7 +521,7 @@ export async function suggestColorsFromPrompt(prompt: string): Promise<string[]>
     const ai = new GoogleGenAI({ apiKey });
 
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-2.5-flash-image',
       contents: `Suggest 5-6 beautiful, harmonious hex colors for a folder icon based on the following prompt: "${sanitizePromptForSchema(prompt)}". The colors should be modern, visually appealing, and create good contrast.`,
       config: {
         responseMimeType: 'application/json',
@@ -564,6 +564,87 @@ export async function suggestColorsFromPrompt(prompt: string): Promise<string[]>
       throw new Error('Model not available. Please ensure you have access to Gemini 2.5 Flash.');
     } else {
       throw new Error(error.message || 'Failed to get AI color suggestions');
+    }
+  }
+}
+
+export async function generateImage(
+  prompt: string | string[],
+  images: string[] = [],
+  opts: { config?: any; model?: string } = {}
+): Promise<{ texts: string[]; images: string[] }> {
+  await serverConfigPromise;
+
+  if (serverHasApiKey) {
+    const result = await callGeminiProxy<{ texts: string[]; images: string[] }>(
+      '/api/gemini/generate',
+      { prompt, images, opts }
+    );
+
+    if (!result?.images?.length && !result?.texts?.length) {
+      throw new Error('Gemini proxy returned no images or text');
+    }
+
+    return result;
+  }
+
+  const apiKey = getGeminiApiKey();
+
+  if (!apiKey) {
+    throw new Error(
+      'No API key configured. Please add your Gemini API key in the Advanced section.'
+    );
+  }
+
+  try {
+    const ai = new GoogleGenAI({ apiKey });
+
+    const requestParts: any[] = [];
+    for (const b64 of images) {
+      const match = /^data:(.+);base64,(.+)$/.exec(b64);
+      const mimeType = match ? match[1] : 'image/png';
+      const data = match ? match[2] : b64;
+      requestParts.push({ inlineData: { mimeType, data } });
+    }
+    if (typeof prompt === 'string') requestParts.push({ text: prompt });
+    else for (const p of prompt) requestParts.push({ text: String(p) });
+
+    const generationConfig: any = { ...(opts.config || {}) };
+    if (!generationConfig.responseMimeType) {
+      generationConfig.responseMimeType = 'image/png';
+    }
+
+    const response = await ai.models.generateContent({
+      model: opts.model || 'gemini-2.5-flash-image',
+      contents: [{ parts: requestParts }],
+      generationConfig,
+    });
+
+    const responseParts = response.candidates?.[0]?.content?.parts || [];
+    const imagesOut: string[] = [];
+    const texts: string[] = [];
+    for (const part of responseParts) {
+      if (part.text) texts.push(part.text);
+      else if (part.inlineData && part.inlineData.data) {
+        const data = part.inlineData.data;
+        let b64: string | null = null;
+        if (typeof data === 'string') b64 = data;
+        else try { b64 = Buffer.from(data as any).toString('base64'); } catch { b64 = String(data); }
+        if (b64) imagesOut.push(b64);
+      }
+    }
+
+    return { texts, images: imagesOut };
+  } catch (error: any) {
+    console.error('Error generating image:', error);
+    if (error.message?.includes('API key')) {
+      throw new Error('Invalid API key. Please check your configuration.');
+    } else if (error.message?.includes('quota') || error.message?.includes('limit')) {
+      throw new Error('API quota exceeded. Please try again later or check your usage limits.');
+    } else if (error.message?.includes('model')) {
+      throw new Error('Model not available. Please ensure you have access to Gemini 2.5 Flash Image.');
+    } else {
+      throw new Error(error.message || 'Failed to generate image');
     }
   }
 }

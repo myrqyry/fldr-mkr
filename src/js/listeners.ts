@@ -10,7 +10,7 @@ import { undo, redo } from './history';
  * Sets up the event listener for the main shadow enable/disable toggle switch.
  */
 import { updateControlsFromState, resetTransformValues, animateMessageArea } from './dom.ts';
-import { drawIcon } from './drawing.ts';
+import { drawIcon, getCanvasImageBase64 } from './drawing.ts';
 import { shapeRegistry } from './shapes.ts';
 import { shadowToggle } from './dom-elements.ts';
 import { stateManager } from './state.ts';
@@ -20,7 +20,7 @@ import { renderShadowControls } from './shadow.ts';
 import { updateCustomPresetsUI, loadPreset, saveCurrentAsPreset, importPreset, exportPreset } from './presets.ts';
 import { debounce, setMessage } from './utils.ts';
 import { setupHarmonyControls } from './harmony.ts';
-import { setupGeminiApiControls } from './gemini-api.ts';
+import { setupGeminiApiControls, generateImage } from './gemini-api.ts';
 import { downloadIcon } from './download.ts';
 import { exportToSvg } from './svg-export.ts';
 import { downloadGif } from './animation.ts';
@@ -451,27 +451,46 @@ export function setupLoadGenerateSplit() {
 export function setupGenerateButton() {
   try {
     const btn = document.getElementById('generateImageBtn') as HTMLButtonElement | null;
-    if (!btn) return;
+    const promptInput = document.getElementById('imageGenerationPrompt') as HTMLInputElement | null;
+    if (!btn || !promptInput) return;
 
     btn.addEventListener('click', async (e) => {
       e.preventDefault();
+      setMessage('Generating image...', 'info');
       try {
-        const effectsCollapsible = document.querySelector('.settings-effects') as HTMLElement | null;
-        if (effectsCollapsible && !effectsCollapsible.classList.contains('active')) {
-          effectsCollapsible.click();
+        const prompt = promptInput.value.trim();
+        if (!prompt) {
+          setMessage('Please enter a prompt for image generation.', 'warning');
+          return;
         }
 
-        // Render the Gemini AI controls into the Effects panel
-        renderEffectControls('gemini-ai');
+        const currentImageBase64 = getCanvasImageBase64(); // Get current image from canvas if available
+        const images = currentImageBase64 ? [currentImageBase64] : [];
 
-        // Focus the prompt input if it appears
-        setTimeout(() => {
-          const prompt = document.getElementById('gemini-prompt-input') as HTMLInputElement | null;
-          if (prompt) prompt.focus();
-        }, 150);
-      } catch (err) {
-        console.error('Error opening Gemini UI', err);
-        setMessage('❌ Gemini generation not available. Make sure AI is enabled in settings.', 'error');
+        const result = await generateImage(prompt, images);
+
+        if (result.images && result.images.length > 0) {
+          // Assuming the first image is the one to display
+          const generatedImageBase64 = result.images[0];
+          // Update the state with the new image
+          stateManager.updateState((prevState) => ({
+            ...prevState,
+            loadedImage: {
+              ...prevState.loadedImage,
+              dataURL: `data:image/png;base64,${generatedImageBase64}`,
+              // You might need to update width/height if the generated image has different dimensions
+            },
+          }));
+          drawIcon(); // Redraw the icon with the new image
+          setMessage('Image generated successfully!', 'success');
+        } else if (result.texts && result.texts.length > 0) {
+          setMessage(`Generated text: ${result.texts[0]}`, 'info');
+        } else {
+          setMessage('No image or text generated.', 'warning');
+        }
+      } catch (err: any) {
+        console.error('Error generating image:', err);
+        setMessage(`❌ Error generating image: ${err.message}`, 'error');
       }
     });
   } catch (error) {

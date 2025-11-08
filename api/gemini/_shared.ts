@@ -1,5 +1,6 @@
 // Shared helpers for Vercel serverless functions
 import validator from 'validator';
+import { GoogleGenAI } from '@google/genai';
 
 export function getApiKey() {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -8,18 +9,19 @@ export function getApiKey() {
 }
 
 export async function callGeminiREST(apiKey: string, payload: any) {
-  const model = payload.model || 'gemini-2.0-flash-exp';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    const err = await res.text();
-    throw new Error(`Gemini API error: ${res.status} ${err}`);
+  const ai = new GoogleGenAI({ apiKey });
+  const model = payload.model || 'gemini-2.5-flash-image';
+
+  try {
+    const response = await ai.models.generateContent({
+      model: model,
+      contents: payload.contents,
+      generationConfig: payload.generationConfig,
+    });
+    return response;
+  } catch (error: any) {
+    throw new Error(`Gemini API error: ${error.message || error}`);
   }
-  return res.json();
 }
 
 export const colorPaletteJsonSchema = {
@@ -57,7 +59,16 @@ export async function extractStructuredJson(response: any) {
     return null;
   };
 
-  if (typeof response?.text === 'string') {
+  // Handle SDK response where text is a method
+  if (typeof response?.text === 'function') {
+    try {
+      const textValue = await response.text();
+      const parsed = attemptParse(textValue);
+      if (parsed) return parsed;
+    } catch (err) {
+      console.warn('Gemini SDK response text() failed', err);
+    }
+  } else if (typeof response?.text === 'string') {
     const parsed = attemptParse(response.text);
     if (parsed) return parsed;
   }
@@ -88,7 +99,7 @@ export async function requestColorPalette(apiKey: string, { prompt, imageBase64 
   if (prompt) parts.push({ text: sanitizePrompt(prompt) });
 
   const response = await callGeminiREST(apiKey, {
-    model: 'gemini-2.0-flash-exp',
+    model: 'gemini-2.5-flash-image',
     contents: [{ parts }],
     generationConfig: {
       responseMimeType: 'application/json',
