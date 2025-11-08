@@ -327,6 +327,28 @@
                                 <input type="range" id="taperAmountSlider" min="0" max="50" value="10" class="w-full accent-[var(--teal)]">
                             </div>
                         </div>
+                        
+                        <!-- Book Shape Controls -->
+                        <div class="shape-specific-control" data-shape-id="book" style="display: none;">
+                            <div class="advanced-control">
+                                <label for="spineWidthSlider" class="text-[var(--subtext0)] text-sm mb-1 flex items-center gap-2" >
+                                    <span >📖</span>
+                                    Spine Width: <span id="spineWidthValue" class="font-bold text-[var(--text)]">30</span>px
+                                </label>
+                                <input type="range" id="spineWidthSlider" min="10" max="100" value="30" class="w-full accent-[var(--peach)]">
+                            </div>
+                        </div>
+
+                        <!-- Envelope Shape Controls -->
+                        <div class="shape-specific-control" data-shape-id="envelope" style="display: none;">
+                            <div class="advanced-control">
+                                <label for="flapHeightSlider" class="text-[var(--subtext0)] text-sm mb-1 flex items-center gap-2" >
+                                    <span >✉️</span>
+                                    Flap Height: <span id="flapHeightValue" class="font-bold text-[var(--text)]">40</span>px
+                                </label>
+                                <input type="range" id="flapHeightSlider" min="10" max="100" value="40" class="w-full accent-[var(--teal)]">
+                            </div>
+                        </div>
                     <!-- Shape selector -->
                     <div class="panel-section mt-3">
                         <div class="panel-header">
@@ -337,7 +359,7 @@
                         <div class="shape-category-tabs" role="tablist" aria-label="Shape categories">
                             <button class="shape-tab active" data-category="basic" role="tab" aria-selected="true">Basic</button>
                             <button class="shape-tab" data-category="folder" role="tab">Folder</button>
-                            <button class="shape-tab" data-category="fancy" role="tab">Fancy</button>
+                            <button class="shape-tab" data-category="creative" role="tab">Creative</button>
                         </div>
 
                         <div id="shapeGrid" class="shape-grid" aria-live="polite">

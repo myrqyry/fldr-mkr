@@ -240,6 +240,8 @@ export function setupControlListeners() {
   setupSimpleSliderListener('frontOffsetYSlider', 'frontOffsetYValue', 'frontPartOffsetY');
   setupSimpleSliderListener('tabWidthSlider', 'tabWidthValue', 'dynamicTabWidth');
   setupSimpleSliderListener('tabOffsetSlider', 'tabOffsetValue', 'dynamicTabOffset');
+  setupSimpleSliderListener('spineWidthSlider', 'spineWidthValue', 'spineWidth');
+  setupSimpleSliderListener('flapHeightSlider', 'flapHeightValue', 'flapHeight');
 
   // Image & Effects controls
   setupSimpleSliderListener('imageOpacitySlider', 'imageOpacityValue', 'currentImageOpacity', true);
@@ -953,13 +955,30 @@ function setupShapeSelector() {
   const folderShapeControls = document.getElementById('folderShapeControls') as HTMLElement | null;
   const taperAmountControl = document.getElementById('taperAmountControl') as HTMLElement | null;
 
-  function updateFolderControlsVisibility(shapeId: string) {
-    const isFolder = shapeId === 'folder';
-    if (folderShapeControls) {
-      folderShapeControls.style.display = isFolder ? 'contents' : 'none';
-    }
-    if (taperAmountControl) {
-      taperAmountControl.style.display = isFolder ? 'block' : 'none';
+  function updateShapeSpecificControlsVisibility(shapeId: string) {
+    const selectedShape = shapeRegistry.get(shapeId);
+    if (!selectedShape) return;
+
+    // Hide all shape-specific control groups first
+    document.querySelectorAll('.shape-specific-control').forEach(controlGroup => {
+      (controlGroup as HTMLElement).style.display = 'none';
+    });
+
+    // Show controls relevant to the selected shape
+    const controlsToShow = document.querySelectorAll(`.shape-specific-control[data-shape-id="${shapeId}"]`);
+    controlsToShow.forEach(controlGroup => {
+      (controlGroup as HTMLElement).style.display = 'contents'; // Use 'contents' for grid layout
+    });
+
+    // Handle folder-specific controls which are not grouped under .shape-specific-control
+    const folderControls = document.getElementById('folderShapeControls');
+    const taperAmountControl = document.getElementById('taperAmountControl');
+    if (shapeId === 'folder') {
+      if (folderControls) folderControls.style.display = 'contents';
+      if (taperAmountControl) taperAmountControl.style.display = 'block';
+    } else {
+      if (folderControls) folderControls.style.display = 'none';
+      if (taperAmountControl) taperAmountControl.style.display = 'none';
     }
   }
 
@@ -987,7 +1006,7 @@ function setupShapeSelector() {
             item.classList.remove('active');
           });
           target.classList.add('active');
-          updateFolderControlsVisibility(shapeId);
+          updateShapeSpecificControlsVisibility(shapeId);
         }
       }
     });
@@ -996,6 +1015,6 @@ function setupShapeSelector() {
   // Initial population of the grid with the default category
   populateShapeGrid();
 
-  // Initial check for folder-specific controls visibility
-  updateFolderControlsVisibility(stateManager.getState().settings.currentShapeId);
+  // Initial check for shape-specific controls visibility
+  updateShapeSpecificControlsVisibility(stateManager.getState().settings.currentShapeId);
 }
