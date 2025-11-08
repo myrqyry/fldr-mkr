@@ -19,8 +19,8 @@ export interface ShapeDefinition {
   preview: string; // SVG or emoji for UI
 
   // Shape drawing functions
-  drawFront: (ctx: CanvasRenderingContext2D, width: number, height: number, settings: any) => void;
-  drawBack?: (ctx: CanvasRenderingContext2D, width: number, height: number, settings: any) => void;
+  drawFront: (ctx: Canvas2D, width: number, height: number, settings: any) => void;
+  drawBack?: (ctx: Canvas2D, width: number, height: number, settings: any) => void;
 
   // Shape-specific settings
   controls: ShapeControl[];
@@ -163,6 +163,142 @@ const folderShape: ShapeDefinition = {
   supportsTab: true,
   supportsGradients: true,
 };
+shapeRegistry.set(folderShape.id, folderShape);
+
+// Book shape
+const bookShape: ShapeDefinition = {
+  id: 'book',
+  name: '📚 Book',
+  category: 'creative',
+  preview: '📚',
+  drawFront: (ctx, w, h, settings) => {
+    const halfBorder = settings.borderWidth / 2;
+    const currentCornerRadius = settings.cornerRadius;
+    const spineWidth = settings.spineWidth;
+
+    const effLeftX = halfBorder + spineWidth;
+    const effRightX = w - halfBorder;
+    const effTopY = halfBorder;
+    const effBottomY = h - halfBorder;
+
+    ctx.beginPath();
+    ctx.moveTo(effLeftX + currentCornerRadius, effTopY);
+    ctx.lineTo(effRightX - currentCornerRadius, effTopY);
+    ctx.quadraticCurveTo(effRightX, effTopY, effRightX, effTopY + currentCornerRadius);
+    ctx.lineTo(effRightX, effBottomY - currentCornerRadius);
+    ctx.quadraticCurveTo(effRightX, effBottomY, effRightX - currentCornerRadius, effBottomY);
+    ctx.lineTo(effLeftX + currentCornerRadius, effBottomY);
+    ctx.quadraticCurveTo(effLeftX, effBottomY, effLeftX, effBottomY - currentCornerRadius);
+    ctx.lineTo(effLeftX, effTopY + currentCornerRadius);
+    ctx.closePath();
+  },
+  drawBack: (ctx, w, h, settings) => {
+    const halfBorder = settings.borderWidth / 2;
+    const currentCornerRadius = settings.cornerRadius;
+    const spineWidth = settings.spineWidth;
+
+    const effLeftX = halfBorder;
+    const effRightX = w - halfBorder - spineWidth;
+    const effTopY = halfBorder;
+    const effBottomY = h - halfBorder;
+
+    ctx.beginPath();
+    ctx.moveTo(effLeftX + currentCornerRadius, effTopY);
+    ctx.lineTo(effRightX - currentCornerRadius, effTopY);
+    ctx.quadraticCurveTo(effRightX, effTopY, effRightX, effTopY + currentCornerRadius);
+    ctx.lineTo(effRightX, effBottomY - currentCornerRadius);
+    ctx.quadraticCurveTo(effRightX, effBottomY, effRightX - currentCornerRadius, effBottomY);
+    ctx.lineTo(effLeftX + currentCornerRadius, effBottomY);
+    ctx.quadraticCurveTo(effLeftX, effBottomY, effLeftX, effBottomY - currentCornerRadius);
+    ctx.lineTo(effLeftX, effTopY + currentCornerRadius);
+    ctx.closePath();
+
+    // Draw spine
+    ctx.beginPath();
+    ctx.rect(effRightX, effTopY, spineWidth, effBottomY - effTopY);
+    ctx.closePath();
+  },
+  controls: [
+    { id: 'cornerRadius', name: 'Corner Radius', type: 'slider', min: 0, max: 40, default: 8 },
+    { id: 'spineWidth', name: 'Spine Width', type: 'slider', min: 10, max: 100, default: 30 }
+  ],
+  defaultSettings: {
+    cornerRadius: 8,
+    spineWidth: 30
+  },
+  supportsBorder: true,
+  supportsTab: true, // The spine acts as a "tab" visually
+  supportsGradients: true
+};
+shapeRegistry.set(bookShape.id, bookShape);
+
+// Envelope shape
+const envelopeShape: ShapeDefinition = {
+  id: 'envelope',
+  name: '✉️ Envelope',
+  category: 'creative',
+  preview: '✉️',
+  drawFront: (ctx, w, h, settings) => {
+    const halfBorder = settings.borderWidth / 2;
+    const currentCornerRadius = settings.cornerRadius;
+    const flapHeight = settings.flapHeight;
+
+    const effLeftX = halfBorder;
+    const effRightX = w - halfBorder;
+    const effTopY = halfBorder + flapHeight;
+    const effBottomY = h - halfBorder;
+
+    ctx.beginPath();
+    ctx.moveTo(effLeftX + currentCornerRadius, effTopY);
+    ctx.lineTo(effRightX - currentCornerRadius, effTopY);
+    ctx.quadraticCurveTo(effRightX, effTopY, effRightX, effTopY + currentCornerRadius);
+    ctx.lineTo(effRightX, effBottomY - currentCornerRadius);
+    ctx.quadraticCurveTo(effRightX, effBottomY, effRightX - currentCornerRadius, effBottomY);
+    ctx.lineTo(effLeftX + currentCornerRadius, effBottomY);
+    ctx.quadraticCurveTo(effLeftX, effBottomY, effLeftX, effBottomY - currentCornerRadius);
+    ctx.lineTo(effLeftX, effTopY + currentCornerRadius);
+    ctx.closePath();
+  },
+  drawBack: (ctx, w, h, settings) => {
+    const halfBorder = settings.borderWidth / 2;
+    const currentCornerRadius = settings.cornerRadius;
+    const flapHeight = settings.flapHeight;
+
+    const effLeftX = halfBorder;
+    const effRightX = w - halfBorder;
+    const effTopY = halfBorder;
+    const effBottomY = h - halfBorder - flapHeight;
+
+    ctx.beginPath();
+    ctx.moveTo(effLeftX + currentCornerRadius, effTopY);
+    ctx.lineTo(effRightX - currentCornerRadius, effTopY);
+    ctx.quadraticCurveTo(effRightX, effTopY, effRightX, effTopY + currentCornerRadius);
+    ctx.lineTo(effRightX, effBottomY - currentCornerRadius);
+    ctx.quadraticCurveTo(effRightX, effBottomY, effRightX - currentCornerRadius, effBottomY);
+    ctx.lineTo(effLeftX + currentCornerRadius, effBottomY);
+    ctx.quadraticCurveTo(effLeftX, effBottomY, effLeftX, effBottomY - currentCornerRadius);
+    ctx.lineTo(effLeftX, effTopY + currentCornerRadius);
+    ctx.closePath();
+
+    // Draw flap
+    ctx.beginPath();
+    ctx.moveTo(halfBorder, effBottomY);
+    ctx.lineTo(w / 2, h - halfBorder);
+    ctx.lineTo(w - halfBorder, effBottomY);
+    ctx.closePath();
+  },
+  controls: [
+    { id: 'cornerRadius', name: 'Corner Radius', type: 'slider', min: 0, max: 40, default: 8 },
+    { id: 'flapHeight', name: 'Flap Height', type: 'slider', min: 10, max: 100, default: 40 },
+  ],
+  defaultSettings: {
+    cornerRadius: 8,
+    flapHeight: 40,
+  },
+  supportsBorder: true,
+  supportsTab: true, // The flap acts as a "tab" visually
+  supportsGradients: true,
+};
 // Basic Shapes
 const rectangleShape: ShapeDefinition = {
   id: 'rectangle',
@@ -256,3 +392,4 @@ shapeRegistry.set(rectangleShape.id, rectangleShape);
 shapeRegistry.set(circleShape.id, circleShape);
 shapeRegistry.set(hexagonShape.id, hexagonShape);
 shapeRegistry.set(phoneShape.id, phoneShape);
+shapeRegistry.set(bookShape.id, bookShape);
