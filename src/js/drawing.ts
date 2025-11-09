@@ -48,6 +48,32 @@ export function hideDownloadLoading(): void {
   if (downloadButtonText) downloadButtonText.style.opacity = '1';
   if (downloadSpinner) downloadSpinner.classList.remove('active');
 }
+
+export function getCanvasImageBase64(): string | null {
+  if (!canvas) return null;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const { width, height } = canvas;
+  if (width === 0 || height === 0) return null;
+
+  const imageData = ctx.getImageData(0, 0, width, height);
+  let hasContent = false;
+  for (let i = 3; i < imageData.data.length; i += 4) {
+    if (imageData.data[i] !== 0) {
+      hasContent = true;
+      break;
+    }
+  }
+  if (!hasContent) return null;
+
+  try {
+    return canvas.toDataURL('image/png');
+  } catch (error) {
+    console.error('Failed to get canvas data URL', error);
+    return null;
+  }
+}
 // Helper function to get gradient points based on angle, spread, and offset
 function getGradientPoints(angle: number, width: number, height: number, spread = 100, offsetY = 0) {
   const radians = (angle * Math.PI) / 180;
