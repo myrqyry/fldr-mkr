@@ -10,17 +10,17 @@ import { undo, redo } from './history';
  * Sets up the event listener for the main shadow enable/disable toggle switch.
  */
 import { updateControlsFromState, resetTransformValues, animateMessageArea } from './dom.ts';
-import { drawIcon } from './drawing.ts';
+import { drawIcon, getCanvasImageBase64 } from './drawing.ts';
 import { shapeRegistry } from './shapes.ts';
 import { shadowToggle } from './dom-elements.ts';
-import { settings, loadedImage } from './state.ts';
+import { stateManager } from './state.ts';
 import { renderGradientStopsUI, updateGradientPreview } from './gradients.ts';
 type GradientType = 'front' | 'back' | 'border';
 import { renderShadowControls } from './shadow.ts';
 import { updateCustomPresetsUI, loadPreset, saveCurrentAsPreset, importPreset, exportPreset } from './presets.ts';
-import { loadSettings, saveSettings, debounce, setMessage } from './utils.ts';
+import { debounce, setMessage } from './utils.ts';
 import { setupHarmonyControls } from './harmony.ts';
-import { setupGeminiApiControls } from './gemini-api.ts';
+import { setupGeminiApiControls, generateImage } from './gemini-api.ts';
 import { downloadIcon } from './download.ts';
 import { exportToSvg } from './svg-export.ts';
 import { downloadGif } from './animation.ts';
@@ -41,14 +41,13 @@ function setupShadowToggle() {
     }
 
     // Set initial state
-    toggle.checked = settings.dropShadowEnabled;
+    toggle.checked = stateManager.getState().settings.dropShadowEnabled;
 
     // Helper to update state
     function setShadowEnabled(val: boolean) {
       try {
-        settings.dropShadowEnabled = val;
+        stateManager.updateSettings({ dropShadowEnabled: val });
         if (toggle) toggle.checked = val;
-        saveSettings();
         renderShadowControls();
         drawIcon();
         logger.log(`🔔 Shadow ${val ? 'enabled' : 'disabled'}`);
@@ -97,9 +96,8 @@ export function setupGradientControls() {
           angleSlider.addEventListener('input', () => {
             try {
               if (angleValueEl) angleValueEl.textContent = `${angleSlider.value}°`;
-              settings[`${type}GradientAngle`] = parseInt(angleSlider.value, 10);
+              stateManager.updateSettings({ [`${type}GradientAngle`]: parseInt(angleSlider.value, 10) });
               updateGradientPreview(type); // Update preview immediately
-              saveSettings();
               drawIcon();
             } catch (error) {
               console.error(`Error updating ${type} gradient angle:`, error);
@@ -112,9 +110,8 @@ export function setupGradientControls() {
           spreadSlider.addEventListener('input', () => {
             try {
               if (spreadValueEl) spreadValueEl.textContent = `${spreadSlider.value}%`;
-              settings[`${type}GradientSpread`] = parseInt(spreadSlider.value, 10);
+              stateManager.updateSettings({ [`${type}GradientSpread`]: parseInt(spreadSlider.value, 10) });
               updateGradientPreview(type); // Update preview immediately
-              saveSettings();
               drawIcon();
             } catch (error) {
               console.error(`Error updating ${type} gradient spread:`, error);
@@ -127,9 +124,8 @@ export function setupGradientControls() {
           offsetSlider.addEventListener('input', () => {
             try {
               if (offsetValueEl) offsetValueEl.textContent = `${offsetSlider.value}px`;
-              settings[`${type}GradientOffsetY`] = parseInt(offsetSlider.value, 10);
+              stateManager.updateSettings({ [`${type}GradientOffsetY`]: parseInt(offsetSlider.value, 10) });
               updateGradientPreview(type); // Update preview immediately
-              saveSettings();
               drawIcon();
             } catch (error) {
               console.error(`Error updating ${type} gradient offset:`, error);
@@ -224,8 +220,7 @@ function setupSimpleSliderListener(
     const debouncedUpdate = debounce(() => {
       const sliderEl = slider as HTMLInputElement;
       valueDisplay.textContent = sliderEl.value;
-      settings[settingKey] = isPercent ? parseInt(sliderEl.value) / 100 : parseInt(sliderEl.value);
-      saveSettings();
+      stateManager.updateSettings({ [settingKey]: isPercent ? parseInt(sliderEl.value) / 100 : parseInt(sliderEl.value) });
       drawIcon();
     }, 100); // 100ms debounce
 
@@ -245,6 +240,8 @@ export function setupControlListeners() {
   setupSimpleSliderListener('frontOffsetYSlider', 'frontOffsetYValue', 'frontPartOffsetY');
   setupSimpleSliderListener('tabWidthSlider', 'tabWidthValue', 'dynamicTabWidth');
   setupSimpleSliderListener('tabOffsetSlider', 'tabOffsetValue', 'dynamicTabOffset');
+  setupSimpleSliderListener('spineWidthSlider', 'spineWidthValue', 'spineWidth');
+  setupSimpleSliderListener('flapHeightSlider', 'flapHeightValue', 'flapHeight');
 
   // Image & Effects controls
   setupSimpleSliderListener('imageOpacitySlider', 'imageOpacityValue', 'currentImageOpacity', true);
@@ -286,16 +283,14 @@ export function setupControlListeners() {
 
   if (imageWarpModeSelect) {
     imageWarpModeSelect.addEventListener('change', () => {
-      settings.imageWarpMode = imageWarpModeSelect.value;
-      saveSettings();
+      stateManager.updateSettings({ imageWarpMode: imageWarpModeSelect.value });
       drawIcon();
     });
   }
 
   if (imageFolderAlignmentCheckbox) {
     imageFolderAlignmentCheckbox.addEventListener('change', () => {
-      settings.imageFolderAlignment = imageFolderAlignmentCheckbox.checked;
-      saveSettings();
+      stateManager.updateSettings({ imageFolderAlignment: imageFolderAlignmentCheckbox.checked });
       drawIcon();
     });
   }
@@ -307,12 +302,11 @@ export function setupControlListeners() {
           ? 'change'
           : 'input';
       el.addEventListener(eventType, () => {
-        if (el.id === 'imageFitSelect') settings.imageFit = (el as HTMLSelectElement).value;
+        if (el.id === 'imageFitSelect') stateManager.updateSettings({ imageFit: (el as HTMLSelectElement).value });
         else if (el.id === 'blendModeSelect')
-          settings.currentBlendMode = (el as HTMLSelectElement).value;
+          stateManager.updateSettings({ currentBlendMode: (el as HTMLSelectElement).value });
         else if (el.id === 'shadowColorPicker')
-          settings.shadowColor = (el as HTMLInputElement).value;
-        saveSettings();
+          stateManager.updateSettings({ shadowColor: (el as HTMLInputElement).value });
         drawIcon();
       });
     }
@@ -459,27 +453,46 @@ export function setupLoadGenerateSplit() {
 export function setupGenerateButton() {
   try {
     const btn = document.getElementById('generateImageBtn') as HTMLButtonElement | null;
-    if (!btn) return;
+    const promptInput = document.getElementById('imageGenerationPrompt') as HTMLInputElement | null;
+    if (!btn || !promptInput) return;
 
     btn.addEventListener('click', async (e) => {
       e.preventDefault();
+      setMessage('Generating image...', 'info');
       try {
-        const effectsCollapsible = document.querySelector('.settings-effects') as HTMLElement | null;
-        if (effectsCollapsible && !effectsCollapsible.classList.contains('active')) {
-          effectsCollapsible.click();
+        const prompt = promptInput.value.trim();
+        if (!prompt) {
+          setMessage('Please enter a prompt for image generation.', 'warning');
+          return;
         }
 
-        // Render the Gemini AI controls into the Effects panel
-        renderEffectControls('gemini-ai');
+        const currentImageBase64 = getCanvasImageBase64(); // Get current image from canvas if available
+        const images = currentImageBase64 ? [currentImageBase64] : [];
 
-        // Focus the prompt input if it appears
-        setTimeout(() => {
-          const prompt = document.getElementById('gemini-prompt-input') as HTMLInputElement | null;
-          if (prompt) prompt.focus();
-        }, 150);
-      } catch (err) {
-        console.error('Error opening Gemini UI', err);
-        setMessage('❌ Gemini generation not available. Make sure AI is enabled in settings.', 'error');
+        const result = await generateImage(prompt, images);
+
+        if (result.images && result.images.length > 0) {
+          // Assuming the first image is the one to display
+          const generatedImageBase64 = result.images[0];
+          // Update the state with the new image
+          stateManager.updateState((prevState) => ({
+            ...prevState,
+            loadedImage: {
+              ...prevState.loadedImage,
+              dataURL: `data:image/png;base64,${generatedImageBase64}`,
+              // You might need to update width/height if the generated image has different dimensions
+            },
+          }));
+          drawIcon(); // Redraw the icon with the new image
+          setMessage('Image generated successfully!', 'success');
+        } else if (result.texts && result.texts.length > 0) {
+          setMessage(`Generated text: ${result.texts[0]}`, 'info');
+        } else {
+          setMessage('No image or text generated.', 'warning');
+        }
+      } catch (err: any) {
+        console.error('Error generating image:', err);
+        setMessage(`❌ Error generating image: ${err.message}`, 'error');
       }
     });
   } catch (error) {
@@ -506,12 +519,12 @@ export function setupEnhancedFeatures() {
 
   if (exportSvgButton) {
     exportSvgButton.addEventListener('click', () => {
-      const svgString = exportToSvg(settings);
+      const svgString = exportToSvg(stateManager.getState().settings);
       const blob = new Blob([svgString], { type: 'image/svg+xml' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${settings.currentShapeId}-icon.svg`;
+      a.download = `${stateManager.getState().settings.currentShapeId}-icon.svg`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -671,7 +684,7 @@ function updateCanvasSize() {
   canvas.style.maxHeight = '100%';
 
   // Redraw if canvas is visible and has content
-  if (!canvas.classList.contains('hidden') && loadedImage) {
+  if (!canvas.classList.contains('hidden') && stateManager.getState().loadedImage) {
     setTimeout(() => drawIcon(), 100);
   }
 }
@@ -713,14 +726,6 @@ function enhanceAccessibility() {
 
 export function initializeApp() {
   console.log('🚀 Initializing application...');
-  try {
-    console.log('Loading settings...');
-    loadSettings();
-    console.log('✅ Settings loaded');
-  } catch (e) {
-    console.error('❌ Error loading settings:', (e as Error).message);
-  }
-
   try {
     console.log('Updating controls from state...');
     updateControlsFromState();
@@ -934,7 +939,7 @@ function populateShapeGrid(category: string = 'basic') {
 
   shapes.forEach(shape => {
     const shapeItem = document.createElement('div');
-    shapeItem.className = `shape-item ${settings.currentShapeId === shape.id ? 'active' : ''}`;
+    shapeItem.className = `shape-item ${stateManager.getState().settings.currentShapeId === shape.id ? 'active' : ''}`;
     shapeItem.dataset.shapeId = shape.id;
     shapeItem.innerHTML = `
       <div class="shape-preview">${shape.preview}</div>
@@ -950,13 +955,30 @@ function setupShapeSelector() {
   const folderShapeControls = document.getElementById('folderShapeControls') as HTMLElement | null;
   const taperAmountControl = document.getElementById('taperAmountControl') as HTMLElement | null;
 
-  function updateFolderControlsVisibility(shapeId: string) {
-    const isFolder = shapeId === 'folder';
-    if (folderShapeControls) {
-      folderShapeControls.style.display = isFolder ? 'contents' : 'none';
-    }
-    if (taperAmountControl) {
-      taperAmountControl.style.display = isFolder ? 'block' : 'none';
+  function updateShapeSpecificControlsVisibility(shapeId: string) {
+    const selectedShape = shapeRegistry.get(shapeId);
+    if (!selectedShape) return;
+
+    // Hide all shape-specific control groups first
+    document.querySelectorAll('.shape-specific-control').forEach(controlGroup => {
+      (controlGroup as HTMLElement).style.display = 'none';
+    });
+
+    // Show controls relevant to the selected shape
+    const controlsToShow = document.querySelectorAll(`.shape-specific-control[data-shape-id="${shapeId}"]`);
+    controlsToShow.forEach(controlGroup => {
+      (controlGroup as HTMLElement).style.display = 'contents'; // Use 'contents' for grid layout
+    });
+
+    // Handle folder-specific controls which are not grouped under .shape-specific-control
+    const folderControls = document.getElementById('folderShapeControls');
+    const taperAmountControl = document.getElementById('taperAmountControl');
+    if (shapeId === 'folder') {
+      if (folderControls) folderControls.style.display = 'contents';
+      if (taperAmountControl) taperAmountControl.style.display = 'block';
+    } else {
+      if (folderControls) folderControls.style.display = 'none';
+      if (taperAmountControl) taperAmountControl.style.display = 'none';
     }
   }
 
@@ -977,15 +999,14 @@ function setupShapeSelector() {
       if (target) {
         const shapeId = (target as HTMLElement).dataset.shapeId;
         if (shapeId) {
-          settings.currentShapeId = shapeId;
-          saveSettings(); // Save the new shape choice
+          stateManager.updateSettings({ currentShapeId: shapeId });
           drawIcon();
           // Update active class
           shapeGrid.querySelectorAll('.shape-item').forEach(item => {
             item.classList.remove('active');
           });
           target.classList.add('active');
-          updateFolderControlsVisibility(shapeId);
+          updateShapeSpecificControlsVisibility(shapeId);
         }
       }
     });
@@ -994,6 +1015,6 @@ function setupShapeSelector() {
   // Initial population of the grid with the default category
   populateShapeGrid();
 
-  // Initial check for folder-specific controls visibility
-  updateFolderControlsVisibility(settings.currentShapeId);
+  // Initial check for shape-specific controls visibility
+  updateShapeSpecificControlsVisibility(stateManager.getState().settings.currentShapeId);
 }
