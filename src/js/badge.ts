@@ -1,7 +1,6 @@
 // Badge Overlay System
-import { settings } from './state.ts';
+import { stateManager } from './state.ts';
 import { drawIcon } from './drawing.ts';
-import { saveSettings } from './utils.ts';
 
 /**
  * Initializes the badge overlay controls and sets up event listeners.
@@ -10,6 +9,7 @@ import { saveSettings } from './utils.ts';
  * event listeners to handle user interactions.
  */
 export function initBadge(): void {
+  const { settings } = stateManager.getState();
   const badgeToggle = document.getElementById('badgeToggle') as HTMLInputElement;
   const badgeControls = document.getElementById('badgeControls');
   const badgeTypeEmoji = document.getElementById('badgeTypeEmoji') as HTMLInputElement;
@@ -71,11 +71,10 @@ export function initBadge(): void {
 
   // Toggle badge
   badgeToggle.addEventListener('change', () => {
-    settings.badgeEnabled = badgeToggle.checked;
+    stateManager.updateSettings({ badgeEnabled: badgeToggle.checked });
     if (badgeControls) {
       badgeControls.classList.toggle('hidden', !badgeToggle.checked);
     }
-    saveSettings();
     drawIcon();
   });
 
@@ -83,10 +82,9 @@ export function initBadge(): void {
   if (badgeTypeEmoji) {
     badgeTypeEmoji.addEventListener('change', () => {
       if (badgeTypeEmoji.checked) {
-        settings.badgeType = 'emoji';
+        stateManager.updateSettings({ badgeType: 'emoji' });
         if (badgeEmojiControls) badgeEmojiControls.classList.remove('hidden');
         if (badgeSvgControls) badgeSvgControls.classList.add('hidden');
-        saveSettings();
         drawIcon();
       }
     });
@@ -95,10 +93,9 @@ export function initBadge(): void {
   if (badgeTypeSvg) {
     badgeTypeSvg.addEventListener('change', () => {
       if (badgeTypeSvg.checked) {
-        settings.badgeType = 'svg';
+        stateManager.updateSettings({ badgeType: 'svg' });
         if (badgeEmojiControls) badgeEmojiControls.classList.add('hidden');
         if (badgeSvgControls) badgeSvgControls.classList.remove('hidden');
-        saveSettings();
         drawIcon();
       }
     });
@@ -107,8 +104,7 @@ export function initBadge(): void {
   // Emoji input
   if (badgeEmoji) {
     badgeEmoji.addEventListener('input', () => {
-      settings.badgeEmoji = badgeEmoji.value;
-      saveSettings();
+      stateManager.updateSettings({ badgeEmoji: badgeEmoji.value });
       drawIcon();
     });
   }
@@ -118,9 +114,8 @@ export function initBadge(): void {
   emojiPresets.forEach((button) => {
     button.addEventListener('click', () => {
       const emoji = button.textContent || '⭐';
-      settings.badgeEmoji = emoji;
+      stateManager.updateSettings({ badgeEmoji: emoji });
       if (badgeEmoji) badgeEmoji.value = emoji;
-      saveSettings();
       drawIcon();
     });
   });
@@ -128,8 +123,7 @@ export function initBadge(): void {
   // SVG path/URL
   if (badgeSvgPath) {
     badgeSvgPath.addEventListener('input', () => {
-      settings.badgeSvgPath = badgeSvgPath.value;
-      saveSettings();
+      stateManager.updateSettings({ badgeSvgPath: badgeSvgPath.value });
       drawIcon();
     });
   }
@@ -137,59 +131,53 @@ export function initBadge(): void {
   // Badge size
   if (badgeSize && badgeSizeValue) {
     badgeSize.addEventListener('input', () => {
-      settings.badgeSize = parseFloat(badgeSize.value);
+      stateManager.updateSettings({ badgeSize: parseFloat(badgeSize.value) });
       badgeSizeValue.textContent = badgeSize.value;
       drawIcon();
     });
-    badgeSize.addEventListener('change', saveSettings);
   }
 
   // Position X
   if (badgeX && badgeXValue) {
     badgeX.addEventListener('input', () => {
-      settings.badgeX = parseFloat(badgeX.value);
+      stateManager.updateSettings({ badgeX: parseFloat(badgeX.value) });
       badgeXValue.textContent = badgeX.value;
       drawIcon();
     });
-    badgeX.addEventListener('change', saveSettings);
   }
 
   // Position Y
   if (badgeY && badgeYValue) {
     badgeY.addEventListener('input', () => {
-      settings.badgeY = parseFloat(badgeY.value);
+      stateManager.updateSettings({ badgeY: parseFloat(badgeY.value) });
       badgeYValue.textContent = badgeY.value;
       drawIcon();
     });
-    badgeY.addEventListener('change', saveSettings);
   }
 
   // Opacity
   if (badgeOpacity && badgeOpacityValue) {
     badgeOpacity.addEventListener('input', () => {
-      settings.badgeOpacity = parseFloat(badgeOpacity.value) / 100;
+      stateManager.updateSettings({ badgeOpacity: parseFloat(badgeOpacity.value) / 100 });
       badgeOpacityValue.textContent = badgeOpacity.value;
       drawIcon();
     });
-    badgeOpacity.addEventListener('change', saveSettings);
   }
 
   // Rotation
   if (badgeRotation && badgeRotationValue) {
     badgeRotation.addEventListener('input', () => {
-      settings.badgeRotation = parseFloat(badgeRotation.value);
+      stateManager.updateSettings({ badgeRotation: parseFloat(badgeRotation.value) });
       badgeRotationValue.textContent = badgeRotation.value;
       drawIcon();
     });
-    badgeRotation.addEventListener('change', saveSettings);
   }
 
   // Shadow toggle
   if (badgeShadowToggle && badgeShadowControls) {
     badgeShadowToggle.addEventListener('change', () => {
-      settings.badgeShadowEnabled = badgeShadowToggle.checked;
+      stateManager.updateSettings({ badgeShadowEnabled: badgeShadowToggle.checked });
       badgeShadowControls.classList.toggle('hidden', !badgeShadowToggle.checked);
-      saveSettings();
       drawIcon();
     });
   }
@@ -197,20 +185,18 @@ export function initBadge(): void {
   // Shadow color
   if (badgeShadowColor) {
     badgeShadowColor.addEventListener('input', () => {
-      settings.badgeShadowColor = badgeShadowColor.value;
+      stateManager.updateSettings({ badgeShadowColor: badgeShadowColor.value });
       drawIcon();
     });
-    badgeShadowColor.addEventListener('change', saveSettings);
   }
 
   // Shadow blur
   if (badgeShadowBlur && badgeShadowBlurValue) {
     badgeShadowBlur.addEventListener('input', () => {
-      settings.badgeShadowBlur = parseFloat(badgeShadowBlur.value);
+      stateManager.updateSettings({ badgeShadowBlur: parseFloat(badgeShadowBlur.value) });
       badgeShadowBlurValue.textContent = badgeShadowBlur.value;
       drawIcon();
     });
-    badgeShadowBlur.addEventListener('change', saveSettings);
   }
 }
 
@@ -224,6 +210,7 @@ export function initBadge(): void {
  * @param {number} height - The height of the canvas.
  */
 export function drawBadge(ctx: CanvasRenderingContext2D, width: number, height: number): void {
+  const { settings } = stateManager.getState();
   if (!settings.badgeEnabled) return;
 
   ctx.save();

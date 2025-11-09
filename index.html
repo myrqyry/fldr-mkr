@@ -79,6 +79,12 @@
                         </span>
                     </button>
 
+                    <input 
+                        type="text" 
+                        id="imageGenerationPrompt" 
+                        class="w-full px-3 py-2 text-sm bg-[var(--surface0)] border border-[var(--surface1)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--lavender)] focus:border-transparent"
+                        placeholder="Enter prompt for image generation..."
+                    >
                     <button id="generateImageBtn" class="action-button action-button--secondary" type="button">
                         <span class="action-button__content">
                             <span class="action-button__icon">🤖</span>
@@ -321,6 +327,28 @@
                                 <input type="range" id="taperAmountSlider" min="0" max="50" value="10" class="w-full accent-[var(--teal)]">
                             </div>
                         </div>
+                        
+                        <!-- Book Shape Controls -->
+                        <div class="shape-specific-control" data-shape-id="book" style="display: none;">
+                            <div class="advanced-control">
+                                <label for="spineWidthSlider" class="text-[var(--subtext0)] text-sm mb-1 flex items-center gap-2" >
+                                    <span >📖</span>
+                                    Spine Width: <span id="spineWidthValue" class="font-bold text-[var(--text)]">30</span>px
+                                </label>
+                                <input type="range" id="spineWidthSlider" min="10" max="100" value="30" class="w-full accent-[var(--peach)]">
+                            </div>
+                        </div>
+
+                        <!-- Envelope Shape Controls -->
+                        <div class="shape-specific-control" data-shape-id="envelope" style="display: none;">
+                            <div class="advanced-control">
+                                <label for="flapHeightSlider" class="text-[var(--subtext0)] text-sm mb-1 flex items-center gap-2" >
+                                    <span >✉️</span>
+                                    Flap Height: <span id="flapHeightValue" class="font-bold text-[var(--text)]">40</span>px
+                                </label>
+                                <input type="range" id="flapHeightSlider" min="10" max="100" value="40" class="w-full accent-[var(--teal)]">
+                            </div>
+                        </div>
                     <!-- Shape selector -->
                     <div class="panel-section mt-3">
                         <div class="panel-header">
@@ -331,7 +359,7 @@
                         <div class="shape-category-tabs" role="tablist" aria-label="Shape categories">
                             <button class="shape-tab active" data-category="basic" role="tab" aria-selected="true">Basic</button>
                             <button class="shape-tab" data-category="folder" role="tab">Folder</button>
-                            <button class="shape-tab" data-category="fancy" role="tab">Fancy</button>
+                            <button class="shape-tab" data-category="creative" role="tab">Creative</button>
                         </div>
 
                         <div id="shapeGrid" class="shape-grid" aria-live="polite">
@@ -727,7 +755,7 @@
                     <div class="text-xs text-[var(--subtext0)] mb-3">
                         Add custom text overlay to your folder icon
                     </div>
-                    <div class="space-y-3">
+                    <form id="geminiApiKeyForm" class="space-y-3" novalidate autocomplete="off" onsubmit="return false;">
                         <div class="flex items-center justify-between">
                             <label for="textOverlayToggle" class="text-xs font-medium text-[var(--subtext1)]">
                                 Enable Text Overlay
@@ -860,7 +888,7 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    </form>
                 </div>
                 
                 <!-- Badge Overlay -->
@@ -1082,6 +1110,8 @@
                                 <input 
                                     type="password" 
                                     id="geminiApiKey" 
+                                    name="geminiApiKey"
+                                    form="geminiApiKeyForm"
                                     class="w-full px-3 py-2 text-sm bg-[var(--surface0)] border border-[var(--surface1)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--lavender)] focus:border-transparent transition-all duration-200"
                                     placeholder="Enter your Gemini API key..."
                                     autocomplete="off"
@@ -1098,18 +1128,21 @@
                         </div>
                         <div class="flex gap-2">
                             <button 
+                                type="button"
                                 id="saveApiKey" 
                                 class="gemini-button flex-1 text-xs py-2 px-3"
                             >
                                 💾 Save Key
                             </button>
                             <button 
+                                type="button"
                                 id="testApiKey" 
                                 class="gemini-button flex-1 text-xs py-2 px-3"
                             >
                                 🧪 Test Connection
                             </button>
                             <button 
+                                type="button"
                                 id="clearApiKey" 
                                 class="text-xs py-2 px-3 rounded bg-[var(--surface1)] hover:bg-[var(--red)] hover:text-white transition-all duration-200"
                             >

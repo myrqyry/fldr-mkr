@@ -239,3 +239,26 @@ Notes & security:
 - You can adapt `server/gemini-proxy.js` to add limits, auth, or serverless
    bindings (Vercel/Netlify) if needed.
 
+
+## ☁️ Deploying to Vercel (secure Gemini)
+
+In production, this app uses same-origin serverless API routes so your Gemini API key stays on the server and is never embedded in the client bundle.
+
+Endpoints (created under `api/gemini/...`):
+- `GET  /api/gemini/config` – returns `{ hasApiKey: boolean }`
+- `POST /api/gemini/generate`
+- `POST /api/gemini/colors/from-image`
+- `POST /api/gemini/colors/from-prompt`
+
+Setup in Vercel:
+1. In your Vercel project, add an Environment Variable:
+   - Key: `GEMINI_API_KEY`
+   - Value: your Gemini key
+   - Target: Production (and Preview if desired)
+2. Deploy. The frontend automatically uses same-origin `/api` on HTTPS.
+
+Notes:
+- Do NOT use `VITE_GEMINI_API_KEY` in production (that exposes the key to the browser).
+- On HTTPS, the app avoids `http://localhost:5174` to prevent mixed-content errors.
+- Large base64 uploads may hit serverless limits; consider client-side resizing or an upload flow if needed.
+

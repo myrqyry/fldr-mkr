@@ -1,7 +1,6 @@
 // Text Overlay System
-import { settings } from './state.ts';
+import { stateManager } from './state.ts';
 import { drawIcon } from './drawing.ts';
-import { saveSettings } from './utils.ts';
 // Note: specific text overlay controls are accessed via document.getElementById fallbacks below.
 
 // Common system fonts to detect
@@ -182,8 +181,8 @@ async function populateSystemFonts(selectElement: HTMLSelectElement): Promise<vo
   });
   
   // Set current value if it exists
-  if (settings.textOverlayFont) {
-    selectElement.value = settings.textOverlayFont;
+  if (stateManager.getState().settings.textOverlayFont) {
+    selectElement.value = stateManager.getState().settings.textOverlayFont;
   }
 }
 
@@ -191,6 +190,7 @@ async function populateSystemFonts(selectElement: HTMLSelectElement): Promise<vo
  * Initializes the text overlay controls, sets their initial values from state, and attaches event listeners.
  */
 export function initTextOverlay(): void {
+  const { settings } = stateManager.getState();
   // Fallback to document queries in case dom-elements.ts doesn't export these specific controls
   const textToggle = (document.getElementById('textOverlayToggle') as HTMLInputElement) || null;
   const textControls = document.getElementById('textOverlayControls') as HTMLElement | null;
@@ -285,19 +285,17 @@ export function initTextOverlay(): void {
 
   // Toggle text overlay
   textToggle.addEventListener('change', () => {
-    settings.textOverlayEnabled = textToggle.checked;
+    stateManager.updateSettings({ textOverlayEnabled: textToggle.checked });
     if (textControls) {
       textControls.classList.toggle('hidden', !textToggle.checked);
     }
-    saveSettings();
     drawIcon();
   });
 
   // Text content
   if (textContent) {
     textContent.addEventListener('input', () => {
-      settings.textOverlayContent = textContent.value;
-      saveSettings();
+      stateManager.updateSettings({ textOverlayContent: textContent.value });
       drawIcon();
     });
   }
@@ -305,8 +303,7 @@ export function initTextOverlay(): void {
   // Font family
   if (textFont) {
     textFont.addEventListener('change', () => {
-      settings.textOverlayFont = textFont.value;
-      saveSettings();
+      stateManager.updateSettings({ textOverlayFont: textFont.value });
       drawIcon();
     });
   }
@@ -314,67 +311,60 @@ export function initTextOverlay(): void {
   // Font size
   if (textSize && textSizeValue) {
     textSize.addEventListener('input', () => {
-      settings.textOverlaySize = parseFloat(textSize.value);
+      stateManager.updateSettings({ textOverlaySize: parseFloat(textSize.value) });
       textSizeValue.textContent = textSize.value;
       drawIcon();
     });
-    textSize.addEventListener('change', saveSettings);
   }
 
   // Text color
   if (textColor) {
     textColor.addEventListener('input', () => {
-      settings.textOverlayColor = textColor.value;
+      stateManager.updateSettings({ textOverlayColor: textColor.value });
       drawIcon();
     });
-    textColor.addEventListener('change', saveSettings);
   }
 
   // Position X
   if (textX && textXValue) {
     textX.addEventListener('input', () => {
-      settings.textOverlayX = parseFloat(textX.value);
+      stateManager.updateSettings({ textOverlayX: parseFloat(textX.value) });
       textXValue.textContent = textX.value;
       drawIcon();
     });
-    textX.addEventListener('change', saveSettings);
   }
 
   // Position Y
   if (textY && textYValue) {
     textY.addEventListener('input', () => {
-      settings.textOverlayY = parseFloat(textY.value);
+      stateManager.updateSettings({ textOverlayY: parseFloat(textY.value) });
       textYValue.textContent = textY.value;
       drawIcon();
     });
-    textY.addEventListener('change', saveSettings);
   }
 
   // Opacity
   if (textOpacity && textOpacityValue) {
     textOpacity.addEventListener('input', () => {
-      settings.textOverlayOpacity = parseFloat(textOpacity.value) / 100;
+      stateManager.updateSettings({ textOverlayOpacity: parseFloat(textOpacity.value) / 100 });
       textOpacityValue.textContent = textOpacity.value;
       drawIcon();
     });
-    textOpacity.addEventListener('change', saveSettings);
   }
 
   // Rotation
   if (textRotation && textRotationValue) {
     textRotation.addEventListener('input', () => {
-      settings.textOverlayRotation = parseFloat(textRotation.value);
+      stateManager.updateSettings({ textOverlayRotation: parseFloat(textRotation.value) });
       textRotationValue.textContent = textRotation.value;
       drawIcon();
     });
-    textRotation.addEventListener('change', saveSettings);
   }
 
   // Bold
   if (textBold) {
     textBold.addEventListener('change', () => {
-      settings.textOverlayBold = textBold.checked;
-      saveSettings();
+      stateManager.updateSettings({ textOverlayBold: textBold.checked });
       drawIcon();
     });
   }
@@ -382,8 +372,7 @@ export function initTextOverlay(): void {
   // Italic
   if (textItalic) {
     textItalic.addEventListener('change', () => {
-      settings.textOverlayItalic = textItalic.checked;
-      saveSettings();
+      stateManager.updateSettings({ textOverlayItalic: textItalic.checked });
       drawIcon();
     });
   }
@@ -391,9 +380,8 @@ export function initTextOverlay(): void {
   // Stroke enabled
   if (textStrokeEnabled && textStrokeControls) {
     textStrokeEnabled.addEventListener('change', () => {
-      settings.textOverlayStrokeEnabled = textStrokeEnabled.checked;
+      stateManager.updateSettings({ textOverlayStrokeEnabled: textStrokeEnabled.checked });
       textStrokeControls.classList.toggle('hidden', !textStrokeEnabled.checked);
-      saveSettings();
       drawIcon();
     });
   }
@@ -401,28 +389,25 @@ export function initTextOverlay(): void {
   // Stroke color
   if (textStrokeColor) {
     textStrokeColor.addEventListener('input', () => {
-      settings.textOverlayStrokeColor = textStrokeColor.value;
+      stateManager.updateSettings({ textOverlayStrokeColor: textStrokeColor.value });
       drawIcon();
     });
-    textStrokeColor.addEventListener('change', saveSettings);
   }
 
   // Stroke width
   if (textStrokeWidth && textStrokeWidthValue) {
     textStrokeWidth.addEventListener('input', () => {
-      settings.textOverlayStrokeWidth = parseFloat(textStrokeWidth.value);
+      stateManager.updateSettings({ textOverlayStrokeWidth: parseFloat(textStrokeWidth.value) });
       textStrokeWidthValue.textContent = textStrokeWidth.value;
       drawIcon();
     });
-    textStrokeWidth.addEventListener('change', saveSettings);
   }
 
   // Shadow toggle
   if (textShadowToggle && textShadowControls) {
     textShadowToggle.addEventListener('change', () => {
-      settings.textOverlayShadowEnabled = textShadowToggle.checked;
+      stateManager.updateSettings({ textOverlayShadowEnabled: textShadowToggle.checked });
       textShadowControls.classList.toggle('hidden', !textShadowToggle.checked);
-      saveSettings();
       drawIcon();
     });
   }
@@ -430,20 +415,18 @@ export function initTextOverlay(): void {
   // Shadow color
   if (textShadowColor) {
     textShadowColor.addEventListener('input', () => {
-      settings.textOverlayShadowColor = textShadowColor.value;
+      stateManager.updateSettings({ textOverlayShadowColor: textShadowColor.value });
       drawIcon();
     });
-    textShadowColor.addEventListener('change', saveSettings);
   }
 
   // Shadow blur
   if (textShadowBlur && textShadowBlurValue) {
     textShadowBlur.addEventListener('input', () => {
-      settings.textOverlayShadowBlur = parseFloat(textShadowBlur.value);
+      stateManager.updateSettings({ textOverlayShadowBlur: parseFloat(textShadowBlur.value) });
       textShadowBlurValue.textContent = textShadowBlur.value;
       drawIcon();
     });
-    textShadowBlur.addEventListener('change', saveSettings);
   }
 }
 
@@ -454,6 +437,7 @@ export function initTextOverlay(): void {
  * @param {number} height - The height of the canvas drawing area.
  */
 export function drawTextOverlay(ctx: CanvasRenderingContext2D, width: number, height: number): void {
+  const { settings } = stateManager.getState();
   if (!settings.textOverlayEnabled || !settings.textOverlayContent) return;
 
   ctx.save();

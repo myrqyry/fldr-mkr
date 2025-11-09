@@ -1,7 +1,7 @@
 // Drawing Functions
 // Contains all canvas drawing logic for the folder icon generator
 import { canvas, ctx } from './dom-elements.ts';
-import { settings, loadedImage } from './state.ts';
+import { stateManager } from './state.ts';
 import { shapeRegistry } from './shapes.ts';
 import { setMessage, hexToRgba, toOpaqueColor } from './utils.ts';
 import { renderGradientStopsUI } from './gradients.ts';
@@ -47,6 +47,32 @@ export function hideDownloadLoading(): void {
   if (downloadButton) downloadButton.disabled = false;
   if (downloadButtonText) downloadButtonText.style.opacity = '1';
   if (downloadSpinner) downloadSpinner.classList.remove('active');
+}
+
+export function getCanvasImageBase64(): string | null {
+  if (!canvas) return null;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const { width, height } = canvas;
+  if (width === 0 || height === 0) return null;
+
+  const imageData = ctx.getImageData(0, 0, width, height);
+  let hasContent = false;
+  for (let i = 3; i < imageData.data.length; i += 4) {
+    if (imageData.data[i] !== 0) {
+      hasContent = true;
+      break;
+    }
+  }
+  if (!hasContent) return null;
+
+  try {
+    return canvas.toDataURL('image/png');
+  } catch (error) {
+    console.error('Failed to get canvas data URL', error);
+    return null;
+  }
 }
 // Helper function to get gradient points based on angle, spread, and offset
 function getGradientPoints(angle: number, width: number, height: number, spread = 100, offsetY = 0) {
@@ -262,8 +288,9 @@ function drawClippedImage(
   image: HTMLImageElement,
   pathWidth: number,
   pathHeight: number,
-  clipPathFn: (ctx: CanvasRenderingContext2D, w: number, h: number, s: typeof settings) => void
+  clipPathFn: (ctx: CanvasRenderingContext2D, w: number, h: number, s: any) => void
 ) {
+  const { settings } = stateManager.getState();
   if (!image || !settings.currentImageOpacity || settings.currentImageOpacity === 0) return;
   // Create offscreen canvas for applying filters
   const dpr = window.devicePixelRatio || 1;
@@ -382,6 +409,7 @@ function drawClippedImage(
 }
 // Update UI controls from current state
 export function updateControlsFromState() {
+  const { settings } = stateManager.getState();
   // Shape controls - with null checks
   const strokeWidthSlider = document.getElementById('strokeWidthSlider') as HTMLInputElement | null;
   const strokeWidthValue = document.getElementById('strokeWidthValue') as HTMLElement | null;
@@ -487,6 +515,7 @@ export function drawIcon() {
     console.error('Canvas or context not available');
     return;
   }
+  const { settings, loadedImage } = stateManager.getState();
   const selectedShape = shapeRegistry.get(settings.currentShapeId);
   if (!selectedShape) {
     console.error(`Shape with id "${settings.currentShapeId}" not found.`);
@@ -637,7 +666,9 @@ export function drawIcon() {
       offCtx.restore();
 
       // Draw image
-      drawClippedImage(offCtx, loadedImage, effW, effH, selectedShape.drawFront);
+      if (loadedImage) {
+        drawClippedImage(offCtx, loadedImage, effW, effH, selectedShape.drawFront);
+      }
 
       // Draw front border
       if (selectedShape.supportsBorder && settings.borderWidth > 0) {
