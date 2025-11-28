@@ -2,6 +2,8 @@
 // with fallback to direct SDK usage (API key from Advanced section or Vite env)
 import { GoogleGenAI } from '@google/genai';
 import { getGeminiApiKey } from './gemini-api.ts';
+import { handleError, AppError, ErrorCode } from './error-handler';
+
 function getProxyBase(): string | null {
   const override = (window as any).__GEMINI_PROXY_URL;
   if (override && typeof override === 'string') return override.replace(/\/$/, '');
@@ -26,7 +28,12 @@ function getClientApiKey(): string | null {
 
 async function directGenerateWithGemini(payload: GeneratePayload) {
   const apiKey = getClientApiKey();
-  if (!apiKey) throw new Error('No API key configured for direct Gemini usage');
+  if (!apiKey) {
+      throw new AppError(
+          ErrorCode.API_KEY_MISSING,
+          'No API key configured for direct Gemini usage. Please add your key in settings.'
+      );
+  }
 
   const ai = new GoogleGenAI({ apiKey });
   const { prompt, images = [], opts = {} } = payload;
@@ -55,38 +62,42 @@ async function directGenerateWithGemini(payload: GeneratePayload) {
     config.imageGeneration = imageGeneration;
   }
 
-  const response = await ai.models.generateContent({
-    model: opts.model || 'gemini-2.5-flash-image-preview',
-    contents,
-    ...(Object.keys(config).length ? { config } : {}),
-  });
+  try {
+      const response = await ai.models.generateContent({
+        model: opts.model || 'gemini-2.5-flash-image-preview',
+        contents,
+        ...(Object.keys(config).length ? { config } : {}),
+      });
 
-  const parts = response.candidates?.[0]?.content?.parts || [];
-  const imagesOut: string[] = [];
-  const texts: string[] = [];
+      const parts = response.candidates?.[0]?.content?.parts || [];
+      const imagesOut: string[] = [];
+      const texts: string[] = [];
 
-  for (const part of parts) {
-    if (part.text) texts.push(part.text);
-    else if (part.inlineData && part.inlineData.data) {
-      const data = part.inlineData.data;
-      let b64: string | null = null;
-      if (typeof data === 'string') b64 = data;
-      else if (data instanceof Uint8Array || data instanceof ArrayBuffer) b64 = Buffer.from(data as any).toString('base64');
-      else {
-        try { b64 = Buffer.from(data as any).toString('base64'); } catch { b64 = String(data); }
+      for (const part of parts) {
+        if (part.text) texts.push(part.text);
+        else if (part.inlineData && part.inlineData.data) {
+          const data = part.inlineData.data;
+          let b64: string | null = null;
+          if (typeof data === 'string') b64 = data;
+          else if ((data as any) instanceof Uint8Array || (data as any) instanceof ArrayBuffer) b64 = Buffer.from(data as any).toString('base64');
+          else {
+            try { b64 = Buffer.from(data as any).toString('base64'); } catch { b64 = String(data); }
+          }
+          imagesOut.push(b64);
+        }
       }
-      imagesOut.push(b64);
-    }
-  }
 
-  return { texts, images: imagesOut };
+      return { texts, images: imagesOut };
+  } catch (error) {
+      throw handleError(error);
+  }
 }
 
 export async function generateWithGemini(payload: GeneratePayload) {
   // Only use proxy when available and safe for current protocol
   const base = getProxyBase();
   const url = base ? `${base}/api/gemini/generate` : null;
-  let networkError: any = null;
+
   if (url) {
     try {
       const res = await fetch(url, {
@@ -106,16 +117,21 @@ export async function generateWithGemini(payload: GeneratePayload) {
       const text = await res.text();
       throw new Error(`Gemini proxy error: ${res.status} ${text}`);
     } catch (err: any) {
-      networkError = err;
       // Network error / connection refused -> fallback if possible
       const key = getClientApiKey();
       if (key) return directGenerateWithGemini(payload);
-      throw networkError;
+
+      throw handleError(err);
     }
   }
 
   // No proxy (HTTPS page with no HTTPS proxy override) -> direct
   const key = getClientApiKey();
   if (key) return directGenerateWithGemini(payload);
-  throw new Error('Gemini proxy unavailable on HTTPS and no client API key is configured.');
+
+  throw new AppError(
+      ErrorCode.API_KEY_MISSING,
+      'Gemini proxy unavailable on HTTPS and no client API key is configured.',
+      'Proxy unavailable and no API key found'
+  );
 }

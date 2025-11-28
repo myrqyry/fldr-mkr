@@ -4,7 +4,6 @@ import { canvas, ctx } from './dom-elements.ts';
 import { stateManager } from './state.ts';
 import { shapeRegistry } from './shapes.ts';
 import { setMessage, hexToRgba, toOpaqueColor } from './utils.ts';
-import { renderGradientStopsUI } from './gradients.ts';
 import { drawTextOverlay } from './text-overlay.ts';
 import { drawBadge } from './badge.ts';
 import { effects } from './effects.ts';
@@ -407,109 +406,7 @@ function drawClippedImage(
   ctx.globalAlpha = 1.0;
   ctx.restore();
 }
-// Update UI controls from current state
-export function updateControlsFromState() {
-  const { settings } = stateManager.getState();
-  // Shape controls - with null checks
-  const strokeWidthSlider = document.getElementById('strokeWidthSlider') as HTMLInputElement | null;
-  const strokeWidthValue = document.getElementById('strokeWidthValue') as HTMLElement | null;
-  const cornerRadiusSlider = document.getElementById('cornerRadiusSlider') as HTMLInputElement | null;
-  const cornerRadiusValue = document.getElementById('cornerRadiusValue') as HTMLElement | null;
-  const taperAmountSlider = document.getElementById('taperAmountSlider') as HTMLInputElement | null;
-  const taperAmountValue = document.getElementById('taperAmountValue') as HTMLElement | null;
-  const frontOffsetYSlider = document.getElementById('frontOffsetYSlider') as HTMLInputElement | null;
-  const frontOffsetYValue = document.getElementById('frontOffsetYValue') as HTMLElement | null;
-  const tabWidthSlider = document.getElementById('tabWidthSlider') as HTMLInputElement | null;
-  const tabWidthValue = document.getElementById('tabWidthValue') as HTMLElement | null;
-  const tabOffsetSlider = document.getElementById('tabOffsetSlider') as HTMLInputElement | null;
-  const tabOffsetValue = document.getElementById('tabOffsetValue') as HTMLElement | null;
-  if (strokeWidthSlider) strokeWidthSlider.value = String(settings.borderWidth);
-  if (strokeWidthValue) strokeWidthValue.textContent = String(settings.borderWidth);
-  if (cornerRadiusSlider) cornerRadiusSlider.value = String(settings.cornerRadius);
-  if (cornerRadiusValue) cornerRadiusValue.textContent = String(settings.cornerRadius);
-  if (taperAmountSlider) taperAmountSlider.value = String(settings.taperAmount);
-  if (taperAmountValue) taperAmountValue.textContent = String(settings.taperAmount);
-  if (frontOffsetYSlider) frontOffsetYSlider.value = String(settings.frontPartOffsetY);
-  if (frontOffsetYValue) frontOffsetYValue.textContent = String(settings.frontPartOffsetY);
-  if (tabWidthSlider) tabWidthSlider.value = String(settings.dynamicTabWidth);
-  if (tabWidthValue) tabWidthValue.textContent = String(settings.dynamicTabWidth);
-  if (tabOffsetSlider) tabOffsetSlider.value = String(settings.dynamicTabOffset);
-  if (tabOffsetValue) tabOffsetValue.textContent = String(settings.dynamicTabOffset);
-  // Colors - Render dynamic UI
-  renderGradientStopsUI('front');
-  renderGradientStopsUI('back');
-  renderGradientStopsUI('border');
-  // Gradient controls
-  const frontGradientAngle = document.getElementById('frontGradientAngle') as HTMLInputElement | null;
-  const frontGradientAngleValue = document.getElementById('frontGradientAngleValue') as HTMLElement | null;
-  const frontGradientSpread = document.getElementById('frontGradientSpread') as HTMLInputElement | null;
-  const frontGradientSpreadValue = document.getElementById('frontGradientSpreadValue') as HTMLElement | null;
-  if (frontGradientAngle) {
-    frontGradientAngle.value = String(settings.frontGradientAngle);
-    if (frontGradientAngleValue) frontGradientAngleValue.textContent = String(settings.frontGradientAngle) + '°';
-  }
-  if (frontGradientSpread) {
-    frontGradientSpread.value = String(settings.frontGradientSpread);
-    if (frontGradientSpreadValue)
-      frontGradientSpreadValue.textContent = String(settings.frontGradientSpread) + '%';
-  }
-  // Image & Effects controls
-  const imageOpacitySlider = document.getElementById('imageOpacitySlider');
-  const imageOpacityValue = document.getElementById('imageOpacityValue');
-  const imageFitSelect = document.getElementById('imageFitSelect');
-  const blendModeSelect = document.getElementById('blendModeSelect');
-  const highlightStrengthSlider = document.getElementById('highlightStrengthSlider');
-  const highlightStrengthValue = document.getElementById('highlightStrengthValue');
-  if (imageOpacitySlider) (imageOpacitySlider as HTMLInputElement).value = String(settings.currentImageOpacity);
-  if (imageOpacityValue)
-    imageOpacityValue.textContent = Math.round(settings.currentImageOpacity * 100) + '%';
-  if (imageFitSelect) (imageFitSelect as HTMLSelectElement).value = settings.imageFit;
-  if (blendModeSelect) (blendModeSelect as HTMLSelectElement).value = settings.currentBlendMode;
-  if (highlightStrengthSlider) (highlightStrengthSlider as HTMLInputElement).value = String(settings.highlightStrength);
-  if (highlightStrengthValue)
-    highlightStrengthValue.textContent = Math.round(settings.highlightStrength * 100) + '%';
-  // Image filter controls
-  const imageBlurSlider = document.getElementById('imageBlurSlider');
-  const imageBlurValue = document.getElementById('imageBlurValue');
-  const imageBrightnessSlider = document.getElementById('imageBrightnessSlider');
-  const imageBrightnessValue = document.getElementById('imageBrightnessValue');
-  const imageContrastSlider = document.getElementById('imageContrastSlider');
-  const imageContrastValue = document.getElementById('imageContrastValue');
-  const imageSaturationSlider = document.getElementById('imageSaturationSlider');
-  const imageSaturationValue = document.getElementById('imageSaturationValue');
-  if (imageBlurSlider) (imageBlurSlider as HTMLInputElement).value = String(settings.imageBlur);
-  if (imageBlurValue) imageBlurValue.textContent = String(settings.imageBlur) + 'px';
-  if (imageBrightnessSlider) (imageBrightnessSlider as HTMLInputElement).value = String(settings.imageBrightness);
-  if (imageBrightnessValue) imageBrightnessValue.textContent = String(settings.imageBrightness) + '%';
-  if (imageContrastSlider) (imageContrastSlider as HTMLInputElement).value = String(settings.imageContrast);
-  if (imageContrastValue) imageContrastValue.textContent = String(settings.imageContrast) + '%';
-  if (imageSaturationSlider) (imageSaturationSlider as HTMLInputElement).value = String(settings.imageSaturation);
-  if (imageSaturationValue) imageSaturationValue.textContent = String(settings.imageSaturation) + '%';
-  // Image transform controls
-  const imageScaleXSlider = document.getElementById('imageScaleXSlider');
-  const imageScaleXValue = document.getElementById('imageScaleXValue');
-  const imageScaleYSlider = document.getElementById('imageScaleYSlider');
-  const imageScaleYValue = document.getElementById('imageScaleYValue');
-  const imageOffsetXSlider = document.getElementById('imageOffsetXSlider');
-  const imageOffsetXValue = document.getElementById('imageOffsetXValue');
-  const imageOffsetYSlider = document.getElementById('imageOffsetYSlider');
-  const imageOffsetYValue = document.getElementById('imageOffsetYValue');
-  const imageRotationSlider = document.getElementById('imageRotationSlider');
-  const imageRotationValue = document.getElementById('imageRotationValue');
-  if (imageScaleXSlider) (imageScaleXSlider as HTMLInputElement).value = String(settings.imageScaleX);
-  if (imageScaleXValue) imageScaleXValue.textContent = String(settings.imageScaleX) + '%';
-  if (imageScaleYSlider) (imageScaleYSlider as HTMLInputElement).value = String(settings.imageScaleY);
-  if (imageScaleYValue) imageScaleYValue.textContent = String(settings.imageScaleY) + '%';
-  if (imageOffsetXSlider) (imageOffsetXSlider as HTMLInputElement).value = String(settings.imageOffsetX);
-  if (imageOffsetXValue) imageOffsetXValue.textContent = String(settings.imageOffsetX) + 'px';
-  if (imageOffsetYSlider) (imageOffsetYSlider as HTMLInputElement).value = String(settings.imageOffsetY);
-  if (imageOffsetYValue) imageOffsetYValue.textContent = String(settings.imageOffsetY) + 'px';
-  if (imageRotationSlider) (imageRotationSlider as HTMLInputElement).value = String(settings.imageRotation);
-  if (imageRotationValue) imageRotationValue.textContent = String(settings.imageRotation) + '°';
-  // Shadow controls
-  const shadowToggle = document.getElementById('shadowToggle') as HTMLInputElement | null;
-  if (shadowToggle) shadowToggle.checked = settings.dropShadowEnabled;
-}
+
 export function drawIcon() {
   if (!ctx || !canvas) {
     console.error('Canvas or context not available');
@@ -528,6 +425,8 @@ export function drawIcon() {
 
   setTimeout(() => {
     try {
+      if (!ctx || !canvas) return; // Add null check for safety inside timeout
+
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
       const dpr = window.devicePixelRatio || 1;

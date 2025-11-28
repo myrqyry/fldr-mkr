@@ -475,16 +475,13 @@ export function setupGenerateButton() {
           // Assuming the first image is the one to display
           const generatedImageBase64 = result.images[0];
           // Update the state with the new image
-          stateManager.updateState((prevState) => ({
-            ...prevState,
-            loadedImage: {
-              ...prevState.loadedImage,
-              dataURL: `data:image/png;base64,${generatedImageBase64}`,
-              // You might need to update width/height if the generated image has different dimensions
-            },
-          }));
-          drawIcon(); // Redraw the icon with the new image
-          setMessage('Image generated successfully!', 'success');
+          const img = new Image();
+          img.onload = () => {
+            stateManager.setLoadedImage(img, generatedImageBase64);
+            drawIcon(); // Redraw the icon with the new image
+            setMessage('Image generated successfully!', 'success');
+          };
+          img.src = `data:image/png;base64,${generatedImageBase64}`;
         } else if (result.texts && result.texts.length > 0) {
           setMessage(`Generated text: ${result.texts[0]}`, 'info');
         } else {
