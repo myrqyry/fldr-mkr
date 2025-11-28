@@ -19,8 +19,8 @@ export interface ShapeDefinition {
   preview: string; // SVG or emoji for UI
 
   // Shape drawing functions
-  drawFront: (ctx: Canvas2D, width: number, height: number, settings: any) => void;
-  drawBack?: (ctx: Canvas2D, width: number, height: number, settings: any) => void;
+  drawFront: (ctx: CanvasRenderingContext2D, width: number, height: number, settings: any) => void;
+  drawBack?: (ctx: CanvasRenderingContext2D, width: number, height: number, settings: any) => void;
 
   // Shape-specific settings
   controls: ShapeControl[];
@@ -393,3 +393,4 @@ shapeRegistry.set(circleShape.id, circleShape);
 shapeRegistry.set(hexagonShape.id, hexagonShape);
 shapeRegistry.set(phoneShape.id, phoneShape);
 shapeRegistry.set(bookShape.id, bookShape);
+shapeRegistry.set(envelopeShape.id, envelopeShape);
