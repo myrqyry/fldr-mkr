@@ -2,6 +2,7 @@
 // Updated to use modern SDK patterns as per https://github.com/googleapis/js-genai
 import { GoogleGenAI } from '@google/genai';
 import { setMessage } from './utils.ts';
+import { handleError } from './error-handler';
 
 const GEMINI_API_KEY_STORAGE = 'gemini_api_key_session';
 
@@ -191,17 +192,8 @@ async function testGeminiApiKey() {
     }
   } catch (error: any) {
     console.error('API test error:', error);
-
-    let errorMessage = '❌ Connection test failed';
-    if (error.message?.includes('API key')) {
-      errorMessage = '❌ Invalid API key';
-    } else if (error.message?.includes('quota') || error.message?.includes('limit')) {
-      errorMessage = '❌ API quota exceeded';
-    } else if (error.status === 403) {
-      errorMessage = '❌ API key lacks permissions';
-    }
-
-    updateApiKeyStatus(errorMessage, 'error');
+    const appError = handleError(error);
+    updateApiKeyStatus(`❌ ${appError.userMessage}`, 'error');
   }
 }
 
@@ -473,17 +465,7 @@ export async function suggestColorsFromImage(imageBase64: string): Promise<strin
     return validColors;
   } catch (error: any) {
     console.error('Error suggesting colors from image:', error);
-
-    // Provide more specific error messages
-    if (error.message?.includes('API key')) {
-      throw new Error('Invalid API key. Please check your configuration.');
-    } else if (error.message?.includes('quota') || error.message?.includes('limit')) {
-      throw new Error('API quota exceeded. Please try again later or check your usage limits.');
-    } else if (error.message?.includes('model')) {
-      throw new Error('Model not available. Please ensure you have access to Gemini 2.5 Flash.');
-    } else {
-      throw new Error(error.message || 'Failed to get AI color suggestions');
-    }
+    throw handleError(error);
   }
 }
 
@@ -555,16 +537,7 @@ export async function suggestColorsFromPrompt(prompt: string): Promise<string[]>
     return validColors;
   } catch (error: any) {
     console.error('Error suggesting colors from prompt:', error);
-
-    if (error.message?.includes('API key')) {
-      throw new Error('Invalid API key. Please check your configuration.');
-    } else if (error.message?.includes('quota') || error.message?.includes('limit')) {
-      throw new Error('API quota exceeded. Please try again later or check your usage limits.');
-    } else if (error.message?.includes('model')) {
-      throw new Error('Model not available. Please ensure you have access to Gemini 2.5 Flash.');
-    } else {
-      throw new Error(error.message || 'Failed to get AI color suggestions');
-    }
+    throw handleError(error);
   }
 }
 
@@ -617,7 +590,7 @@ export async function generateImage(
     const response = await ai.models.generateContent({
       model: opts.model || 'gemini-2.5-flash-image',
       contents: [{ parts: requestParts }],
-      generationConfig,
+      config: generationConfig, // Fixed: use 'config' property
     });
 
     const responseParts = response.candidates?.[0]?.content?.parts || [];
@@ -637,15 +610,7 @@ export async function generateImage(
     return { texts, images: imagesOut };
   } catch (error: any) {
     console.error('Error generating image:', error);
-    if (error.message?.includes('API key')) {
-      throw new Error('Invalid API key. Please check your configuration.');
-    } else if (error.message?.includes('quota') || error.message?.includes('limit')) {
-      throw new Error('API quota exceeded. Please try again later or check your usage limits.');
-    } else if (error.message?.includes('model')) {
-      throw new Error('Model not available. Please ensure you have access to Gemini 2.5 Flash Image.');
-    } else {
-      throw new Error(error.message || 'Failed to generate image');
-    }
+    throw handleError(error);
   }
 }
 

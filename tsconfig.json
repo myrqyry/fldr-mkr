@@ -18,8 +18,8 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
-    "strictNullChecks": false,
-    "strictPropertyInitialization": false
+    "strictNullChecks": true,
+    "strictPropertyInitialization": true
   },
   "include": ["src"],
   "exclude": ["src/**/*.test.ts", "node_modules"],
