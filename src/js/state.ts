@@ -82,34 +82,14 @@ export interface FolderIconSettings {
   badgeShadowBlur: number;
   currentShapeId: string;
   shapeSettings: Record<string, any>;
-  [key: string]: any; // For dynamic access
+  [key: string]: any;
 }
 
-/**
- * LocalStorage key for app settings.
- * @type {string}
- */
 export const SETTINGS_KEY = 'folderIconGeneratorSettings_v11';
-/**
- * LocalStorage key for custom presets.
- * @type {string}
- */
 export const CUSTOM_PRESETS_KEY = 'folderIconGeneratorCustomPresets_v1';
-/**
- * Tab height in px.
- * @type {number}
- */
 export const TAB_HEIGHT = 45;
-/**
- * Back panel inset in px.
- * @type {number}
- */
 export const BACK_PANEL_INSET = 5;
 
-/**
- * Default settings for folder icon generation.
- * @type {FolderIconSettings}
- */
 export const defaultSettings: FolderIconSettings = {
   borderWidth: 6,
   cornerRadius: 15,
@@ -265,8 +245,7 @@ export class StateManager {
   }
 
   public resetSettingsToDefaults(): void {
-    const defaults = cloneSettings(defaultSettings);
-    this.replaceSettings(defaults);
+    this.settings = cloneSettings(defaultSettings);
     this.pushHistorySnapshot();
     this.saveSettingsToStorage(this.settings);
     this.notifySubscribers();
@@ -329,13 +308,18 @@ export class StateManager {
 
   private notifySubscribers(): void {
     const snapshot = this.getState();
-    this.subscribers.forEach((callback) => callback(snapshot));
+    this.subscribers.forEach((callback) => {
+      try {
+        callback(snapshot);
+      } catch (error) {
+        console.error('Error in state subscriber:', error);
+      }
+    });
   }
 
   private loadSettings(): FolderIconSettings {
     try {
-      const stored =
-        localStorage.getItem(SETTINGS_KEY) ?? localStorage.getItem(LEGACY_SETTINGS_KEY);
+      const stored = localStorage.getItem(SETTINGS_KEY) ?? localStorage.getItem(LEGACY_SETTINGS_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
         const defaults = cloneSettings(defaultSettings);
