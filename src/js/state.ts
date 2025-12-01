@@ -82,34 +82,14 @@ export interface FolderIconSettings {
   badgeShadowBlur: number;
   currentShapeId: string;
   shapeSettings: Record<string, any>;
-  [key: string]: any; // For dynamic access
+  [key: string]: any;
 }
 
-/**
- * LocalStorage key for app settings.
- * @type {string}
- */
 export const SETTINGS_KEY = 'folderIconGeneratorSettings_v11';
-/**
- * LocalStorage key for custom presets.
- * @type {string}
- */
 export const CUSTOM_PRESETS_KEY = 'folderIconGeneratorCustomPresets_v1';
-/**
- * Tab height in px.
- * @type {number}
- */
 export const TAB_HEIGHT = 45;
-/**
- * Back panel inset in px.
- * @type {number}
- */
 export const BACK_PANEL_INSET = 5;
 
-/**
- * Default settings for folder icon generation.
- * @type {FolderIconSettings}
- */
 export const defaultSettings: FolderIconSettings = {
   borderWidth: 6,
   cornerRadius: 15,
@@ -196,23 +176,6 @@ const INTERNAL_HISTORY_LIMIT = 50;
 
 const cloneSettings = <T>(source: T): T => JSON.parse(JSON.stringify(source)) as T;
 
-// Type for deep readonly
-type DeepReadonly<T> = {
-  readonly [P in keyof T]: T[P] extends object ? DeepReadonly<T[P]> : T[P];
-};
-
-// Deep freeze implementation
-function deepFreeze<T extends object>(obj: T): DeepReadonly<T> {
-  Object.freeze(obj);
-  Object.getOwnPropertyNames(obj).forEach(prop => {
-    const value = (obj as any)[prop];
-    if (value !== null && typeof value === 'object' && !Object.isFrozen(value)) {
-      deepFreeze(value);
-    }
-  });
-  return obj as DeepReadonly<T>;
-}
-
 export interface AppState {
   settings: FolderIconSettings;
   loadedImage: HTMLImageElement | null;
@@ -235,29 +198,21 @@ export class StateManager {
   }
 
   /**
-   * Returns a deep-frozen copy of the current state
-   * External code cannot mutate the returned object
+   * Returns a snapshot of the current state
+   * SIMPLIFIED: Returns plain object for compatibility
    */
-  public getState(): DeepReadonly<AppState> {
-    return deepFreeze({
-      settings: cloneSettings(this.settings),
+  public getState(): AppState {
+    return {
+      settings: { ...this.settings },
       loadedImage: this.loadedImage,
       loadedImageBase64: this.loadedImageBase64,
-      history: this.history.map(h => cloneSettings(h)),
+      history: [...this.history],
       currentHistoryIndex: this.currentHistoryIndex,
-    });
-  }
-
-  /**
-   * Returns a shallow copy of settings for backwards compatibility
-   * @deprecated Use getState().settings instead
-   */
-  public getSettings(): Readonly<FolderIconSettings> {
-    return Object.freeze({ ...this.settings });
+    };
   }
 
   public updateSettings(newSettings: Partial<FolderIconSettings>): void {
-    // Create new settings object to ensure immutability
+    // Create new settings object
     const updatedSettings = { ...this.settings, ...newSettings };
 
     // Validate settings before applying
@@ -267,7 +222,7 @@ export class StateManager {
       this.saveSettingsToStorage(this.settings);
       this.notifySubscribers();
     } else {
-      console.error('Invalid settings provided');
+      console.error('Invalid settings provided', newSettings);
     }
   }
 
@@ -284,8 +239,7 @@ export class StateManager {
   }
 
   public resetSettingsToDefaults(): void {
-    const defaults = cloneSettings(defaultSettings);
-    this.replaceSettings(defaults);
+    this.settings = cloneSettings(defaultSettings);
     this.pushHistorySnapshot();
     this.saveSettingsToStorage(this.settings);
     this.notifySubscribers();
@@ -296,7 +250,6 @@ export class StateManager {
     return () => this.subscribers.delete(callback);
   }
 
-  // Implement undo/redo properly
   public undo(): boolean {
     if (this.currentHistoryIndex > 0) {
       this.currentHistoryIndex--;
@@ -328,14 +281,10 @@ export class StateManager {
     );
   }
 
-  private replaceSettings(nextSettings: FolderIconSettings): void {
-    this.settings = nextSettings;
-  }
-
   private pushHistorySnapshot(): void {
-    // Remove any redo history when making a new change
+    // Remove redo history when making new change
     if (this.history.length > 0) {
-       this.history = this.history.slice(0, this.currentHistoryIndex + 1);
+      this.history = this.history.slice(0, this.currentHistoryIndex + 1);
     }
 
     const snapshot = cloneSettings(this.settings);
@@ -350,14 +299,19 @@ export class StateManager {
   }
 
   private notifySubscribers(): void {
-    const snapshot = this.getState() as unknown as AppState;
-    this.subscribers.forEach((callback) => callback(snapshot));
+    const snapshot = this.getState();
+    this.subscribers.forEach((callback) => {
+      try {
+        callback(snapshot);
+      } catch (error) {
+        console.error('Error in state subscriber:', error);
+      }
+    });
   }
 
   private loadSettings(): FolderIconSettings {
     try {
-      const stored =
-        localStorage.getItem(SETTINGS_KEY) ?? localStorage.getItem(LEGACY_SETTINGS_KEY);
+      const stored = localStorage.getItem(SETTINGS_KEY) ?? localStorage.getItem(LEGACY_SETTINGS_KEY);
       if (stored) {
         const parsed = JSON.parse(stored);
         const defaults = cloneSettings(defaultSettings);
@@ -382,33 +336,29 @@ export class StateManager {
 
 export const stateManager = new StateManager();
 
-// Create a Proxy for settings to ensure legacy code sees the latest values
+// Backward-compatible exports
 export const settings: FolderIconSettings = new Proxy({} as FolderIconSettings, {
-    get: (target, prop) => {
-        const currentSettings = stateManager.getState().settings as any;
-        return currentSettings[prop];
-    },
-    // We do NOT allow setting properties directly on the proxy in this improved version,
-    // encouraging use of updateSettings. However, for legacy compatibility, we could map it to updateSettings.
-    set: (target, prop, value) => {
-        console.warn(`Deprecated: Direct mutation of settings.${String(prop)} is discouraged. Use updateSettings instead.`);
-        stateManager.updateSettings({ [prop as string]: value });
-        return true;
-    }
+  get: (target, prop) => {
+    const currentSettings = stateManager.getState().settings as any;
+    return currentSettings[prop];
+  },
+  set: (target, prop, value) => {
+    console.warn(`Direct mutation of settings.${String(prop)} is deprecated. Use updateSettings.`);
+    stateManager.updateSettings({ [prop as string]: value });
+    return true;
+  }
 });
 
-// For loadedImage, we can't easily proxy a variable that can be null or object.
-// But we can export a variable that we keep updated via subscription.
 export let loadedImage: HTMLImageElement | null = stateManager.getState().loadedImage;
 export let loadedImageBase64: string | null = stateManager.getState().loadedImageBase64;
 
-// Keep local variables in sync
+// Keep variables in sync
 stateManager.subscribe((state) => {
-    loadedImage = state.loadedImage;
-    loadedImageBase64 = state.loadedImageBase64;
+  loadedImage = state.loadedImage;
+  loadedImageBase64 = state.loadedImageBase64;
 });
 
-
+// Convenience functions
 export const getState = () => stateManager.getState();
 export const updateSettings = (newSettings: Partial<FolderIconSettings>) => stateManager.updateSettings(newSettings);
 export const subscribe = (callback: (state: AppState) => void) => stateManager.subscribe(callback);
@@ -416,8 +366,4 @@ export const setLoadedImage = (image: HTMLImageElement | null, base64: string | 
 export const resetLoadedImage = () => stateManager.resetLoadedImage();
 export const resetSettingsToDefaults = () => stateManager.resetSettingsToDefaults();
 
-/**
- * API Key for Gemini features (configure as needed).
- * @type {string}
- */
-export const API_KEY = ''; // IMPORTANT: Add your Gemini API Key here if you want to use the AI features.
+export const API_KEY = '';
