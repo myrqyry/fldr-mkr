@@ -196,13 +196,7 @@ const INTERNAL_HISTORY_LIMIT = 50;
 
 const cloneSettings = <T>(source: T): T => JSON.parse(JSON.stringify(source)) as T;
 
-const mutableSettings: FolderIconSettings = cloneSettings(defaultSettings);
-
-export const settings: FolderIconSettings = mutableSettings;
-export let loadedImage: HTMLImageElement | null = null;
-export let loadedImageBase64: string | null = null;
-
-interface AppState {
+export interface AppState {
   settings: FolderIconSettings;
   loadedImage: HTMLImageElement | null;
   loadedImageBase64: string | null;
@@ -211,43 +205,62 @@ interface AppState {
 }
 
 export class StateManager {
-  public readonly settings: FolderIconSettings = mutableSettings;
+  private settings: FolderIconSettings;
+  private loadedImage: HTMLImageElement | null = null;
+  private loadedImageBase64: string | null = null;
   private subscribers: Set<(state: AppState) => void> = new Set();
   private history: FolderIconSettings[] = [];
   private currentHistoryIndex = -1;
 
   constructor() {
-    const initialSettings = this.loadSettings();
-    this.replaceSettings(initialSettings);
+    this.settings = this.loadSettings();
     this.pushHistorySnapshot();
   }
 
-  public getState(): Readonly<AppState> {
-    return Object.freeze({
-      settings: mutableSettings,
-      loadedImage,
-      loadedImageBase64,
-      history: [...this.history],
+  /**
+   * Returns a copy of the current state.
+   * Note: We return plain objects for compatibility, but treat them as immutable.
+   */
+  public getState(): AppState {
+    return {
+      settings: cloneSettings(this.settings),
+      loadedImage: this.loadedImage,
+      loadedImageBase64: this.loadedImageBase64,
+      history: this.history.map(h => cloneSettings(h)),
       currentHistoryIndex: this.currentHistoryIndex,
-    });
+    };
+  }
+
+  /**
+   * Returns a shallow copy of settings for backwards compatibility
+   * @deprecated Use getState().settings instead
+   */
+  public getSettings(): FolderIconSettings {
+    return { ...this.settings };
   }
 
   public updateSettings(newSettings: Partial<FolderIconSettings>): void {
-    Object.assign(mutableSettings, newSettings);
-    this.pushHistorySnapshot();
-    this.saveSettingsToStorage(mutableSettings);
-    this.notifySubscribers();
+    const updatedSettings = { ...this.settings, ...newSettings };
+
+    if (this.validateSettings(updatedSettings)) {
+      this.settings = updatedSettings;
+      this.pushHistorySnapshot();
+      this.saveSettingsToStorage(this.settings);
+      this.notifySubscribers();
+    } else {
+      console.error('Invalid settings provided');
+    }
   }
 
   public setLoadedImage(image: HTMLImageElement | null, base64: string | null): void {
-    loadedImage = image;
-    loadedImageBase64 = base64;
+    this.loadedImage = image;
+    this.loadedImageBase64 = base64;
     this.notifySubscribers();
   }
 
   public resetLoadedImage(): void {
-    loadedImage = null;
-    loadedImageBase64 = null;
+    this.loadedImage = null;
+    this.loadedImageBase64 = null;
     this.notifySubscribers();
   }
 
@@ -255,7 +268,7 @@ export class StateManager {
     const defaults = cloneSettings(defaultSettings);
     this.replaceSettings(defaults);
     this.pushHistorySnapshot();
-    this.saveSettingsToStorage(mutableSettings);
+    this.saveSettingsToStorage(this.settings);
     this.notifySubscribers();
   }
 
@@ -264,14 +277,54 @@ export class StateManager {
     return () => this.subscribers.delete(callback);
   }
 
+  public undo(): boolean {
+    if (this.currentHistoryIndex > 0) {
+      this.currentHistoryIndex--;
+      this.settings = cloneSettings(this.history[this.currentHistoryIndex]);
+      this.saveSettingsToStorage(this.settings);
+      this.notifySubscribers();
+      return true;
+    }
+    return false;
+  }
+
+  public redo(): boolean {
+    if (this.currentHistoryIndex < this.history.length - 1) {
+      this.currentHistoryIndex++;
+      this.settings = cloneSettings(this.history[this.currentHistoryIndex]);
+      this.saveSettingsToStorage(this.settings);
+      this.notifySubscribers();
+      return true;
+    }
+    return false;
+  }
+
+  private validateSettings(settings: FolderIconSettings): boolean {
+    return (
+      typeof settings.borderWidth === 'number' &&
+      settings.borderWidth >= 0 &&
+      typeof settings.cornerRadius === 'number' &&
+      settings.cornerRadius >= 0
+    );
+  }
+
   private replaceSettings(nextSettings: FolderIconSettings): void {
-    Object.assign(mutableSettings, nextSettings);
+    this.settings = nextSettings;
   }
 
   private pushHistorySnapshot(): void {
-    const snapshot = cloneSettings(mutableSettings);
-    this.history = [...this.history, snapshot].slice(-INTERNAL_HISTORY_LIMIT);
-    this.currentHistoryIndex = this.history.length - 1;
+    if (this.history.length > 0) {
+       this.history = this.history.slice(0, this.currentHistoryIndex + 1);
+    }
+
+    const snapshot = cloneSettings(this.settings);
+    this.history.push(snapshot);
+
+    if (this.history.length > INTERNAL_HISTORY_LIMIT) {
+      this.history.shift();
+    } else {
+      this.currentHistoryIndex = this.history.length - 1;
+    }
   }
 
   private notifySubscribers(): void {
@@ -306,6 +359,28 @@ export class StateManager {
 }
 
 export const stateManager = new StateManager();
+
+// Create a Proxy for settings to ensure legacy code sees the latest values
+export const settings: FolderIconSettings = new Proxy({} as FolderIconSettings, {
+    get: (target, prop) => {
+        const currentSettings = stateManager.getState().settings as any;
+        return currentSettings[prop];
+    },
+    set: (target, prop, value) => {
+        console.warn(`Deprecated: Direct mutation of settings.${String(prop)} is discouraged. Use updateSettings instead.`);
+        stateManager.updateSettings({ [prop as string]: value });
+        return true;
+    }
+});
+
+export let loadedImage: HTMLImageElement | null = stateManager.getState().loadedImage;
+export let loadedImageBase64: string | null = stateManager.getState().loadedImageBase64;
+
+stateManager.subscribe((state) => {
+    loadedImage = state.loadedImage;
+    loadedImageBase64 = state.loadedImageBase64;
+});
+
 export const getState = () => stateManager.getState();
 export const updateSettings = (newSettings: Partial<FolderIconSettings>) => stateManager.updateSettings(newSettings);
 export const subscribe = (callback: (state: AppState) => void) => stateManager.subscribe(callback);
@@ -317,4 +392,4 @@ export const resetSettingsToDefaults = () => stateManager.resetSettingsToDefault
  * API Key for Gemini features (configure as needed).
  * @type {string}
  */
-export const API_KEY = ''; // IMPORTANT: Add your Gemini API Key here if you want to use the AI features.
+export const API_KEY = '';

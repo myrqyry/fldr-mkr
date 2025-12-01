@@ -1,8 +1,14 @@
-import { IS_DEVELOPMENT } from './constants';
-
-// Logging utility
 export const logger = {
-  log: (...args: any[]) => IS_DEVELOPMENT && console.log(...args),
-  error: (...args: any[]) => console.error(...args), // Always log errors
-  warn: (...args: any[]) => IS_DEVELOPMENT && console.warn(...args),
+  log: (message: string, ...args: any[]) => {
+    console.log(message, ...args);
+  },
+  warn: (message: string, ...args: any[]) => {
+    console.warn(message, ...args);
+  },
+  error: (message: string, ...args: any[]) => {
+    console.error(message, ...args);
+  },
+  info: (message: string, ...args: any[]) => {
+    console.info(message, ...args);
+  }
 };
