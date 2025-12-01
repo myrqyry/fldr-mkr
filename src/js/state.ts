@@ -198,31 +198,37 @@ export class StateManager {
   }
 
   /**
-   * Returns a snapshot of the current state
-   * SIMPLIFIED: Returns plain object for compatibility
+   * Returns a copy of the current state.
+   * Note: We return plain objects for compatibility, but treat them as immutable.
    */
   public getState(): AppState {
     return {
-      settings: { ...this.settings },
+      settings: cloneSettings(this.settings),
       loadedImage: this.loadedImage,
       loadedImageBase64: this.loadedImageBase64,
-      history: [...this.history],
+      history: this.history.map(h => cloneSettings(h)),
       currentHistoryIndex: this.currentHistoryIndex,
     };
   }
 
+  /**
+   * Returns a shallow copy of settings for backwards compatibility
+   * @deprecated Use getState().settings instead
+   */
+  public getSettings(): FolderIconSettings {
+    return { ...this.settings };
+  }
+
   public updateSettings(newSettings: Partial<FolderIconSettings>): void {
-    // Create new settings object
     const updatedSettings = { ...this.settings, ...newSettings };
 
-    // Validate settings before applying
     if (this.validateSettings(updatedSettings)) {
       this.settings = updatedSettings;
       this.pushHistorySnapshot();
       this.saveSettingsToStorage(this.settings);
       this.notifySubscribers();
     } else {
-      console.error('Invalid settings provided', newSettings);
+      console.error('Invalid settings provided');
     }
   }
 
@@ -281,16 +287,18 @@ export class StateManager {
     );
   }
 
+  private replaceSettings(nextSettings: FolderIconSettings): void {
+    this.settings = nextSettings;
+  }
+
   private pushHistorySnapshot(): void {
-    // Remove redo history when making new change
     if (this.history.length > 0) {
-      this.history = this.history.slice(0, this.currentHistoryIndex + 1);
+       this.history = this.history.slice(0, this.currentHistoryIndex + 1);
     }
 
     const snapshot = cloneSettings(this.settings);
     this.history.push(snapshot);
 
-    // Keep history within limit
     if (this.history.length > INTERNAL_HISTORY_LIMIT) {
       this.history.shift();
     } else {
@@ -336,29 +344,27 @@ export class StateManager {
 
 export const stateManager = new StateManager();
 
-// Backward-compatible exports
+// Create a Proxy for settings to ensure legacy code sees the latest values
 export const settings: FolderIconSettings = new Proxy({} as FolderIconSettings, {
-  get: (target, prop) => {
-    const currentSettings = stateManager.getState().settings as any;
-    return currentSettings[prop];
-  },
-  set: (target, prop, value) => {
-    console.warn(`Direct mutation of settings.${String(prop)} is deprecated. Use updateSettings.`);
-    stateManager.updateSettings({ [prop as string]: value });
-    return true;
-  }
+    get: (target, prop) => {
+        const currentSettings = stateManager.getState().settings as any;
+        return currentSettings[prop];
+    },
+    set: (target, prop, value) => {
+        console.warn(`Deprecated: Direct mutation of settings.${String(prop)} is discouraged. Use updateSettings instead.`);
+        stateManager.updateSettings({ [prop as string]: value });
+        return true;
+    }
 });
 
 export let loadedImage: HTMLImageElement | null = stateManager.getState().loadedImage;
 export let loadedImageBase64: string | null = stateManager.getState().loadedImageBase64;
 
-// Keep variables in sync
 stateManager.subscribe((state) => {
-  loadedImage = state.loadedImage;
-  loadedImageBase64 = state.loadedImageBase64;
+    loadedImage = state.loadedImage;
+    loadedImageBase64 = state.loadedImageBase64;
 });
 
-// Convenience functions
 export const getState = () => stateManager.getState();
 export const updateSettings = (newSettings: Partial<FolderIconSettings>) => stateManager.updateSettings(newSettings);
 export const subscribe = (callback: (state: AppState) => void) => stateManager.subscribe(callback);
@@ -366,4 +372,8 @@ export const setLoadedImage = (image: HTMLImageElement | null, base64: string | 
 export const resetLoadedImage = () => stateManager.resetLoadedImage();
 export const resetSettingsToDefaults = () => stateManager.resetSettingsToDefaults();
 
+/**
+ * API Key for Gemini features (configure as needed).
+ * @type {string}
+ */
 export const API_KEY = '';
