@@ -1,4 +1,5 @@
 // src/main.ts - Refactored with explicit initialization orchestration
+import './js/shapes'; // Ensure shape registry is populated first!
 import { initTheme } from './js/theme';
 import { initTextOverlay } from './js/text-overlay';
 import { initBadge } from './js/badge';

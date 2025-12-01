@@ -686,6 +686,7 @@ export function cleanupListeners(): void {
 
 export function initializeApp() {
   console.log('🚀 Initializing application...');
+  console.log("Available shapes at listeners startup:", Array.from(shapeRegistry.keys()));
 
   updateControlsFromState();
   updateCustomPresetsUI();
