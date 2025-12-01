@@ -1,143 +1,140 @@
 
 import { BREAKPOINTS, DEFAULT_CANVAS_SIZES } from './constants';
 import { logger } from './logger';
-import { undo, redo } from './history';
-
-// All interactive buttons and collapsible panels now have GSAP-powered Material 3 expressive animations and ripple effects.
-// No markup changes needed for most buttons, as ripple is JS/CSS driven. Collapsible panels are now fully animated and accessible.
-// Event handlers and listeners
-/**
- * Sets up the event listener for the main shadow enable/disable toggle switch.
- */
-import { updateControlsFromState, resetTransformValues, animateMessageArea } from './dom.ts';
-import { drawIcon, getCanvasImageBase64 } from './drawing.ts';
-import { shapeRegistry } from './shapes.ts';
-import { shadowToggle } from './dom-elements.ts';
-import { stateManager } from './state.ts';
-import { renderGradientStopsUI, updateGradientPreview } from './gradients.ts';
+import { updateControlsFromState, resetTransformValues, animateMessageArea } from './dom';
+import { drawIcon, getCanvasImageBase64 } from './drawing';
+import { shapeRegistry } from './shapes';
+import { shadowToggle } from './dom-elements';
+import { stateManager, updateSettings } from './state';
+import { renderGradientStopsUI, updateGradientPreview } from './gradients';
 type GradientType = 'front' | 'back' | 'border';
-import { renderShadowControls } from './shadow.ts';
-import { updateCustomPresetsUI, loadPreset, saveCurrentAsPreset, importPreset, exportPreset } from './presets.ts';
-import { debounce, setMessage } from './utils.ts';
-import { setupHarmonyControls } from './harmony.ts';
-import { setupGeminiApiControls, generateImage } from './gemini-api.ts';
-import { downloadIcon } from './download.ts';
-import { exportToSvg } from './svg-export.ts';
-import { downloadGif } from './animation.ts';
-import { batchGenerate } from './batch.ts';
+import { renderShadowControls } from './shadow';
+import { updateCustomPresetsUI, loadPreset, saveCurrentAsPreset, importPreset, exportPreset } from './presets';
+import { setMessage } from './utils';
+import { setupHarmonyControls } from './harmony';
+import { setupGeminiApiControls, generateImage } from './gemini-api';
+import { downloadIcon } from './download';
+import { exportToSvg } from './svg-export';
+import { downloadGif } from './animation';
+import { batchGenerate } from './batch';
+import { initCollapsibleMenus } from './ui/collapsible';
+import { setupMaterialRipple } from './ui/ripple';
+import {
+  applyHoverAnimation,
+  removeHoverAnimation,
+  applyPressAnimation,
+  removePressAnimation,
+  setupInputAnimations
+} from './ui/animations';
+import { setupFileHandling, updateAIColorsButtonState } from './features/file-handling';
+import { renderEffectControls } from './dom';
+import { eventManager } from './event-manager';
+import {
+  randomizeColors,
+  suggestColorsFromImageButton,
+  suggestColorsFromPromptButton,
+  resetToDefault,
+  copySettings,
+  pasteSettings,
+} from './features/actions';
+import { keyboardManager } from './features/keyboard-shortcuts-enhanced';
 
-// Setup shadow toggle functionality
-/**
- * Sets up the event listener for the main shadow enable/disable toggle switch.
- */
-function setupShadowToggle() {
-  try {
-    logger.log('🔧 Setting up shadow toggle...');
+// Helper to setup slider listeners using EventManager
+function setupSliderListener(
+  sliderId: string,
+  valueDisplayId: string,
+  settingKey: string,
+  isPercent: boolean = false,
+  debounce: boolean = false
+) {
+  const updateHandler = (event: Event) => {
+    const slider = event.target as HTMLInputElement;
+    const valueDisplay = document.getElementById(valueDisplayId);
 
-    const toggle = shadowToggle;
-    if (!toggle) {
-      logger.error('❌ Shadow toggle element not found!');
-      return;
+    if (valueDisplay) {
+      valueDisplay.textContent = `${slider.value}${isPercent ? '%' : ''}`;
     }
 
-    // Set initial state
-    toggle.checked = stateManager.getState().settings.dropShadowEnabled;
+    const value = isPercent
+      ? parseInt(slider.value) / 100
+      : parseInt(slider.value);
 
-    // Helper to update state
-    function setShadowEnabled(val: boolean) {
-      try {
-        stateManager.updateSettings({ dropShadowEnabled: val });
-        if (toggle) toggle.checked = val;
-        renderShadowControls();
-        drawIcon();
-        logger.log(`🔔 Shadow ${val ? 'enabled' : 'disabled'}`);
-      } catch (error) {
-        logger.error('Error updating shadow settings:', error);
-        setMessage('❌ Failed to update shadow settings.', 'error');
-      }
-    }
+    stateManager.updateSettings({ [settingKey]: value });
+    drawIcon();
+  };
 
-    // Add event listener
-    toggle.addEventListener('change', () => {
-      setShadowEnabled(toggle.checked);
-    });
-
-    logger.log('✅ Shadow toggle setup complete');
-  } catch (error) {
-    logger.error('Error setting up shadow toggle:', error);
-    setMessage('❌ Failed to initialize shadow controls.', 'error');
+  if (debounce) {
+    eventManager.onDebounced(sliderId, 'input', updateHandler, 100);
+  } else {
+    eventManager.on(sliderId, 'input', updateHandler);
   }
 }
 
-/**
- * Sets up event listeners for gradient control sliders (angle, spread, offset) for front, back, and border gradients.
- * Updates the UI values, settings, and triggers preview updates and icon redraws.
- */
+// Helper to setup select listeners using EventManager
+function setupSelectListener(selectId: string, settingKey: string): void {
+  eventManager.on(selectId, 'change', (event: Event) => {
+    const select = event.target as HTMLSelectElement;
+    stateManager.updateSettings({ [settingKey]: select.value });
+    drawIcon();
+  });
+}
+
+// Removed setupShadowToggle() as it is redundant with shadow.ts initShadowToggle()
+
 export function setupGradientControls() {
   try {
     logger.log('🔧 Setting up gradient control listeners...');
 
-    // Setup gradient angle, spread and offset sliders for each gradient section
     ['front', 'back', 'border'].forEach((rawType) => {
-      try {
-        const type = rawType as GradientType;
-        const angleSlider = document.getElementById(
-          `${type}GradientAngle`
-        ) as HTMLInputElement | null;
-        const spreadSlider = document.getElementById(
-          `${type}GradientSpread`
-        ) as HTMLInputElement | null;
-        const offsetSlider = document.getElementById(
-          `${type}GradientOffsetY`
-        ) as HTMLInputElement | null;
+      const type = rawType as GradientType;
 
-        if (angleSlider) {
-          const angleValueEl = document.getElementById(`${type}GradientAngleValue`);
-          angleSlider.addEventListener('input', () => {
-            try {
-              if (angleValueEl) angleValueEl.textContent = `${angleSlider.value}°`;
-              stateManager.updateSettings({ [`${type}GradientAngle`]: parseInt(angleSlider.value, 10) });
-              updateGradientPreview(type); // Update preview immediately
-              drawIcon();
-            } catch (error) {
-              console.error(`Error updating ${type} gradient angle:`, error);
-            }
-          });
-        }
+      const angleSliderId = `${type}GradientAngle`;
+      const spreadSliderId = `${type}GradientSpread`;
+      const offsetSliderId = `${type}GradientOffsetY`;
 
-        if (spreadSlider) {
-          const spreadValueEl = document.getElementById(`${type}GradientSpreadValue`);
-          spreadSlider.addEventListener('input', () => {
-            try {
-              if (spreadValueEl) spreadValueEl.textContent = `${spreadSlider.value}%`;
-              stateManager.updateSettings({ [`${type}GradientSpread`]: parseInt(spreadSlider.value, 10) });
-              updateGradientPreview(type); // Update preview immediately
-              drawIcon();
-            } catch (error) {
-              console.error(`Error updating ${type} gradient spread:`, error);
-            }
-          });
-        }
+      // Angle Slider
+      const angleUpdateHandler = (event: Event) => {
+          const slider = event.target as HTMLInputElement;
+          const valueDisplay = document.getElementById(`${type}GradientAngleValue`);
+          if (valueDisplay) valueDisplay.textContent = `${slider.value}°`;
+          stateManager.updateSettings({ [`${type}GradientAngle`]: parseInt(slider.value, 10) });
+          updateGradientPreview(type);
+          drawIcon();
+      };
 
-        if (offsetSlider) {
-          const offsetValueEl = document.getElementById(`${type}GradientOffsetYValue`);
-          offsetSlider.addEventListener('input', () => {
-            try {
-              if (offsetValueEl) offsetValueEl.textContent = `${offsetSlider.value}px`;
-              stateManager.updateSettings({ [`${type}GradientOffsetY`]: parseInt(offsetSlider.value, 10) });
-              updateGradientPreview(type); // Update preview immediately
-              drawIcon();
-            } catch (error) {
-              console.error(`Error updating ${type} gradient offset:`, error);
-            }
-          });
-        }
-      } catch (error) {
-        console.error(`Error setting up gradient controls:`, error);
+      if (document.getElementById(angleSliderId)) {
+        eventManager.on(angleSliderId, 'input', angleUpdateHandler);
+      }
+
+      // Spread Slider
+      const spreadUpdateHandler = (event: Event) => {
+          const slider = event.target as HTMLInputElement;
+          const valueDisplay = document.getElementById(`${type}GradientSpreadValue`);
+          if (valueDisplay) valueDisplay.textContent = `${slider.value}%`;
+          stateManager.updateSettings({ [`${type}GradientSpread`]: parseInt(slider.value, 10) });
+          updateGradientPreview(type);
+          drawIcon();
+      };
+
+       if (document.getElementById(spreadSliderId)) {
+        eventManager.on(spreadSliderId, 'input', spreadUpdateHandler);
+      }
+
+      // Offset Slider
+      const offsetUpdateHandler = (event: Event) => {
+          const slider = event.target as HTMLInputElement;
+          const valueDisplay = document.getElementById(`${type}GradientOffsetYValue`);
+          if (valueDisplay) valueDisplay.textContent = `${slider.value}px`;
+          stateManager.updateSettings({ [`${type}GradientOffsetY`]: parseInt(slider.value, 10) });
+          updateGradientPreview(type);
+          drawIcon();
+      };
+
+       if (document.getElementById(offsetSliderId)) {
+        eventManager.on(offsetSliderId, 'input', offsetUpdateHandler);
       }
     });
 
-    // Initialize all gradient previews
     setupGradientPreviews();
 
     logger.log('✅ Gradient control listeners setup complete');
@@ -147,9 +144,6 @@ export function setupGradientControls() {
   }
 }
 
-/**
- * Initializes the gradient preview swatches for all gradient types.
- */
 function setupGradientPreviews() {
   logger.log('🔧 Setting up gradient previews...');
   ['front', 'back', 'border'].forEach((rawType) => {
@@ -158,29 +152,18 @@ function setupGradientPreviews() {
   logger.log('✅ Gradient previews setup complete');
 }
 
-import { initCollapsibleMenus } from './ui/collapsible';
-
-import { setupMaterialRipple } from './ui/ripple';
-import {
-  applyHoverAnimation,
-  removeHoverAnimation,
-  applyPressAnimation,
-  removePressAnimation,
-  setupInputAnimations
-} from './ui/animations';
-
 function setupInteractiveElementAnimations() {
   const interactiveElements = document.querySelectorAll('.action-button, .preset-button, .gemini-button, .collapsible, .shape-tab, .effect-tab');
   interactiveElements.forEach(element => {
     const htmlElement = element as HTMLElement;
     htmlElement.classList.add('interactive-element');
 
-    htmlElement.addEventListener('mouseenter', () => applyHoverAnimation(htmlElement));
-    htmlElement.addEventListener('mouseleave', () => removeHoverAnimation(htmlElement));
-    htmlElement.addEventListener('mousedown', () => applyPressAnimation(htmlElement));
-    htmlElement.addEventListener('mouseup', () => removePressAnimation(htmlElement));
-    htmlElement.addEventListener('focus', () => applyHoverAnimation(htmlElement));
-    htmlElement.addEventListener('blur', () => removeHoverAnimation(htmlElement));
+    eventManager.on(htmlElement, 'mouseenter', () => applyHoverAnimation(htmlElement));
+    eventManager.on(htmlElement, 'mouseleave', () => removeHoverAnimation(htmlElement));
+    eventManager.on(htmlElement, 'mousedown', () => applyPressAnimation(htmlElement));
+    eventManager.on(htmlElement, 'mouseup', () => removePressAnimation(htmlElement));
+    eventManager.on(htmlElement, 'focus', () => applyHoverAnimation(htmlElement));
+    eventManager.on(htmlElement, 'blur', () => removeHoverAnimation(htmlElement));
   });
 }
 
@@ -195,177 +178,90 @@ function setupFormInputAnimations() {
   });
 }
 
-// --- Move all event listeners from script.js here ---
-
-import { setupFileHandling, updateAIColorsButtonState } from './features/file-handling';
-import { renderEffectControls } from './dom.ts';
-
-// Generic Control Listeners for non-color controls
-/**
- * A helper function to set up a debounced event listener for a slider control.
- * @param {string} sliderId - The ID of the slider input element.
- * @param {string} valueDisplayId - The ID of the element that displays the slider's value.
- * @param {string} settingKey - The key in the settings object to update.
- * @param {boolean} [isPercent=false] - Whether the value should be treated as a percentage.
- */
-function setupSimpleSliderListener(
-  sliderId: string,
-  valueDisplayId: string,
-  settingKey: string,
-  isPercent = false
-) {
-  const slider = document.getElementById(sliderId);
-  const valueDisplay = document.getElementById(valueDisplayId);
-  if (slider && valueDisplay) {
-    const debouncedUpdate = debounce(() => {
-      const sliderEl = slider as HTMLInputElement;
-      valueDisplay.textContent = sliderEl.value;
-      stateManager.updateSettings({ [settingKey]: isPercent ? parseInt(sliderEl.value) / 100 : parseInt(sliderEl.value) });
-      drawIcon();
-    }, 100); // 100ms debounce
-
-    slider.addEventListener('input', debouncedUpdate);
-  }
-}
-
-/**
- * Sets up event listeners for various control sliders and selects (shape, image, effects, shadow).
- * Updates settings and triggers icon redraws on input changes.
- */
 export function setupControlListeners() {
   // Shape controls
-  setupSimpleSliderListener('strokeWidthSlider', 'strokeWidthValue', 'borderWidth');
-  setupSimpleSliderListener('cornerRadiusSlider', 'cornerRadiusValue', 'cornerRadius');
-  setupSimpleSliderListener('taperAmountSlider', 'taperAmountValue', 'taperAmount');
-  setupSimpleSliderListener('frontOffsetYSlider', 'frontOffsetYValue', 'frontPartOffsetY');
-  setupSimpleSliderListener('tabWidthSlider', 'tabWidthValue', 'dynamicTabWidth');
-  setupSimpleSliderListener('tabOffsetSlider', 'tabOffsetValue', 'dynamicTabOffset');
-  setupSimpleSliderListener('spineWidthSlider', 'spineWidthValue', 'spineWidth');
-  setupSimpleSliderListener('flapHeightSlider', 'flapHeightValue', 'flapHeight');
+  setupSliderListener('strokeWidthSlider', 'strokeWidthValue', 'borderWidth');
+  setupSliderListener('cornerRadiusSlider', 'cornerRadiusValue', 'cornerRadius');
+  setupSliderListener('taperAmountSlider', 'taperAmountValue', 'taperAmount');
+  setupSliderListener('frontOffsetYSlider', 'frontOffsetYValue', 'frontPartOffsetY');
+  setupSliderListener('tabWidthSlider', 'tabWidthValue', 'dynamicTabWidth');
+  setupSliderListener('tabOffsetSlider', 'tabOffsetValue', 'dynamicTabOffset');
+  setupSliderListener('spineWidthSlider', 'spineWidthValue', 'spineWidth');
+  setupSliderListener('flapHeightSlider', 'flapHeightValue', 'flapHeight');
 
   // Image & Effects controls
-  setupSimpleSliderListener('imageOpacitySlider', 'imageOpacityValue', 'currentImageOpacity', true);
-  setupSimpleSliderListener(
-    'highlightStrengthSlider',
-    'highlightStrengthValue',
-    'highlightStrength',
-    true
-  );
+  setupSliderListener('imageOpacitySlider', 'imageOpacityValue', 'currentImageOpacity', true, true);
+  setupSliderListener('highlightStrengthSlider', 'highlightStrengthValue', 'highlightStrength', true, true);
 
-  // Image Adjustment controls (blur, brightness, contrast, saturation)
-  setupSimpleSliderListener('imageBlurSlider', 'imageBlurValue', 'imageBlur');
-  setupSimpleSliderListener('imageBrightnessSlider', 'imageBrightnessValue', 'imageBrightness');
-  setupSimpleSliderListener('imageContrastSlider', 'imageContrastValue', 'imageContrast');
-  setupSimpleSliderListener('imageSaturationSlider', 'imageSaturationValue', 'imageSaturation');
+  // Image Adjustment controls
+  setupSliderListener('imageBlurSlider', 'imageBlurValue', 'imageBlur', false, true);
+  setupSliderListener('imageBrightnessSlider', 'imageBrightnessValue', 'imageBrightness', false, true);
+  setupSliderListener('imageContrastSlider', 'imageContrastValue', 'imageContrast', false, true);
+  setupSliderListener('imageSaturationSlider', 'imageSaturationValue', 'imageSaturation', false, true);
 
   // Image Transform Controls
-  setupSimpleSliderListener('imageScaleXSlider', 'imageScaleXValue', 'imageScaleX');
-  setupSimpleSliderListener('imageScaleYSlider', 'imageScaleYValue', 'imageScaleY');
-  setupSimpleSliderListener('imageOffsetXSlider', 'imageOffsetXValue', 'imageOffsetX');
-  setupSimpleSliderListener('imageOffsetYSlider', 'imageOffsetYValue', 'imageOffsetY');
-  setupSimpleSliderListener('imageSkewXSlider', 'imageSkewXValue', 'imageSkewX');
-  setupSimpleSliderListener('imageSkewYSlider', 'imageSkewYValue', 'imageSkewY');
-  setupSimpleSliderListener('imageSkewZSlider', 'imageSkewZValue', 'imageSkewZ');
-  setupSimpleSliderListener('imageRotationSlider', 'imageRotationValue', 'imageRotation');
+  setupSliderListener('imageScaleXSlider', 'imageScaleXValue', 'imageScaleX', false, true);
+  setupSliderListener('imageScaleYSlider', 'imageScaleYValue', 'imageScaleY', false, true);
+  setupSliderListener('imageOffsetXSlider', 'imageOffsetXValue', 'imageOffsetX', false, true);
+  setupSliderListener('imageOffsetYSlider', 'imageOffsetYValue', 'imageOffsetY', false, true);
+  setupSliderListener('imageSkewXSlider', 'imageSkewXValue', 'imageSkewX', false, true);
+  setupSliderListener('imageSkewYSlider', 'imageSkewYValue', 'imageSkewY', false, true);
+  setupSliderListener('imageSkewZSlider', 'imageSkewZValue', 'imageSkewZ', false, true);
+  setupSliderListener('imageRotationSlider', 'imageRotationValue', 'imageRotation', false, true);
 
   // Shadow controls
-  setupSimpleSliderListener('shadowBlurSlider', 'shadowBlurValue', 'shadowBlur');
-  setupSimpleSliderListener('shadowOffsetXSlider', 'shadowOffsetXValue', 'shadowOffsetX');
-  setupSimpleSliderListener('shadowOffsetYSlider', 'shadowOffsetYValue', 'shadowOffsetY');
-  setupSimpleSliderListener('shadowOpacitySlider', 'shadowOpacityValue', 'shadowOpacity', true);
+  setupSliderListener('shadowBlurSlider', 'shadowBlurValue', 'shadowBlur');
+  setupSliderListener('shadowOffsetXSlider', 'shadowOffsetXValue', 'shadowOffsetX');
+  setupSliderListener('shadowOffsetYSlider', 'shadowOffsetYValue', 'shadowOffsetY');
+  setupSliderListener('shadowOpacitySlider', 'shadowOpacityValue', 'shadowOpacity', true);
 
-  // Select and checkbox controls
-  const imageFitSelect = document.getElementById('imageFitSelect');
-  const blendModeSelect = document.getElementById('blendModeSelect');
-  const shadowColorPicker = document.getElementById('shadowColorPicker');
-  const imageWarpModeSelect = document.getElementById('imageWarpMode') as HTMLSelectElement;
+  // Select controls
+  setupSelectListener('imageFitSelect', 'imageFit');
+  setupSelectListener('blendModeSelect', 'currentBlendMode');
+  setupSelectListener('imageWarpMode', 'imageWarpMode');
+
+  // Custom inputs (checkbox, color picker)
   const imageFolderAlignmentCheckbox = document.getElementById('imageFolderAlignment') as HTMLInputElement;
-
-  if (imageWarpModeSelect) {
-    imageWarpModeSelect.addEventListener('change', () => {
-      stateManager.updateSettings({ imageWarpMode: imageWarpModeSelect.value });
-      drawIcon();
-    });
-  }
-
   if (imageFolderAlignmentCheckbox) {
-    imageFolderAlignmentCheckbox.addEventListener('change', () => {
-      stateManager.updateSettings({ imageFolderAlignment: imageFolderAlignmentCheckbox.checked });
-      drawIcon();
-    });
+      eventManager.on(imageFolderAlignmentCheckbox, 'change', () => {
+          stateManager.updateSettings({ imageFolderAlignment: imageFolderAlignmentCheckbox.checked });
+          drawIcon();
+      });
   }
 
-  [imageFitSelect, blendModeSelect, shadowColorPicker].forEach((el) => {
-    if (el) {
-      const eventType =
-        el.tagName === 'SELECT' || (el as HTMLInputElement).type === 'checkbox'
-          ? 'change'
-          : 'input';
-      el.addEventListener(eventType, () => {
-        if (el.id === 'imageFitSelect') stateManager.updateSettings({ imageFit: (el as HTMLSelectElement).value });
-        else if (el.id === 'blendModeSelect')
-          stateManager.updateSettings({ currentBlendMode: (el as HTMLSelectElement).value });
-        else if (el.id === 'shadowColorPicker')
-          stateManager.updateSettings({ shadowColor: (el as HTMLInputElement).value });
-        drawIcon();
-      });
-    }
-  });
+  const shadowColorPicker = document.getElementById('shadowColorPicker') as HTMLInputElement;
+  if (shadowColorPicker) {
+      eventManager.onDebounced(shadowColorPicker, 'input', () => {
+           stateManager.updateSettings({ shadowColor: shadowColorPicker.value });
+           drawIcon();
+      }, 100);
+  }
 }
 
-/**
- * Sets up event listeners for preset selection, loading, and saving functionality.
- * Enables/disables buttons based on selection state.
- */
 export function setupPresetListeners() {
-  const presetSelect = document.getElementById('presetSelect');
-  const loadPresetButton = document.getElementById('loadPresetButton');
-  const savePresetButton = document.getElementById('savePresetButton');
-
+  const presetSelect = document.getElementById('presetSelect') as HTMLSelectElement;
   if (presetSelect) {
-    presetSelect.addEventListener('change', () => {
+    eventManager.on(presetSelect, 'change', () => {
+      const loadPresetButton = document.getElementById('loadPresetButton') as HTMLButtonElement;
       if (loadPresetButton) {
-        (loadPresetButton as HTMLButtonElement).disabled = !(presetSelect as HTMLSelectElement)
-          .value;
+        loadPresetButton.disabled = !presetSelect.value;
       }
     });
   }
 
-  if (loadPresetButton) {
-    loadPresetButton.addEventListener('click', () => {
-      if (presetSelect && (presetSelect as HTMLSelectElement).value) {
-        loadPreset((presetSelect as HTMLSelectElement).value);
+  eventManager.on('loadPresetButton', 'click', () => {
+     if (presetSelect && presetSelect.value) {
+        loadPreset(presetSelect.value);
       } else {
         setMessage('Please select a preset to load.', 'default');
       }
-    });
-  }
+  });
 
-  if (savePresetButton) {
-    savePresetButton.addEventListener('click', () => {
-      saveCurrentAsPreset();
-    });
-  }
-
-  const importPresetButton = document.getElementById('importPresetButton');
-  if (importPresetButton) {
-    importPresetButton.addEventListener('click', () => {
-      importPreset();
-    });
-  }
-
-  const exportPresetButton = document.getElementById('exportPresetButton');
-  if (exportPresetButton) {
-    exportPresetButton.addEventListener('click', () => {
-      exportPreset();
-    });
-  }
+  eventManager.on('savePresetButton', 'click', () => saveCurrentAsPreset());
+  eventManager.on('importPresetButton', 'click', () => importPreset());
+  eventManager.on('exportPresetButton', 'click', () => exportPreset());
 }
 
-/**
- * Sets up the split Load / Generate button in the main action row.
- * Primary area performs the current mode; toggle flips between modes.
- */
 export function setupLoadGenerateSplit() {
   try {
     const container = document.getElementById('loadGenerateSplit') as HTMLElement | null;
@@ -376,27 +272,28 @@ export function setupLoadGenerateSplit() {
 
     if (!container || !primaryBtn || !toggleBtn || !primaryText) return;
 
-    // Default mode is 'load'
     if (!container.dataset.mode) container.dataset.mode = 'load';
 
     function setMode(mode: 'load' | 'generate') {
+      // @ts-ignore
       container.dataset.mode = mode;
+      // @ts-ignore
       primaryText.textContent = mode === 'load' ? 'Load Image' : 'Generate Image';
+      // @ts-ignore
       toggleBtn.setAttribute('aria-pressed', String(mode === 'generate'));
-      // Update visual hint on container
+      // @ts-ignore
       if (mode === 'generate') container.setAttribute('data-mode', 'generate');
+      // @ts-ignore
       else container.setAttribute('data-mode', 'load');
     }
 
-    // Toggle click switches the mode
-    toggleBtn.addEventListener('click', (e) => {
+    eventManager.on(toggleBtn, 'click', (e: Event) => {
       e.stopPropagation();
       const newMode = container.dataset.mode === 'load' ? 'generate' : 'load';
       setMode(newMode as 'load' | 'generate');
     });
 
-    // Primary action: either open file picker or open Gemini generate UI
-    primaryBtn.addEventListener('click', async (e) => {
+    eventManager.on(primaryBtn, 'click', async (e: Event) => {
       e.preventDefault();
       const mode = (container.dataset.mode as 'load' | 'generate') || 'load';
       if (mode === 'load') {
@@ -408,18 +305,14 @@ export function setupLoadGenerateSplit() {
         return;
       }
 
-      // Generate mode: open the Effects panel and render the Gemini UI
       try {
-        // Try to open the Effects collapsible if present
         const effectsCollapsible = document.querySelector('.settings-effects') as HTMLElement | null;
         if (effectsCollapsible && !effectsCollapsible.classList.contains('active')) {
           effectsCollapsible.click();
         }
 
-        // Render the Gemini AI controls (dom.ts exposes renderEffectControls)
         renderEffectControls('gemini-ai');
 
-        // Focus the prompt input if present
         setTimeout(() => {
           const prompt = document.getElementById('gemini-prompt-input') as HTMLInputElement | null;
           if (prompt) prompt.focus();
@@ -430,8 +323,7 @@ export function setupLoadGenerateSplit() {
       }
     });
 
-    // Keyboard accessibility: Enter on container triggers primary action
-    container.addEventListener('keydown', (ev) => {
+    eventManager.on(container, 'keydown', (ev: Event) => {
       const k = ev as KeyboardEvent;
       if (k.key === 'Enter' || k.key === ' ') {
         k.preventDefault();
@@ -439,25 +331,22 @@ export function setupLoadGenerateSplit() {
       }
     });
 
-    // Initialize visual mode
     setMode(container.dataset.mode === 'generate' ? 'generate' : 'load');
   } catch (error) {
     console.error('Failed to initialize Load/Generate split button', error);
   }
 }
 
-/**
- * Sets up the standalone Generate button in the main action row.
- * When clicked it opens the Effects collapsible and renders the Gemini AI controls.
- */
 export function setupGenerateButton() {
   try {
-    const btn = document.getElementById('generateImageBtn') as HTMLButtonElement | null;
-    const promptInput = document.getElementById('imageGenerationPrompt') as HTMLInputElement | null;
-    if (!btn || !promptInput) return;
+    const btn = document.getElementById('generateImageBtn');
+    if (!btn) return;
 
-    btn.addEventListener('click', async (e) => {
+    eventManager.on(btn, 'click', async (e: Event) => {
       e.preventDefault();
+      const promptInput = document.getElementById('imageGenerationPrompt') as HTMLInputElement | null;
+      if (!promptInput) return;
+
       setMessage('Generating image...', 'info');
       try {
         const prompt = promptInput.value.trim();
@@ -466,19 +355,17 @@ export function setupGenerateButton() {
           return;
         }
 
-        const currentImageBase64 = getCanvasImageBase64(); // Get current image from canvas if available
+        const currentImageBase64 = getCanvasImageBase64();
         const images = currentImageBase64 ? [currentImageBase64] : [];
 
         const result = await generateImage(prompt, images);
 
         if (result.images && result.images.length > 0) {
-          // Assuming the first image is the one to display
           const generatedImageBase64 = result.images[0];
-          // Update the state with the new image
           const img = new Image();
           img.onload = () => {
             stateManager.setLoadedImage(img, generatedImageBase64);
-            drawIcon(); // Redraw the icon with the new image
+            drawIcon();
             setMessage('Image generated successfully!', 'success');
           };
           img.src = `data:image/png;base64,${generatedImageBase64}`;
@@ -497,25 +384,10 @@ export function setupGenerateButton() {
   }
 }
 
-/**
- * Sets up event listeners for enhanced features like randomize colors, AI suggestions, reset, copy/paste settings.
- * Includes animation triggers for message area.
- */
 export function setupEnhancedFeatures() {
-  // Enhanced Features Event Listeners
-  const randomizeColorsBtn = document.getElementById('randomizeColorsBtn');
-  const suggestColorsBtn = document.getElementById('suggestColorsFromImageButton');
-  const suggestColorsFromPromptBtn = document.getElementById('suggestColorsFromPromptButton');
-  const resetToDefaultBtn = document.getElementById('resetToDefaultBtn');
-  const copySettingsBtn = document.getElementById('copySettingsBtn');
-  const pasteSettingsBtn = document.getElementById('pasteSettingsBtn');
-  const resetTransformBtn = document.getElementById('resetTransformBtn');
-  const undoButton = document.getElementById('undoButton');
-  const redoButton = document.getElementById('redoButton');
   const exportSvgButton = document.getElementById('exportSvgButton');
-
   if (exportSvgButton) {
-    exportSvgButton.addEventListener('click', () => {
+     eventManager.on(exportSvgButton, 'click', () => {
       const svgString = exportToSvg(stateManager.getState().settings);
       const blob = new Blob([svgString], { type: 'image/svg+xml' });
       const url = URL.createObjectURL(blob);
@@ -529,82 +401,98 @@ export function setupEnhancedFeatures() {
     });
   }
 
-  if (randomizeColorsBtn)
-    randomizeColorsBtn.addEventListener('click', () => {
+  if (document.getElementById('randomizeColorsBtn')) {
+    eventManager.on('randomizeColorsBtn', 'click', () => {
       randomizeColors();
       animateMessageArea();
     });
-  if (suggestColorsBtn)
-    suggestColorsBtn.addEventListener('click', async () => {
+  }
+
+  if (document.getElementById('suggestColorsFromImageButton')) {
+    eventManager.on('suggestColorsFromImageButton', 'click', async () => {
       await suggestColorsFromImageButton();
       animateMessageArea();
     });
-  if (suggestColorsFromPromptBtn)
-    suggestColorsFromPromptBtn.addEventListener('click', async () => {
+  }
+
+  if (document.getElementById('suggestColorsFromPromptButton')) {
+    eventManager.on('suggestColorsFromPromptButton', 'click', async () => {
         await suggestColorsFromPromptButton();
         animateMessageArea();
     });
-  if (resetToDefaultBtn)
-    resetToDefaultBtn.addEventListener('click', () => {
+  }
+
+  if (document.getElementById('resetToDefaultBtn')) {
+    eventManager.on('resetToDefaultBtn', 'click', () => {
       resetToDefault();
       animateMessageArea();
     });
-  if (copySettingsBtn)
-    copySettingsBtn.addEventListener('click', () => {
+  }
+
+  if (document.getElementById('copySettingsBtn')) {
+    eventManager.on('copySettingsBtn', 'click', () => {
       copySettings();
       animateMessageArea();
     });
-  if (pasteSettingsBtn)
-    pasteSettingsBtn.addEventListener('click', async () => {
+  }
+
+  if (document.getElementById('pasteSettingsBtn')) {
+    eventManager.on('pasteSettingsBtn', 'click', async () => {
       await pasteSettings();
       animateMessageArea();
     });
-  if (resetTransformBtn) resetTransformBtn.addEventListener('click', resetTransformValues);
-  if (undoButton)
-    undoButton.addEventListener('click', () => {
-      undo();
+  }
+
+  if (document.getElementById('resetTransformBtn')) {
+    eventManager.on('resetTransformBtn', 'click', resetTransformValues);
+  }
+
+  if (document.getElementById('undoButton')) {
+    eventManager.on('undoButton', 'click', () => {
+      stateManager.undo();
       animateMessageArea();
     });
-  if (redoButton)
-    redoButton.addEventListener('click', () => {
-      redo();
+  }
+
+  if (document.getElementById('redoButton')) {
+    eventManager.on('redoButton', 'click', () => {
+      stateManager.redo();
       animateMessageArea();
     });
-  const downloadButtonEl = document.getElementById('downloadButton');
-  if (downloadButtonEl) {
-    downloadButtonEl.addEventListener('click', () => {
+  }
+
+  if (document.getElementById('downloadButton')) {
+    eventManager.on('downloadButton', 'click', () => {
       downloadIcon();
       animateMessageArea();
     });
   }
 
-  const downloadGifButton = document.getElementById('downloadGifButton');
-  if (downloadGifButton) {
-    downloadGifButton.addEventListener('click', () => {
+  if (document.getElementById('downloadGifButton')) {
+    eventManager.on('downloadGifButton', 'click', () => {
       downloadGif();
       animateMessageArea();
     });
   }
 
   const animationFramesSlider = document.getElementById('animationFrames');
-  const animationFramesValue = document.getElementById('animationFramesValue');
-  if (animationFramesSlider && animationFramesValue) {
-    animationFramesSlider.addEventListener('input', () => {
-      animationFramesValue.textContent = (animationFramesSlider as HTMLInputElement).value;
+  if (animationFramesSlider) {
+    eventManager.on(animationFramesSlider, 'input', () => {
+      const val = document.getElementById('animationFramesValue');
+      if (val) val.textContent = (animationFramesSlider as HTMLInputElement).value;
     });
   }
 
   const animationDelaySlider = document.getElementById('animationDelay');
-  const animationDelayValue = document.getElementById('animationDelayValue');
-  if (animationDelaySlider && animationDelayValue) {
-    animationDelaySlider.addEventListener('input', () => {
-      animationDelayValue.textContent = `${(animationDelaySlider as HTMLInputElement).value}ms`;
+  if (animationDelaySlider) {
+    eventManager.on(animationDelaySlider, 'input', () => {
+      const val = document.getElementById('animationDelayValue');
+      if (val) val.textContent = `${(animationDelaySlider as HTMLInputElement).value}ms`;
     });
   }
 
-  const batchGenerateButton = document.getElementById('batchGenerateButton');
-  if (batchGenerateButton) {
-    batchGenerateButton.addEventListener('click', () => {
+  if (document.getElementById('batchGenerateButton')) {
+    eventManager.on('batchGenerateButton', 'click', () => {
       batchGenerate();
       animateMessageArea();
     });
@@ -613,24 +501,9 @@ export function setupEnhancedFeatures() {
   updateAIColorsButtonState();
 }
 
-import {
-  randomizeColors,
-  suggestColorsFromImageButton,
-  suggestColorsFromPromptButton,
-  resetToDefault,
-  copySettings,
-  pasteSettings,
-} from './features/actions';
-
-// Listen for Gemini API key changes to update button state
+// Re-expose this for main.ts or other consumers
 window.addEventListener('geminiApiKeyChanged', updateAIColorsButtonState);
 
-import { setupKeyboardShortcuts } from './features/keyboard-shortcuts';
-
-// Update canvas size based on screen size
-/**
- * Dynamically updates the canvas dimensions based on the viewport width.
- */
 function updateCanvasSize() {
   const canvas = document.getElementById('outputCanvas');
   const placeholder = document.getElementById('canvasPlaceholder');
@@ -649,26 +522,20 @@ function updateCanvasSize() {
     ({ width, height } = DEFAULT_CANVAS_SIZES.default);
   }
 
-  // Prefer using the placeholder's rendered size so CSS constraints (max-width/max-height)
-  // are respected. This avoids cases where the canvas is sized larger than its container
-  // and then visually overflows / gets cropped.
   const rect = placeholder.getBoundingClientRect();
   const dpr = window.devicePixelRatio || 1;
 
-  // Compute pixel-backed canvas size using devicePixelRatio for crisp rendering
   const targetWidth = Math.floor(rect.width * dpr) || Math.floor(width * dpr);
   const targetHeight = Math.floor(rect.height * dpr) || Math.floor(height * dpr);
 
   (canvas as HTMLCanvasElement).width = targetWidth;
   (canvas as HTMLCanvasElement).height = targetHeight;
 
-  // CSS size should match the placeholder's layout size (not the pixel backing)
   const cssWidth = Math.floor(rect.width) || Math.floor(width);
   const cssHeight = Math.floor(rect.height) || Math.floor(height);
   canvas.style.width = `${cssWidth}px`;
   canvas.style.height = `${cssHeight}px`;
 
-  // Ensure the placeholder/overlay reflect the actual layout size as well
   placeholder.style.width = `${cssWidth}px`;
   placeholder.style.height = `${cssHeight}px`;
   if (overlay) {
@@ -676,22 +543,15 @@ function updateCanvasSize() {
     overlay.style.height = `${cssHeight}px`;
   }
 
-  // Add defensive max sizing on the canvas element so CSS rules can't be bypassed
   canvas.style.maxWidth = '100%';
   canvas.style.maxHeight = '100%';
 
-  // Redraw if canvas is visible and has content
   if (!canvas.classList.contains('hidden') && stateManager.getState().loadedImage) {
     setTimeout(() => drawIcon(), 100);
   }
 }
 
-// Enhanced accessibility features
-/**
- * Enhances accessibility by adding ARIA attributes and ensuring keyboard focus styles.
- */
 function enhanceAccessibility() {
-  // Add ARIA labels to controls
   const controls = document.querySelectorAll('input, button, select');
   controls.forEach((control) => {
     if (!control.getAttribute('aria-label') && !control.getAttribute('aria-labelledby')) {
@@ -706,7 +566,6 @@ function enhanceAccessibility() {
     }
   });
 
-  // Add focus indicators
   const style = document.createElement('style');
   style.textContent = `
         input:focus, button:focus, select:focus {
@@ -721,205 +580,20 @@ function enhanceAccessibility() {
   document.head.appendChild(style);
 }
 
-export function initializeApp() {
-  console.log('🚀 Initializing application...');
-  try {
-    console.log('Updating controls from state...');
-    updateControlsFromState();
-    console.log('✅ Controls updated');
-  } catch (e) {
-    console.error('❌ Error updating controls:', (e as Error).message);
-  }
-
-  try {
-    console.log('Updating custom presets UI...');
-    updateCustomPresetsUI();
-    console.log('✅ Custom presets UI updated');
-  } catch (e) {
-    console.error('❌ Error updating custom presets UI:', (e as Error).message);
-  }
-
-  try {
-    console.log('Setting up gradient controls...');
-    setupGradientControls();
-    console.log('✅ Gradient controls setup complete');
-  } catch (e) {
-    console.error('❌ Error setting up gradient controls:', (e as Error).message);
-  }
-
-  try {
-    console.log('Rendering gradient stops UI...');
-    ['front', 'back', 'border'].forEach((type) => renderGradientStopsUI(type));
-    console.log('✅ Gradient stops UI rendered');
-  } catch (e) {
-    console.error('❌ Error rendering gradient stops UI:', (e as Error).message);
-  }
-
-  try {
-    console.log('Initializing shadow controls...');
-    setupShadowToggle(); // Use local function instead of importing one
-    renderShadowControls();
-    console.log('✅ Shadow controls initialized');
-  } catch (e) {
-    console.error('❌ Error initializing shadow controls:', (e as Error).message);
-  }
-
-  try {
-    console.log('Setting up color harmony controls...');
-    setupHarmonyControls();
-    console.log('✅ Color harmony controls setup complete');
-  } catch (e) {
-    console.error('❌ Error setting up color harmony controls:', (e as Error).message);
-  }
-
-  try {
-    console.log('Setting up Gemini API controls...');
-    setupGeminiApiControls();
-    console.log('✅ Gemini API controls setup complete');
-  } catch (e) {
-    console.error('❌ Error setting up Gemini API controls:', (e as Error).message);
-  }
-
-  try {
-    console.log('Drawing folder icon...');
-    drawIcon();
-    console.log('✅ Folder icon drawn');
-  } catch (e) {
-    console.error('❌ Error drawing folder icon:', (e as Error).message);
-  }
-
-  try {
-    console.log('Initializing collapsible menus...');
-    initCollapsibleMenus();
-    console.log('✅ Collapsible menus initialized');
-  } catch (e) {
-    console.error('❌ Error initializing collapsible menus:', (e as Error).message);
-  }
-  try {
-    setupMaterialRipple();
-    console.log('✅ Material 3 ripple effect enabled');
-  } catch (e) {
-    console.error('❌ Error setting up ripple effect:', (e as Error).message);
-  }
-
-  try {
-    console.log('Setting up interactive element animations...');
-    setupInteractiveElementAnimations();
-    console.log('✅ Interactive element animations setup complete');
-  } catch (e) {
-    console.error('❌ Error setting up interactive element animations:', (e as Error).message);
-  }
-
-  try {
-    console.log('Setting up form input animations...');
-    setupFormInputAnimations();
-    console.log('✅ Form input animations setup complete');
-  } catch (e) {
-    console.error('❌ Error setting up form input animations:', (e as Error).message);
-  }
-
-  // Setup all event listeners
-  try {
-    console.log('Setting up file handling...');
-    setupFileHandling();
-    console.log('✅ File handling setup complete');
-  } catch (e) {
-    console.error('❌ Error setting up file handling:', (e as Error).message);
-  }
-  try {
-    console.log('Setting up Generate button...');
-    setupGenerateButton();
-    console.log('✅ Generate button setup complete');
-  } catch (e) {
-    console.error('❌ Error setting up Generate button:', (e as Error).message);
-  }
-
-  try {
-    console.log('Setting up control listeners...');
-    setupControlListeners();
-    console.log('✅ Control listeners setup complete');
-  } catch (e) {
-    console.error('❌ Error setting up control listeners:', (e as Error).message);
-  }
-
-  try {
-    console.log('Setting up preset listeners...');
-    setupPresetListeners();
-    console.log('✅ Preset listeners setup complete');
-  } catch (e) {
-    console.error('❌ Error setting up preset listeners:', (e as Error).message);
-  }
-
-  try {
-    console.log('Setting up enhanced features...');
-    setupEnhancedFeatures();
-    console.log('✅ Enhanced features setup complete');
-  } catch (e) {
-    console.error('❌ Error setting up enhanced features:', (e as Error).message);
-  }
-
-  try {
-    console.log('Setting up keyboard shortcuts...');
-    setupKeyboardShortcuts();
-    console.log('✅ Keyboard shortcuts setup complete');
-  } catch (e) {
-    console.error('❌ Error setting up keyboard shortcuts:', (e as Error).message);
-  }
-
-  // Setup responsive canvas and accessibility
-  try {
-    console.log('Updating canvas size...');
-    updateCanvasSize();
-    window.addEventListener('resize', updateCanvasSize);
-    console.log('✅ Canvas size setup complete');
-  } catch (e) {
-    console.error('❌ Error updating canvas size:', (e as Error).message);
-  }
-
-  try {
-    console.log('Enhancing accessibility...');
-    enhanceAccessibility();
-    console.log('✅ Accessibility enhanced');
-  } catch (e) {
-    console.error('❌ Error enhancing accessibility:', (e as Error).message);
-  }
-
-  try {
-    console.log('Setting up creative effects listeners...');
-    setupCreativeEffectsListeners();
-    console.log('✅ Creative effects listeners setup complete');
-  } catch (e) {
-    console.error('❌ Error setting up creative effects listeners:', (e as Error).message);
-  }
-
-  console.log('🚀 Advanced folder icon maker loaded with enhanced features!');
-  console.log('💡 Keyboard shortcuts:');
-  console.log('   Ctrl+S: Save preset');
-  console.log('   Ctrl+D: Download');
-  console.log('   Ctrl+R: Randomize');
-  console.log('   Ctrl+Z: Reset');
-  console.log('   Ctrl+C: Copy settings');
-  console.log('   Ctrl+V: Paste settings');
-  console.log('   1-9: Load preset');
-  setupShapeSelector();
-}
-
 function setupCreativeEffectsListeners() {
     document.querySelectorAll('.effect-tab').forEach(tab => {
-      tab.addEventListener('click', () => {
+      eventManager.on(tab, 'click', () => {
         const parent = tab.closest('.panel-section');
         if (parent) {
           parent.querySelectorAll('.effect-tab').forEach(t => t.classList.remove('active'));
           tab.classList.add('active');
-          // In a real implementation, you would filter the effects grid here
         }
       });
     });
 
     document.querySelectorAll('.effect-item').forEach(item => {
-        item.addEventListener('click', () => {
+        eventManager.on(item, 'click', () => {
             const effectId = (item as HTMLElement).dataset.effectId;
-            // In a real implementation, you would show controls for the selected effect
             console.log(`Effect selected: ${effectId}`);
         });
     });
@@ -949,13 +623,8 @@ function populateShapeGrid(category: string = 'basic') {
 function setupShapeSelector() {
   const shapeTabs = document.querySelectorAll('.shape-tab');
   const shapeGrid = document.getElementById('shapeGrid');
-  const folderShapeControls = document.getElementById('folderShapeControls') as HTMLElement | null;
-  const taperAmountControl = document.getElementById('taperAmountControl') as HTMLElement | null;
 
   function updateShapeSpecificControlsVisibility(shapeId: string) {
-    const selectedShape = shapeRegistry.get(shapeId);
-    if (!selectedShape) return;
-
     // Hide all shape-specific control groups first
     document.querySelectorAll('.shape-specific-control').forEach(controlGroup => {
       (controlGroup as HTMLElement).style.display = 'none';
@@ -964,10 +633,9 @@ function setupShapeSelector() {
     // Show controls relevant to the selected shape
     const controlsToShow = document.querySelectorAll(`.shape-specific-control[data-shape-id="${shapeId}"]`);
     controlsToShow.forEach(controlGroup => {
-      (controlGroup as HTMLElement).style.display = 'contents'; // Use 'contents' for grid layout
+      (controlGroup as HTMLElement).style.display = 'contents';
     });
 
-    // Handle folder-specific controls which are not grouped under .shape-specific-control
     const folderControls = document.getElementById('folderShapeControls');
     const taperAmountControl = document.getElementById('taperAmountControl');
     if (shapeId === 'folder') {
@@ -980,7 +648,7 @@ function setupShapeSelector() {
   }
 
   shapeTabs.forEach(tab => {
-    tab.addEventListener('click', () => {
+    eventManager.on(tab, 'click', () => {
       shapeTabs.forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
       const category = (tab as HTMLElement).dataset.category;
@@ -991,14 +659,13 @@ function setupShapeSelector() {
   });
 
   if (shapeGrid) {
-    shapeGrid.addEventListener('click', e => {
+    eventManager.on(shapeGrid, 'click', e => {
       const target = (e.target as HTMLElement).closest('.shape-item');
       if (target) {
         const shapeId = (target as HTMLElement).dataset.shapeId;
         if (shapeId) {
           stateManager.updateSettings({ currentShapeId: shapeId });
           drawIcon();
-          // Update active class
           shapeGrid.querySelectorAll('.shape-item').forEach(item => {
             item.classList.remove('active');
           });
@@ -1009,9 +676,96 @@ function setupShapeSelector() {
     });
   }
 
-  // Initial population of the grid with the default category
   populateShapeGrid();
-
-  // Initial check for shape-specific controls visibility
   updateShapeSpecificControlsVisibility(stateManager.getState().settings.currentShapeId);
+}
+
+export function cleanupListeners(): void {
+  eventManager.dispose();
+}
+
+export function initializeApp() {
+  console.log('🚀 Initializing application...');
+
+  updateControlsFromState();
+  updateCustomPresetsUI();
+  setupGradientControls();
+  ['front', 'back', 'border'].forEach((type) => renderGradientStopsUI(type));
+  // Note: Shadow toggle is initialized by main.ts (initShadowToggle)
+  // renderShadowControls() is called inside initShadowToggle(), so we don't need to call it here explicitly unless necessary.
+  // But wait, setupShadowToggle call was removed from here.
+  // main.ts calls initShadowToggle.
+  // So we are good.
+
+  setupHarmonyControls();
+  setupGeminiApiControls();
+  drawIcon();
+  initCollapsibleMenus();
+  setupMaterialRipple();
+  setupInteractiveElementAnimations();
+  setupFormInputAnimations();
+  setupFileHandling();
+  setupGenerateButton();
+  setupControlListeners();
+  setupPresetListeners();
+  setupEnhancedFeatures();
+
+  // Register Enhanced Keyboard Shortcuts
+  console.log('Setting up enhanced keyboard shortcuts...');
+  // The manager is instantiated and registers defaults automatically.
+  // We can add more if needed.
+  keyboardManager.register({
+    keys: 'Ctrl+S',
+    description: 'Save current settings as preset',
+    action: () => saveCurrentAsPreset(),
+    category: 'Presets'
+  });
+
+  keyboardManager.register({
+    keys: 'Ctrl+D',
+    description: 'Download icon',
+    action: () => downloadIcon(),
+    category: 'Export'
+  });
+
+  keyboardManager.register({
+    keys: 'Ctrl+R',
+    description: 'Randomize colors',
+    action: () => randomizeColors(),
+    category: 'Colors'
+  });
+
+  keyboardManager.register({
+    keys: 'Ctrl+C',
+    description: 'Copy settings to clipboard',
+    action: () => copySettings(),
+    category: 'Settings',
+    global: false
+  });
+
+  keyboardManager.register({
+    keys: 'Ctrl+V',
+    description: 'Paste settings from clipboard',
+    action: () => pasteSettings(),
+    category: 'Settings',
+    global: false
+  });
+
+   for (let i = 1; i <= 9; i++) {
+      keyboardManager.register({
+        keys: `${i}`,
+        description: `Load preset ${i}`,
+        action: () => loadPreset(i - 1),
+        category: 'Presets',
+        global: true
+      });
+    }
+
+  updateCanvasSize();
+  window.addEventListener('resize', updateCanvasSize);
+  enhanceAccessibility();
+  setupCreativeEffectsListeners();
+  setupShapeSelector();
+
+  console.log('🚀 Advanced folder icon maker loaded with enhanced features!');
 }
