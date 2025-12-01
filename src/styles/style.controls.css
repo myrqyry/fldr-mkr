@@ -884,7 +884,7 @@ select:focus {
   justify-content: center;
 }
 
-.split-button[ data-mode="generate"] .split-button__primary {
+.split-button[data-mode="generate"] .split-button__primary {
   background: linear-gradient(135deg, var(--lavender), var(--mauve));
   border-color: var(--lavender);
 }
