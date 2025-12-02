@@ -343,6 +343,8 @@ export class StateManager {
 }
 
 export const stateManager = new StateManager();
+// Expose stateManager to window for testing/debugging
+(window as any).stateManager = stateManager;
 
 // Create a Proxy for settings to ensure legacy code sees the latest values
 export const settings: FolderIconSettings = new Proxy({} as FolderIconSettings, {
