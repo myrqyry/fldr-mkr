@@ -80,41 +80,87 @@ const folderShape: ShapeDefinition = {
     const backPanelWidth = w - inset * 2;
     const backPanelLeft = inset;
     
-    // Draw back panel
+    // Calculate tab geometry
+    const tabLeft = Math.max(inset, Math.min(tabOffset, w - tabWidth - inset));
+    const tabRight = Math.min(tabLeft + tabWidth, w - inset);
+    const actualTabWidth = tabRight - tabLeft;
+
+    // Draw continuous path for back panel + tab
     ctx.beginPath();
-    ctx.roundRect(backPanelLeft, backPanelTop, backPanelWidth, backPanelHeight, cornerRadius);
-    ctx.closePath();
+
+    // 1. Start at bottom-left corner of the back panel
+    const bottomY = backPanelTop + backPanelHeight;
+    ctx.moveTo(backPanelLeft + cornerRadius, bottomY);
+
+    // 2. Bottom edge
+    ctx.lineTo(backPanelLeft + backPanelWidth - cornerRadius, bottomY);
+    ctx.arcTo(backPanelLeft + backPanelWidth, bottomY, backPanelLeft + backPanelWidth, bottomY - cornerRadius, cornerRadius);
+
+    // 3. Right edge up to "shoulder" (where tab starts/ends vertically)
+    // If tab is present, the back panel has "shoulders" at TAB_HEIGHT
+    const shoulderY = TAB_HEIGHT;
     
-    // Draw folder tab (the distinctive top flap)
-    if (backPanelHeight > TAB_HEIGHT) {
-      const tabLeft = Math.max(inset, Math.min(tabOffset, w - tabWidth - inset));
-      const tabRight = Math.min(tabLeft + tabWidth, w - inset);
-      const actualTabWidth = tabRight - tabLeft;
+    if (backPanelHeight > TAB_HEIGHT && actualTabWidth > 20) {
+      // Up to right shoulder
+      ctx.lineTo(backPanelLeft + backPanelWidth, shoulderY + cornerRadius);
+      ctx.arcTo(backPanelLeft + backPanelWidth, shoulderY, backPanelLeft + backPanelWidth - cornerRadius, shoulderY, cornerRadius);
+
+      // Right shoulder top
+      // Connect to tab right
+      // Ideally we curve up to the tab, but for standard folder, it's often a straight connection or slight curve
+      // User requested "Connection to back panel"
+      // We'll draw line to tab right
+      ctx.lineTo(tabRight + cornerRadius, shoulderY); // Line to start of tab curve
+
+      // Curve UP to tab right edge
+      // This is the "inner corner" between shoulder and tab
+      // Using quadratic for smooth transition or arcTo if we can define tangent
+      // Let's use arcTo to go UP
+      ctx.arcTo(tabRight, shoulderY, tabRight, shoulderY - cornerRadius, cornerRadius);
+
+      // Tab right edge UP
+      ctx.lineTo(tabRight, backPanelTop + cornerRadius);
+
+      // Tab top right corner
+      ctx.arcTo(tabRight, backPanelTop, tabRight - cornerRadius, backPanelTop, cornerRadius);
       
-      if (actualTabWidth > 20) {
-        ctx.beginPath();
-        
-        // Tab top edge
-        ctx.moveTo(tabLeft + cornerRadius, backPanelTop);
-        ctx.lineTo(tabRight - cornerRadius, backPanelTop);
-        ctx.quadraticCurveTo(tabRight, backPanelTop, tabRight, backPanelTop + cornerRadius);
-        
-        // Tab right edge
-        ctx.lineTo(tabRight, TAB_HEIGHT - cornerRadius);
-        ctx.quadraticCurveTo(tabRight, TAB_HEIGHT, tabRight - cornerRadius, TAB_HEIGHT);
-        
-        // Tab bottom edge (connects to back panel)
-        ctx.lineTo(backPanelLeft + backPanelWidth - cornerRadius, TAB_HEIGHT);
-        ctx.lineTo(backPanelLeft + cornerRadius, TAB_HEIGHT);
-        
-        // Tab left edge
-        ctx.quadraticCurveTo(tabLeft, TAB_HEIGHT, tabLeft, TAB_HEIGHT - cornerRadius);
-        ctx.lineTo(tabLeft, backPanelTop + cornerRadius);
-        ctx.quadraticCurveTo(tabLeft, backPanelTop, tabLeft + cornerRadius, backPanelTop);
-        
-        ctx.closePath();
-      }
+      // Tab top edge
+      ctx.lineTo(tabLeft + cornerRadius, backPanelTop);
+
+      // Tab top left corner
+      ctx.arcTo(tabLeft, backPanelTop, tabLeft, backPanelTop + cornerRadius, cornerRadius);
+
+      // Tab left edge DOWN
+      ctx.lineTo(tabLeft, shoulderY - cornerRadius);
+
+      // Curve from Tab Left to Left Shoulder
+      ctx.arcTo(tabLeft, shoulderY, tabLeft - cornerRadius, shoulderY, cornerRadius);
+
+      // Left Shoulder
+      ctx.lineTo(backPanelLeft + cornerRadius, shoulderY);
+
+      // Left edge DOWN to start
+      ctx.arcTo(backPanelLeft, shoulderY, backPanelLeft, shoulderY + cornerRadius, cornerRadius);
+      ctx.lineTo(backPanelLeft, bottomY - cornerRadius);
+
+      // Bottom left corner
+      ctx.arcTo(backPanelLeft, bottomY, backPanelLeft + cornerRadius, bottomY, cornerRadius);
+
+    } else {
+      // Fallback: Just a rounded rect if tab is too small or hidden
+      // We already started at bottom-left
+      // Right edge up to top
+      ctx.lineTo(backPanelLeft + backPanelWidth, backPanelTop + cornerRadius);
+      ctx.arcTo(backPanelLeft + backPanelWidth, backPanelTop, backPanelLeft + backPanelWidth - cornerRadius, backPanelTop, cornerRadius);
+      // Top edge
+      ctx.lineTo(backPanelLeft + cornerRadius, backPanelTop);
+      ctx.arcTo(backPanelLeft, backPanelTop, backPanelLeft, backPanelTop + cornerRadius, cornerRadius);
+      // Left edge down
+      ctx.lineTo(backPanelLeft, bottomY - cornerRadius);
+      ctx.arcTo(backPanelLeft, bottomY, backPanelLeft + cornerRadius, bottomY, cornerRadius);
     }
+
+    ctx.closePath();
     
     ctx.restore();
   },
