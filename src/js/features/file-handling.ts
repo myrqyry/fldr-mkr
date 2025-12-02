@@ -17,20 +17,33 @@ import { isGeminiApiKeyConfigured } from '../gemini-api';
  */
 export function setupFileHandling() {
   if (imageInput) {
-    imageInput.addEventListener('change', (event) => {
-      setMessage('');
+    imageInput.addEventListener('change', async (event) => {
+      const target = event.target as HTMLInputElement;
+      const file = target?.files?.[0];
+
+      if (!file) {
+        fileNameDisplay.textContent = 'No file chosen';
+        updateAIColorsButtonState();
+        return;
+      }
+
+      setMessage('⏳ Loading image...', 'info');
       resetLoadedImage();
       if (downloadButton) downloadButton.disabled = true;
       hideCanvas();
-      const target = event.target as HTMLInputElement;
-      const file = target?.files?.[0];
-      if (file) {
-        handleFile(file);
+
+      if (canvas) canvas.classList.add('loading');
+
+      try {
+        await handleFile(file);
+        setMessage('✅ Image loaded successfully!', 'success');
         // Update AI Colors button state after image processing
         setTimeout(() => updateAIColorsButtonState(), 100);
-      } else {
-        fileNameDisplay.textContent = 'No file chosen';
-        updateAIColorsButtonState();
+      } catch (error) {
+        setMessage('❌ Failed to load image', 'error');
+        console.error('File handling error:', error);
+      } finally {
+        if (canvas) canvas.classList.remove('loading');
       }
     });
   }
