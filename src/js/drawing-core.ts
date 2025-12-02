@@ -304,7 +304,19 @@ function drawClippedImage(
       0,
       0
     );
-    const taper = settings.imageSkewZ || 0;
+    let taper = settings.imageSkewZ || 0;
+    let useFolderAlignment = settings.imageFolderAlignment || false;
+
+    // Auto-align image taper with folder taper if enabled
+    if (settings.currentShapeId === 'folder' && useFolderAlignment) {
+      const folderTaper = Number(settings.taperAmount !== undefined ? settings.taperAmount : 10);
+      // Convert folder taper (0-100 scale, factor = val/100)
+      // to image taper (0-100 scale, factor = (val/100)*0.3)
+      taper = folderTaper / 0.3;
+      // Disable legacy alignment logic in applyImageWarp since we calculated exact taper
+      useFolderAlignment = false;
+    }
+
     offscreenCtx.translate(settings.imageOffsetX || 0, settings.imageOffsetY || 0);
     applyImageWarp(
       offscreenCtx, image,
@@ -313,7 +325,7 @@ function drawClippedImage(
       scaleX, scaleY,
       taper,
       settings.imageWarpMode || 'simple',
-      settings.imageFolderAlignment || false,
+      useFolderAlignment,
       pathWidth, pathHeight
     );
     offscreenCtx.restore();
