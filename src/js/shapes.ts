@@ -35,7 +35,16 @@ export interface ShapeDefinition {
 // Shape Registry
 export const shapeRegistry = new Map<string, ShapeDefinition>();
 
-// Folder shape - PROPER implementation with tab and taper
+// Helper to calculate tapered X offset
+// At y=h (bottom), inset is 0.
+// At y=0 (top), inset is maxInset.
+function getTaperInset(y: number, h: number, w: number, taperAmount: number) {
+  const maxInset = w * (taperAmount / 200); // Max taper (at 50) is 25% width per side
+  const progress = Math.max(0, Math.min(1, (h - y) / h)); // 0 at bottom, 1 at top
+  return maxInset * progress;
+}
+
+// Folder shape - PROPER implementation with trapezoidal taper
 const folderShape: ShapeDefinition = {
   id: 'folder',
   name: '📂 Folder',
@@ -44,79 +53,128 @@ const folderShape: ShapeDefinition = {
   drawFront: (ctx, w, h, settings) => {
     const cornerRadius = settings.cornerRadius || 8;
     const frontOffsetY = settings.frontPartOffsetY || 40;
-    const taperAmount = settings.taperAmount || 10;
+    const taperAmount = settings.taperAmount || 0;
+
+    const topY = Math.max(0, frontOffsetY);
+    const bottomY = h;
     
-    // Apply taper transform
-    ctx.save();
-    const taperFactor = taperAmount / 100;
-    ctx.transform(1, 0, taperFactor, 1, -w * taperFactor / 2, 0);
+    const topInset = getTaperInset(topY, h, w, taperAmount);
+    const bottomInset = getTaperInset(bottomY, h, w, taperAmount); // Should be 0
     
-    // Draw front panel (main body)
-    const frontTop = Math.max(0, frontOffsetY);
-    const frontHeight = h - frontTop;
+    const tl = { x: topInset, y: topY };
+    const tr = { x: w - topInset, y: topY };
+    const br = { x: w - bottomInset, y: bottomY };
+    const bl = { x: bottomInset, y: bottomY };
     
     ctx.beginPath();
-    ctx.roundRect(0, frontTop, w, frontHeight, cornerRadius);
+    ctx.moveTo((bl.x + br.x) / 2, bl.y);
+    ctx.arcTo(br.x, br.y, tr.x, tr.y, cornerRadius);
+    ctx.arcTo(tr.x, tr.y, tl.x, tl.y, cornerRadius);
+    ctx.arcTo(tl.x, tl.y, bl.x, bl.y, cornerRadius);
+    ctx.arcTo(bl.x, bl.y, br.x, br.y, cornerRadius);
     ctx.closePath();
-    
-    ctx.restore();
   },
   drawBack: (ctx, w, h, settings) => {
     const cornerRadius = settings.cornerRadius || 8;
     const frontOffsetY = settings.frontPartOffsetY || 40;
     const tabWidth = settings.dynamicTabWidth || 160;
     const tabOffset = settings.dynamicTabOffset || 30;
-    const taperAmount = settings.taperAmount || 10;
+    const taperAmount = settings.taperAmount || 0;
     const inset = BACK_PANEL_INSET;
     
-    // Apply taper transform
-    ctx.save();
-    const taperFactor = taperAmount / 100;
-    ctx.transform(1, 0, taperFactor, 1, -w * taperFactor / 2, 0);
+    // Back panel drawing area
+    // It sits behind front panel. To avoid complexity, we draw the visible part
+    // down to slightly below the front panel overlap point.
+    const panelBottomY = frontOffsetY;
+    const panelTopY = 0; // Or TAB_HEIGHT if we treat main rect separate from tab?
+    // Let's assume back panel starts at 0 (top of canvas) effectively, but has a shape.
+
+    // Actually, drawing-core expects drawBack to fill the shape.
+    // We'll draw from y=0 to y=panelBottomY.
+
+    // Calculate Taper Insets
+    // Back panel sides should align with the Front Panel perspective lines.
+    // We use the same getTaperInset function relative to the full height 'h'.
     
-    // Calculate back panel dimensions (behind the front panel)
-    const backPanelTop = 0;
-    const backPanelHeight = Math.max(0, frontOffsetY - inset);
-    const backPanelWidth = w - inset * 2;
-    const backPanelLeft = inset;
+    const bottomInset = getTaperInset(panelBottomY, h, w, taperAmount);
+    // Apply inset to back panel (inset constant)
+    const effectiveBottomLeft = bottomInset + inset;
+    const effectiveBottomRight = w - bottomInset - inset;
     
-    // Draw back panel
+    // Shoulder Y (Where tab starts)
+    const shoulderY = TAB_HEIGHT;
+    const shoulderInset = getTaperInset(shoulderY, h, w, taperAmount);
+    const shoulderLeftX = shoulderInset + inset;
+    const shoulderRightX = w - shoulderInset - inset;
+
+    // Tab Geometry
+    // Tab sits on the shoulder line.
+    // Clamp tab to available width
+    const availableWidth = shoulderRightX - shoulderLeftX;
+    const effectiveTabWidth = Math.min(tabWidth, availableWidth - 20); // Min space
+    const maxTabOffset = availableWidth - effectiveTabWidth;
+    const effectiveTabOffset = Math.min(tabOffset, maxTabOffset);
+
+    const tabStartX = shoulderLeftX + effectiveTabOffset;
+    const tabEndX = tabStartX + effectiveTabWidth;
+    const tabTopY = 0; // Top of canvas
+
+    // Draw Path
     ctx.beginPath();
-    ctx.roundRect(backPanelLeft, backPanelTop, backPanelWidth, backPanelHeight, cornerRadius);
-    ctx.closePath();
     
-    // Draw folder tab (the distinctive top flap)
-    if (backPanelHeight > TAB_HEIGHT) {
-      const tabLeft = Math.max(inset, Math.min(tabOffset, w - tabWidth - inset));
-      const tabRight = Math.min(tabLeft + tabWidth, w - inset);
-      const actualTabWidth = tabRight - tabLeft;
-      
-      if (actualTabWidth > 20) {
-        ctx.beginPath();
+    // 1. Start at Bottom Left (overlap with front)
+    ctx.moveTo(effectiveBottomLeft, panelBottomY);
+
+    // 2. Line to Bottom Right
+    ctx.lineTo(effectiveBottomRight, panelBottomY);
+
+    // 3. Right Edge Up to Shoulder
+    // We use arcTo for the corner at the shoulder
+    // The "Right Edge" goes from (effectiveBottomRight, panelBottomY) towards (shoulderRightX, shoulderY)
+    // But we just lineTo the shoulder corner control point.
+
+    // Right Shoulder Corner Handling
+    if (tabEndX < shoulderRightX - 5) {
+        // Tab is to the left of the right edge -> We have a shoulder
+        ctx.lineTo(shoulderRightX, shoulderY + cornerRadius); // Stop before corner? No, arcTo handles it.
+        ctx.arcTo(shoulderRightX, shoulderY, tabEndX, shoulderY, cornerRadius);
         
-        // Tab top edge
-        ctx.moveTo(tabLeft + cornerRadius, backPanelTop);
-        ctx.lineTo(tabRight - cornerRadius, backPanelTop);
-        ctx.quadraticCurveTo(tabRight, backPanelTop, tabRight, backPanelTop + cornerRadius);
-        
-        // Tab right edge
-        ctx.lineTo(tabRight, TAB_HEIGHT - cornerRadius);
-        ctx.quadraticCurveTo(tabRight, TAB_HEIGHT, tabRight - cornerRadius, TAB_HEIGHT);
-        
-        // Tab bottom edge (connects to back panel)
-        ctx.lineTo(backPanelLeft + backPanelWidth - cornerRadius, TAB_HEIGHT);
-        ctx.lineTo(backPanelLeft + cornerRadius, TAB_HEIGHT);
-        
-        // Tab left edge
-        ctx.quadraticCurveTo(tabLeft, TAB_HEIGHT, tabLeft, TAB_HEIGHT - cornerRadius);
-        ctx.lineTo(tabLeft, backPanelTop + cornerRadius);
-        ctx.quadraticCurveTo(tabLeft, backPanelTop, tabLeft + cornerRadius, backPanelTop);
-        
-        ctx.closePath();
-      }
+        // Inner corner up to Tab
+        ctx.arcTo(tabEndX, shoulderY, tabEndX, tabTopY, cornerRadius);
+    } else {
+        // Tab extends to right edge -> No shoulder, just go up
+        ctx.lineTo(shoulderRightX, shoulderY); // Slanted line continues?
+        // Actually if tab is at edge, the side just goes up to tab top?
+        // Let's simplify: Standard shoulder logic usually works if we clamp tab.
+        // If tab is at very edge, radius might look weird.
+        // Let's rely on arcTo.
+        ctx.arcTo(shoulderRightX, shoulderY, tabEndX, tabTopY, cornerRadius);
     }
     
-    ctx.restore();
+    // 4. Tab Top Right
+    ctx.lineTo(tabEndX, tabTopY + cornerRadius);
+    ctx.arcTo(tabEndX, tabTopY, tabStartX, tabTopY, cornerRadius);
+
+    // 5. Tab Top Left
+    ctx.lineTo(tabStartX + cornerRadius, tabTopY);
+    ctx.arcTo(tabStartX, tabTopY, tabStartX, shoulderY, cornerRadius);
+
+    // 6. Left Shoulder / Tab Connection
+    if (tabStartX > shoulderLeftX + 5) {
+        // We have a left shoulder
+        // Tab Left Down -> Inner Corner to Shoulder
+        ctx.arcTo(tabStartX, shoulderY, shoulderLeftX, shoulderY, cornerRadius);
+        // Shoulder Left Corner
+        ctx.arcTo(shoulderLeftX, shoulderY, effectiveBottomLeft, panelBottomY, cornerRadius);
+    } else {
+        // Tab is at left edge
+         ctx.arcTo(shoulderLeftX, shoulderY, effectiveBottomLeft, panelBottomY, cornerRadius);
+    }
+
+    // 7. Close at Bottom Left
+    ctx.lineTo(effectiveBottomLeft, panelBottomY);
+
+    ctx.closePath();
   },
   controls: [
     { id: 'cornerRadius', name: 'Corner Radius', type: 'slider', min: 0, max: 40, default: 15 },
