@@ -344,8 +344,15 @@ function drawClippedImage(
 export function drawBackPanel(ctx: CanvasRenderingContext2D, state: any) {
     const { settings, loadedImage } = state;
     const dims = setupLayerContext(ctx, state);
+
+    console.log("Shapes in registry:", Array.from(shapeRegistry.keys()));
+    console.log("Current shape:", settings.currentShapeId);
     const selectedShape = shapeRegistry.get(settings.currentShapeId);
-    if (!selectedShape || !selectedShape.drawBack) return;
+    if (!selectedShape) {
+        setMessage(`Shape ${settings.currentShapeId} not found in registry`, 'error');
+        return;
+    }
+    if (!selectedShape.drawBack) return;
 
     const { effW, effH } = dims;
 
