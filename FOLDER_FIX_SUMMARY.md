@@ -195,7 +195,3 @@ console.log('Transform support:', typeof ctx.transform === 'function');
 ✅ **Compatible with existing gradient and border systems**
 
 The folder shape now properly represents a realistic folder icon with the characteristic tab and optional perspective taper! 🎉
-
-***
-
-**Need help?** Let me know if the tab or taper still aren't working after this fix!
