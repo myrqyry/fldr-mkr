@@ -143,6 +143,8 @@ const folderShape: ShapeDefinition = {
       ctx.beginPath();
       ctx.roundRect(backPanelLeft, 0, backPanelWidth, backPanelHeight, cornerRadius);
     }
+
+    ctx.closePath();
     
     ctx.restore();
   },
