@@ -10,6 +10,7 @@ import {
   drawBadge,
   drawBorderLayer
 } from './drawing-core';
+import { showCanvas } from './drawing-utils';
 
 class DrawingOptimizer {
   private pendingDraw: number | null = null;
@@ -99,6 +100,8 @@ function performOptimizedDraw(dirtyRegions: string[]): void {
     // @ts-ignore
     ctx.drawImage(drawCtx.canvas, 0, 0);
   }
+
+  showCanvas();
 
   // Update download link and manage loading state
   updateDownloadLink(canvas, state);
