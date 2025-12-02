@@ -16,151 +16,132 @@ export interface ShapeDefinition {
   id: string;
   name: string;
   category: 'basic' | 'tech' | 'creative' | 'custom';
-  preview: string; // SVG or emoji for UI
+  preview: string;
 
-  // Shape drawing functions
   drawFront: (ctx: CanvasRenderingContext2D, width: number, height: number, settings: any) => void;
   drawBack?: (ctx: CanvasRenderingContext2D, width: number, height: number, settings: any) => void;
 
-  // Shape-specific settings
   controls: ShapeControl[];
   defaultSettings: Record<string, any>;
 
-  // Metadata
   supportsBorder: boolean;
   supportsTab: boolean;
   supportsGradients: boolean;
 }
 
-// Shape Registry
 export const shapeRegistry = new Map<string, ShapeDefinition>();
 
-// Folder shape - PROPER implementation with tab and taper
+// Folder shape - PROPERLY FIXED with continuous tab path
 const folderShape: ShapeDefinition = {
   id: 'folder',
   name: '📂 Folder',
   category: 'basic',
   preview: '📂',
   drawFront: (ctx, w, h, settings) => {
-    const cornerRadius = settings.cornerRadius || 8;
+    const cornerRadius = settings.cornerRadius || 15;
     const frontOffsetY = settings.frontPartOffsetY || 40;
     const taperAmount = settings.taperAmount || 10;
     
-    // Apply taper transform
     ctx.save();
     const taperFactor = taperAmount / 100;
     ctx.transform(1, 0, taperFactor, 1, -w * taperFactor / 2, 0);
     
-    // Draw front panel (main body)
-    const frontTop = Math.max(0, frontOffsetY);
+    const frontTop = Math.max(TAB_HEIGHT + 5, frontOffsetY);
     const frontHeight = h - frontTop;
     
     ctx.beginPath();
     ctx.roundRect(0, frontTop, w, frontHeight, cornerRadius);
-    ctx.closePath();
     
     ctx.restore();
   },
   drawBack: (ctx, w, h, settings) => {
-    const cornerRadius = settings.cornerRadius || 8;
+    const cornerRadius = settings.cornerRadius || 15;
     const frontOffsetY = settings.frontPartOffsetY || 40;
     const tabWidth = settings.dynamicTabWidth || 160;
     const tabOffset = settings.dynamicTabOffset || 30;
     const taperAmount = settings.taperAmount || 10;
     const inset = BACK_PANEL_INSET;
     
-    // Apply taper transform
     ctx.save();
     const taperFactor = taperAmount / 100;
     ctx.transform(1, 0, taperFactor, 1, -w * taperFactor / 2, 0);
     
-    // Calculate back panel dimensions (behind the front panel)
-    const backPanelTop = 0;
-    const backPanelHeight = Math.max(0, frontOffsetY - inset);
+    const backPanelHeight = Math.max(TAB_HEIGHT + 5, frontOffsetY);
     const backPanelWidth = w - inset * 2;
     const backPanelLeft = inset;
     
-    // Calculate tab geometry
-    const tabLeft = Math.max(inset, Math.min(tabOffset, w - tabWidth - inset));
+    const tabLeft = Math.max(backPanelLeft, Math.min(tabOffset, w - tabWidth - inset));
     const tabRight = Math.min(tabLeft + tabWidth, w - inset);
     const actualTabWidth = tabRight - tabLeft;
-
-    // Draw continuous path for back panel + tab
-    ctx.beginPath();
-
-    // 1. Start at bottom-left corner of the back panel
-    const bottomY = backPanelTop + backPanelHeight;
-    ctx.moveTo(backPanelLeft + cornerRadius, bottomY);
-
-    // 2. Bottom edge
-    ctx.lineTo(backPanelLeft + backPanelWidth - cornerRadius, bottomY);
-    ctx.arcTo(backPanelLeft + backPanelWidth, bottomY, backPanelLeft + backPanelWidth, bottomY - cornerRadius, cornerRadius);
-
-    // 3. Right edge up to "shoulder" (where tab starts/ends vertically)
-    // If tab is present, the back panel has "shoulders" at TAB_HEIGHT
-    const shoulderY = TAB_HEIGHT;
     
-    if (backPanelHeight > TAB_HEIGHT && actualTabWidth > 20) {
-      const panelRight = backPanelLeft + backPanelWidth;
-
-      // Dynamic radius calculation to prevent artifacts when tab is close to edges
-      // We need enough space for two arcs (S-curve) or we reduce the radius
-      const rightGap = panelRight - tabRight;
-      const rRadius = Math.max(0, Math.min(cornerRadius, rightGap / 2));
-
-      // Up to right shoulder
-      ctx.lineTo(panelRight, shoulderY + rRadius);
-      ctx.arcTo(panelRight, shoulderY, panelRight - rRadius, shoulderY, rRadius);
-
-      // Right shoulder top -> Connect to tab right
-      ctx.lineTo(tabRight + rRadius, shoulderY);
-
-      // Curve UP to tab right edge (Inner corner)
-      ctx.arcTo(tabRight, shoulderY, tabRight, shoulderY - rRadius, rRadius);
-
-      // Tab right edge UP
-      ctx.lineTo(tabRight, backPanelTop + cornerRadius);
-
-      // Tab top right corner
-      ctx.arcTo(tabRight, backPanelTop, tabRight - cornerRadius, backPanelTop, cornerRadius);
+    if (actualTabWidth > 20) {
+      // Draw ONE CONTINUOUS PATH: Tab + Back Panel
+      ctx.beginPath();
+      
+      // Start at tab top-left corner
+      ctx.moveTo(tabLeft + cornerRadius, 0);
       
       // Tab top edge
-      ctx.lineTo(tabLeft + cornerRadius, backPanelTop);
-
-      // Tab top left corner
-      ctx.arcTo(tabLeft, backPanelTop, tabLeft, backPanelTop + cornerRadius, cornerRadius);
-
-      // Tab left edge DOWN
-      const leftGap = tabLeft - backPanelLeft;
-      const lRadius = Math.max(0, Math.min(cornerRadius, leftGap / 2));
-
-      ctx.lineTo(tabLeft, shoulderY - lRadius);
-
-      // Curve from Tab Left to Left Shoulder (Inner corner)
-      ctx.arcTo(tabLeft, shoulderY, tabLeft - lRadius, shoulderY, lRadius);
-
-      // Left Shoulder -> Connect to back panel left
-      ctx.lineTo(backPanelLeft + lRadius, shoulderY);
-
-      // Left edge DOWN to start (Outer corner)
-      ctx.arcTo(backPanelLeft, shoulderY, backPanelLeft, shoulderY + lRadius, lRadius);
-      ctx.lineTo(backPanelLeft, bottomY - cornerRadius);
-
-      // Bottom left corner
-      ctx.arcTo(backPanelLeft, bottomY, backPanelLeft + cornerRadius, bottomY, cornerRadius);
-
+      ctx.lineTo(tabRight - cornerRadius, 0);
+      ctx.arcTo(tabRight, 0, tabRight, cornerRadius, cornerRadius);
+      
+      // Tab right edge
+      ctx.lineTo(tabRight, TAB_HEIGHT - cornerRadius);
+      ctx.arcTo(tabRight, TAB_HEIGHT, tabRight - cornerRadius, TAB_HEIGHT, cornerRadius);
+      
+      // Connection from tab to back panel right edge
+      ctx.lineTo(backPanelLeft + backPanelWidth - cornerRadius, TAB_HEIGHT);
+      ctx.arcTo(
+        backPanelLeft + backPanelWidth,
+        TAB_HEIGHT,
+        backPanelLeft + backPanelWidth,
+        TAB_HEIGHT + cornerRadius,
+        cornerRadius
+      );
+      
+      // Back panel right edge
+      ctx.lineTo(backPanelLeft + backPanelWidth, backPanelHeight - cornerRadius);
+      ctx.arcTo(
+        backPanelLeft + backPanelWidth,
+        backPanelHeight,
+        backPanelLeft + backPanelWidth - cornerRadius,
+        backPanelHeight,
+        cornerRadius
+      );
+      
+      // Back panel bottom edge
+      ctx.lineTo(backPanelLeft + cornerRadius, backPanelHeight);
+      ctx.arcTo(
+        backPanelLeft,
+        backPanelHeight,
+        backPanelLeft,
+        backPanelHeight - cornerRadius,
+        cornerRadius
+      );
+      
+      // Back panel left edge
+      ctx.lineTo(backPanelLeft, TAB_HEIGHT + cornerRadius);
+      ctx.arcTo(
+        backPanelLeft,
+        TAB_HEIGHT,
+        backPanelLeft + cornerRadius,
+        TAB_HEIGHT,
+        cornerRadius
+      );
+      
+      // Connection from back panel to tab left edge
+      ctx.lineTo(tabLeft + cornerRadius, TAB_HEIGHT);
+      ctx.arcTo(tabLeft, TAB_HEIGHT, tabLeft, TAB_HEIGHT - cornerRadius, cornerRadius);
+      
+      // Tab left edge
+      ctx.lineTo(tabLeft, cornerRadius);
+      ctx.arcTo(tabLeft, 0, tabLeft + cornerRadius, 0, cornerRadius);
+      
+      ctx.closePath();
     } else {
-      // Fallback: Just a rounded rect if tab is too small or hidden
-      // We already started at bottom-left
-      // Right edge up to top
-      ctx.lineTo(backPanelLeft + backPanelWidth, backPanelTop + cornerRadius);
-      ctx.arcTo(backPanelLeft + backPanelWidth, backPanelTop, backPanelLeft + backPanelWidth - cornerRadius, backPanelTop, cornerRadius);
-      // Top edge
-      ctx.lineTo(backPanelLeft + cornerRadius, backPanelTop);
-      ctx.arcTo(backPanelLeft, backPanelTop, backPanelLeft, backPanelTop + cornerRadius, cornerRadius);
-      // Left edge down
-      ctx.lineTo(backPanelLeft, bottomY - cornerRadius);
-      ctx.arcTo(backPanelLeft, bottomY, backPanelLeft + cornerRadius, bottomY, cornerRadius);
+      // Fallback: Simple back panel without tab
+      ctx.beginPath();
+      ctx.roundRect(backPanelLeft, 0, backPanelWidth, backPanelHeight, cornerRadius);
     }
 
     ctx.closePath();
@@ -169,14 +150,14 @@ const folderShape: ShapeDefinition = {
   },
   controls: [
     { id: 'cornerRadius', name: 'Corner Radius', type: 'slider', min: 0, max: 40, default: 15 },
-    { id: 'frontPartOffsetY', name: 'Front Offset Y', type: 'slider', min: 20, max: 100, default: 40 },
-    { id: 'dynamicTabWidth', name: 'Tab Width', type: 'slider', min: 40, max: 200, default: 160 },
+    { id: 'frontPartOffsetY', name: 'Front Offset Y', type: 'slider', min: 30, max: 100, default: 45 },
+    { id: 'dynamicTabWidth', name: 'Tab Width', type: 'slider', min: 60, max: 200, default: 160 },
     { id: 'dynamicTabOffset', name: 'Tab Offset X', type: 'slider', min: 0, max: 150, default: 30 },
     { id: 'taperAmount', name: 'Taper', type: 'slider', min: 0, max: 50, default: 10 },
   ],
   defaultSettings: {
     cornerRadius: 15,
-    frontPartOffsetY: 40,
+    frontPartOffsetY: 45,
     dynamicTabWidth: 160,
     dynamicTabOffset: 30,
     taperAmount: 10,
@@ -235,7 +216,6 @@ const bookShape: ShapeDefinition = {
     ctx.lineTo(effLeftX, effTopY + currentCornerRadius);
     ctx.closePath();
 
-    // Draw spine
     ctx.beginPath();
     ctx.rect(effRightX, effTopY, spineWidth, effBottomY - effTopY);
     ctx.closePath();
@@ -254,7 +234,6 @@ const bookShape: ShapeDefinition = {
 };
 shapeRegistry.set(bookShape.id, bookShape);
 
-// Envelope shape
 const envelopeShape: ShapeDefinition = {
   id: 'envelope',
   name: '✉️ Envelope',
@@ -302,7 +281,6 @@ const envelopeShape: ShapeDefinition = {
     ctx.lineTo(effLeftX, effTopY + currentCornerRadius);
     ctx.closePath();
 
-    // Draw flap
     ctx.beginPath();
     ctx.moveTo(halfBorder, effBottomY);
     ctx.lineTo(w / 2, h - halfBorder);
@@ -323,7 +301,6 @@ const envelopeShape: ShapeDefinition = {
 };
 shapeRegistry.set(envelopeShape.id, envelopeShape);
 
-// Basic Shapes
 const rectangleShape: ShapeDefinition = {
   id: 'rectangle',
   name: '📄 Document',
@@ -388,7 +365,6 @@ const hexagonShape: ShapeDefinition = {
 };
 shapeRegistry.set(hexagonShape.id, hexagonShape);
 
-// Tech Shapes
 const phoneShape: ShapeDefinition = {
   id: 'phone',
   name: '📱 Mobile App',
@@ -402,7 +378,6 @@ const phoneShape: ShapeDefinition = {
     ctx.beginPath();
     ctx.roundRect(0, 0, w, h, cornerRadius);
 
-    // Notch
     if (settings.showNotch) {
       ctx.roundRect((w - notchWidth) / 2, 0, notchWidth, notchHeight, notchHeight / 2);
     }
