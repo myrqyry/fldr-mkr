@@ -92,8 +92,6 @@ const folderShape: ShapeDefinition = {
       const actualTabWidth = tabRight - tabLeft;
       
       if (actualTabWidth > 20) {
-        ctx.beginPath();
-        
         // Tab top edge
         ctx.moveTo(tabLeft + cornerRadius, backPanelTop);
         ctx.lineTo(tabRight - cornerRadius, backPanelTop);
