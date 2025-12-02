@@ -170,6 +170,18 @@ keyboardManager.register({
 });
 
 keyboardManager.register({
+    keys: 'Escape',
+    description: 'Close help overlay or cancel action',
+    action: () => {
+        if (keyboardManager['helpOverlay'] && !keyboardManager['helpOverlay'].classList.contains('hidden')) {
+             keyboardManager.toggleHelpOverlay();
+        }
+    },
+    category: 'Navigation',
+    global: true
+});
+
+keyboardManager.register({
     keys: 'Ctrl+Z',
     description: 'Undo last change',
     action: () => stateManager.undo(),
@@ -182,3 +194,7 @@ keyboardManager.register({
     action: () => stateManager.redo(),
     category: 'Edit'
 });
+
+// Ctrl+E is registered in listeners.ts usually to avoid circular deps for exportToSvg
+// but we can add a placeholder or move registration logic if desired.
+// For now, keeping core shortcuts here.
