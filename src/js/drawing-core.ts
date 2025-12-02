@@ -348,10 +348,21 @@ export function drawBackPanel(ctx: CanvasRenderingContext2D, state: any) {
     console.log("Shapes in registry:", Array.from(shapeRegistry.keys()));
     console.log("Current shape:", settings.currentShapeId);
     const selectedShape = shapeRegistry.get(settings.currentShapeId);
+
     if (!selectedShape) {
-        setMessage(`Shape ${settings.currentShapeId} not found in registry`, 'error');
+        const availableShapes = Array.from(shapeRegistry.keys()).join(', ');
+        setMessage(
+            `⚠️ Shape "${settings.currentShapeId}" not found. Available: ${availableShapes}`,
+            'warning'
+        );
+        // Fallback to folder
+        const fallback = shapeRegistry.get('folder');
+        if (fallback) {
+            return drawBackPanel(ctx, { ...state, settings: { ...settings, currentShapeId: 'folder' }});
+        }
         return;
     }
+
     if (!selectedShape.drawBack) return;
 
     const { effW, effH } = dims;

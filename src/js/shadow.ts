@@ -109,7 +109,7 @@ function createShadowColorControl(grid: HTMLElement, settings: FolderIconSetting
 
   const colorInput = document.createElement('input');
   colorInput.type = 'color';
-  colorInput.id = 'shadowColorPickerInput';
+  colorInput.id = 'shadowColorPicker';
   colorInput.value = settings.shadowColor;
   colorInput.className = 'w-full h-10 p-1 border border-[var(--surface1)] rounded-md bg-[var(--surface0)]';
 
@@ -127,9 +127,9 @@ function createShadowColorControl(grid: HTMLElement, settings: FolderIconSetting
 function createShadowBlurControl(grid: HTMLElement, settings: FolderIconSettings) {
     const blurDiv = document.createElement('div');
     const blurLabel = document.createElement('label');
-    blurLabel.htmlFor = 'shadowBlurRange';
+    blurLabel.htmlFor = 'shadowBlurSlider';
     blurLabel.className = 'text-[var(--subtext0)] text-xs mb-1 block';
-    blurLabel.innerHTML = `Blur: <span id="shadowBlurValueDisplay" class="font-semibold text-[var(--text)]">${settings.shadowBlur}</span>px`;
+    blurLabel.innerHTML = `Blur: <span id="shadowBlurValue" class="font-semibold text-[var(--text)]">${settings.shadowBlur}</span>px`;
     const blurInput = document.createElement('input');
     blurInput.type = 'range';
     blurInput.id = 'shadowBlurSlider';
@@ -140,7 +140,7 @@ function createShadowBlurControl(grid: HTMLElement, settings: FolderIconSettings
       'w-full accent-[var(--blue)] h-2 bg-[var(--surface0)] rounded-lg appearance-none cursor-pointer';
     blurInput.oninput = () => {
         stateManager.updateSettings({ shadowBlur: parseInt(blurInput.value) });
-      const blurValueDisplay = document.getElementById('shadowBlurValueDisplay');
+      const blurValueDisplay = document.getElementById('shadowBlurValue');
       if (blurValueDisplay) blurValueDisplay.textContent = blurInput.value;
       updateShadowPreview();
       drawIcon();
@@ -153,12 +153,12 @@ function createShadowBlurControl(grid: HTMLElement, settings: FolderIconSettings
 function createShadowOffsetControls(grid: HTMLElement, settings: FolderIconSettings) {
     const offsetXDiv = document.createElement('div');
     const offsetXLabel = document.createElement('label');
-    offsetXLabel.htmlFor = 'shadowOffsetXRange';
+    offsetXLabel.htmlFor = 'shadowOffsetXSlider';
     offsetXLabel.className = 'text-[var(--subtext0)] text-xs mb-1 block';
-    offsetXLabel.innerHTML = `Offset X: <span id="shadowOffsetXValueDisplay" class="font-semibold text-[var(--text)]">${settings.shadowOffsetX}</span>px`;
+    offsetXLabel.innerHTML = `Offset X: <span id="shadowOffsetXValue" class="font-semibold text-[var(--text)]">${settings.shadowOffsetX}</span>px`;
     const offsetXInput = document.createElement('input');
     offsetXInput.type = 'range';
-    offsetXInput.id = 'shadowOffsetXRange';
+    offsetXInput.id = 'shadowOffsetXSlider';
     offsetXInput.min = '-25';
     offsetXInput.max = '25';
     offsetXInput.value = settings.shadowOffsetX.toString();
@@ -166,7 +166,7 @@ function createShadowOffsetControls(grid: HTMLElement, settings: FolderIconSetti
       'w-full accent-[var(--green)] h-2 bg-[var(--surface0)] rounded-lg appearance-none cursor-pointer';
     offsetXInput.oninput = () => {
         stateManager.updateSettings({ shadowOffsetX: parseInt(offsetXInput.value) });
-      const offsetXDisplay = document.getElementById('shadowOffsetXValueDisplay');
+      const offsetXDisplay = document.getElementById('shadowOffsetXValue');
       if (offsetXDisplay) offsetXDisplay.textContent = offsetXInput.value;
       updateShadowPreview();
       drawIcon();
@@ -177,12 +177,12 @@ function createShadowOffsetControls(grid: HTMLElement, settings: FolderIconSetti
 
     const offsetYDiv = document.createElement('div');
     const offsetYLabel = document.createElement('label');
-    offsetYLabel.htmlFor = 'shadowOffsetYRange';
+    offsetYLabel.htmlFor = 'shadowOffsetYSlider';
     offsetYLabel.className = 'text-[var(--subtext0)] text-xs mb-1 block';
-    offsetYLabel.innerHTML = `Offset Y: <span id="shadowOffsetYValueDisplay" class="font-semibold text-[var(--text)]">${settings.shadowOffsetY}</span>px`;
+    offsetYLabel.innerHTML = `Offset Y: <span id="shadowOffsetYValue" class="font-semibold text-[var(--text)]">${settings.shadowOffsetY}</span>px`;
     const offsetYInput = document.createElement('input');
     offsetYInput.type = 'range';
-    offsetYInput.id = 'shadowOffsetYRange';
+    offsetYInput.id = 'shadowOffsetYSlider';
     offsetYInput.min = '-25';
     offsetYInput.max = '25';
     offsetYInput.value = settings.shadowOffsetY.toString();
@@ -190,7 +190,7 @@ function createShadowOffsetControls(grid: HTMLElement, settings: FolderIconSetti
         'w-full accent-[var(--yellow)] h-2 bg-[var(--surface0)] rounded-lg appearance-none cursor-pointer';
     offsetYInput.oninput = () => {
         stateManager.updateSettings({ shadowOffsetY: parseInt(offsetYInput.value) });
-        const offsetYDisplay = document.getElementById('shadowOffsetYValueDisplay');
+        const offsetYDisplay = document.getElementById('shadowOffsetYValue');
         if (offsetYDisplay) offsetYDisplay.textContent = offsetYInput.value;
         updateShadowPreview();
         drawIcon();
@@ -203,12 +203,12 @@ function createShadowOffsetControls(grid: HTMLElement, settings: FolderIconSetti
 function createShadowOpacityControl(grid: HTMLElement, settings: FolderIconSettings) {
     const opacityDiv = document.createElement('div');
     const opacityLabel = document.createElement('label');
-    opacityLabel.htmlFor = 'shadowOpacityRange';
+    opacityLabel.htmlFor = 'shadowOpacitySlider';
     opacityLabel.className = 'text-[var(--subtext0)] text-xs mb-1 block';
-    opacityLabel.innerHTML = `Opacity: <span id="shadowOpacityValueDisplay" class="font-semibold text-[var(--text)]">${settings.shadowOpacity}</span>`;
+    opacityLabel.innerHTML = `Opacity: <span id="shadowOpacityValue" class="font-semibold text-[var(--text)]">${settings.shadowOpacity}</span>`;
     const opacityInput = document.createElement('input');
     opacityInput.type = 'range';
-    opacityInput.id = 'shadowOpacityRange';
+    opacityInput.id = 'shadowOpacitySlider';
     opacityInput.min = '0';
     opacityInput.max = '1';
     opacityInput.step = '0.01';
@@ -217,7 +217,7 @@ function createShadowOpacityControl(grid: HTMLElement, settings: FolderIconSetti
       'w-full accent-[var(--mauve)] h-2 bg-[var(--surface0)] rounded-lg appearance-none cursor-pointer';
     opacityInput.oninput = () => {
         stateManager.updateSettings({ shadowOpacity: parseFloat(opacityInput.value) });
-      const opacityDisplay = document.getElementById('shadowOpacityValueDisplay');
+      const opacityDisplay = document.getElementById('shadowOpacityValue');
       if (opacityDisplay) opacityDisplay.textContent = opacityInput.value;
       updateShadowPreview();
       drawIcon();
@@ -230,12 +230,12 @@ function createShadowOpacityControl(grid: HTMLElement, settings: FolderIconSetti
 function createShadowSpreadControl(grid: HTMLElement, settings: FolderIconSettings) {
     const spreadDiv = document.createElement('div');
     const spreadLabel = document.createElement('label');
-    spreadLabel.htmlFor = 'shadowSpreadRange';
+    spreadLabel.htmlFor = 'shadowSpreadSlider';
     spreadLabel.className = 'text-[var(--subtext0)] text-xs mb-1 block';
-    spreadLabel.innerHTML = `Spread: <span id="shadowSpreadValueDisplay" class="font-semibold text-[var(--text)]">${settings.shadowSpread || 0}</span>px`;
+    spreadLabel.innerHTML = `Spread: <span id="shadowSpreadValue" class="font-semibold text-[var(--text)]">${settings.shadowSpread || 0}</span>px`;
     const spreadInput = document.createElement('input');
     spreadInput.type = 'range';
-    spreadInput.id = 'shadowSpreadRange';
+    spreadInput.id = 'shadowSpreadSlider';
     spreadInput.min = '0';
     spreadInput.max = '25';
     spreadInput.value = (settings.shadowSpread || 0).toString();
@@ -244,7 +244,7 @@ function createShadowSpreadControl(grid: HTMLElement, settings: FolderIconSettin
       'w-full accent-[var(--pink)] h-2 bg-[var(--surface0)] rounded-lg appearance-none cursor-pointer';
     spreadInput.oninput = () => {
         stateManager.updateSettings({ shadowSpread: parseInt(spreadInput.value) });
-      const spreadDisplay = document.getElementById('shadowSpreadValueDisplay');
+      const spreadDisplay = document.getElementById('shadowSpreadValue');
       if (spreadDisplay) spreadDisplay.textContent = spreadInput.value;
       updateShadowPreview();
       drawIcon();
