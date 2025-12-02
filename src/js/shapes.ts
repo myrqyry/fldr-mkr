@@ -35,64 +35,101 @@ export interface ShapeDefinition {
 // Shape Registry
 export const shapeRegistry = new Map<string, ShapeDefinition>();
 
-// folder shape - Simplified implementation as requested
+// Folder shape - PROPER implementation with tab and taper
 const folderShape: ShapeDefinition = {
   id: 'folder',
   name: '📂 Folder',
   category: 'basic',
   preview: '📂',
   drawFront: (ctx, w, h, settings) => {
-    // Simplified: Just draw a rounded rectangle for the front part
-    // We adjust the height to simulate the "front pocket" look if desired,
-    // or just fill the area. Based on "simple roundRect", we will draw
-    // a rounded rect that covers the bottom ~80% or similar, or just the whole area
-    // if it's meant to be a simple icon.
-    // However, usually a folder has a front and back.
-    // Let's implement a simple rounded rect that respects the "frontPartOffsetY"
-    // to keep some semblance of the "folder" look, but without complex curves.
-
-    const currentCornerRadius = settings.cornerRadius || 8;
-    const currentFrontOffsetY = settings.frontPartOffsetY || 20;
-
-    // Draw the front panel
+    const cornerRadius = settings.cornerRadius || 8;
+    const frontOffsetY = settings.frontPartOffsetY || 40;
+    const taperAmount = settings.taperAmount || 10;
+    
+    // Apply taper transform
+    ctx.save();
+    const taperFactor = taperAmount / 100;
+    ctx.transform(1, 0, taperFactor, 1, -w * taperFactor / 2, 0);
+    
+    // Draw front panel (main body)
+    const frontTop = Math.max(0, frontOffsetY);
+    const frontHeight = h - frontTop;
+    
     ctx.beginPath();
-    // The front panel starts lower than the top of the canvas
-    const topY = Math.min(h - 10, Math.max(0, currentFrontOffsetY));
-    const height = Math.max(1, h - topY);
-
-    ctx.roundRect(0, topY, w, height, currentCornerRadius);
+    ctx.roundRect(0, frontTop, w, frontHeight, cornerRadius);
     ctx.closePath();
+    
+    ctx.restore();
   },
   drawBack: (ctx, w, h, settings) => {
-    // Simplified: Draw a rounded rectangle for the back/tab
-    const currentCornerRadius = settings.cornerRadius || 8;
-
+    const cornerRadius = settings.cornerRadius || 8;
+    const frontOffsetY = settings.frontPartOffsetY || 40;
+    const tabWidth = settings.dynamicTabWidth || 160;
+    const tabOffset = settings.dynamicTabOffset || 30;
+    const taperAmount = settings.taperAmount || 10;
+    const inset = BACK_PANEL_INSET;
+    
+    // Apply taper transform
+    ctx.save();
+    const taperFactor = taperAmount / 100;
+    ctx.transform(1, 0, taperFactor, 1, -w * taperFactor / 2, 0);
+    
+    // Calculate back panel dimensions (behind the front panel)
+    const backPanelTop = 0;
+    const backPanelHeight = Math.max(0, frontOffsetY - inset);
+    const backPanelWidth = w - inset * 2;
+    const backPanelLeft = inset;
+    
+    // Draw back panel
     ctx.beginPath();
-    // Draw the full height backing
-    ctx.roundRect(0, 0, w, h, currentCornerRadius);
+    ctx.roundRect(backPanelLeft, backPanelTop, backPanelWidth, backPanelHeight, cornerRadius);
     ctx.closePath();
+    
+    // Draw folder tab (the distinctive top flap)
+    if (backPanelHeight > TAB_HEIGHT) {
+      const tabLeft = Math.max(inset, Math.min(tabOffset, w - tabWidth - inset));
+      const tabRight = Math.min(tabLeft + tabWidth, w - inset);
+      const actualTabWidth = tabRight - tabLeft;
+      
+      if (actualTabWidth > 20) {
+        ctx.beginPath();
+        
+        // Tab top edge
+        ctx.moveTo(tabLeft + cornerRadius, backPanelTop);
+        ctx.lineTo(tabRight - cornerRadius, backPanelTop);
+        ctx.quadraticCurveTo(tabRight, backPanelTop, tabRight, backPanelTop + cornerRadius);
+        
+        // Tab right edge
+        ctx.lineTo(tabRight, TAB_HEIGHT - cornerRadius);
+        ctx.quadraticCurveTo(tabRight, TAB_HEIGHT, tabRight - cornerRadius, TAB_HEIGHT);
+        
+        // Tab bottom edge (connects to back panel)
+        ctx.lineTo(backPanelLeft + backPanelWidth - cornerRadius, TAB_HEIGHT);
+        ctx.lineTo(backPanelLeft + cornerRadius, TAB_HEIGHT);
+        
+        // Tab left edge
+        ctx.quadraticCurveTo(tabLeft, TAB_HEIGHT, tabLeft, TAB_HEIGHT - cornerRadius);
+        ctx.lineTo(tabLeft, backPanelTop + cornerRadius);
+        ctx.quadraticCurveTo(tabLeft, backPanelTop, tabLeft + cornerRadius, backPanelTop);
+        
+        ctx.closePath();
+      }
+    }
+    
+    ctx.restore();
   },
   controls: [
-    { id: 'cornerRadius', name: 'Corner Radius', type: 'slider', min: 0, max: 40, default: 8 },
-    {
-      id: 'frontPartOffsetY',
-      name: 'Front Offset Y',
-      type: 'slider',
-      min: 0,
-      max: 100,
-      default: 20,
-    },
-    // Retain other controls but they might not be used in the simple version
-    // keeping them prevents errors if state expects them
-    { id: 'dynamicTabWidth', name: 'Tab Width', type: 'slider', min: 20, max: 200, default: 80 },
-    { id: 'dynamicTabOffset', name: 'Tab Offset X', type: 'slider', min: 0, max: 150, default: 20 },
+    { id: 'cornerRadius', name: 'Corner Radius', type: 'slider', min: 0, max: 40, default: 15 },
+    { id: 'frontPartOffsetY', name: 'Front Offset Y', type: 'slider', min: 20, max: 100, default: 40 },
+    { id: 'dynamicTabWidth', name: 'Tab Width', type: 'slider', min: 40, max: 200, default: 160 },
+    { id: 'dynamicTabOffset', name: 'Tab Offset X', type: 'slider', min: 0, max: 150, default: 30 },
     { id: 'taperAmount', name: 'Taper', type: 'slider', min: 0, max: 50, default: 10 },
   ],
   defaultSettings: {
-    cornerRadius: 8,
-    frontPartOffsetY: 20,
-    dynamicTabWidth: 80,
-    dynamicTabOffset: 20,
+    cornerRadius: 15,
+    frontPartOffsetY: 40,
+    dynamicTabWidth: 160,
+    dynamicTabOffset: 30,
     taperAmount: 10,
   },
   supportsBorder: true,
@@ -110,7 +147,7 @@ const bookShape: ShapeDefinition = {
   drawFront: (ctx, w, h, settings) => {
     const halfBorder = settings.borderWidth / 2;
     const currentCornerRadius = settings.cornerRadius;
-    const spineWidth = settings.spineWidth;
+    const spineWidth = settings.spineWidth || 30;
 
     const effLeftX = halfBorder + spineWidth;
     const effRightX = w - halfBorder;
@@ -131,7 +168,7 @@ const bookShape: ShapeDefinition = {
   drawBack: (ctx, w, h, settings) => {
     const halfBorder = settings.borderWidth / 2;
     const currentCornerRadius = settings.cornerRadius;
-    const spineWidth = settings.spineWidth;
+    const spineWidth = settings.spineWidth || 30;
 
     const effLeftX = halfBorder;
     const effRightX = w - halfBorder - spineWidth;
@@ -163,7 +200,7 @@ const bookShape: ShapeDefinition = {
     spineWidth: 30
   },
   supportsBorder: true,
-  supportsTab: true, // The spine acts as a "tab" visually
+  supportsTab: true,
   supportsGradients: true
 };
 shapeRegistry.set(bookShape.id, bookShape);
@@ -177,7 +214,7 @@ const envelopeShape: ShapeDefinition = {
   drawFront: (ctx, w, h, settings) => {
     const halfBorder = settings.borderWidth / 2;
     const currentCornerRadius = settings.cornerRadius;
-    const flapHeight = settings.flapHeight;
+    const flapHeight = settings.flapHeight || 40;
 
     const effLeftX = halfBorder;
     const effRightX = w - halfBorder;
@@ -198,7 +235,7 @@ const envelopeShape: ShapeDefinition = {
   drawBack: (ctx, w, h, settings) => {
     const halfBorder = settings.borderWidth / 2;
     const currentCornerRadius = settings.cornerRadius;
-    const flapHeight = settings.flapHeight;
+    const flapHeight = settings.flapHeight || 40;
 
     const effLeftX = halfBorder;
     const effRightX = w - halfBorder;
@@ -232,9 +269,11 @@ const envelopeShape: ShapeDefinition = {
     flapHeight: 40,
   },
   supportsBorder: true,
-  supportsTab: true, // The flap acts as a "tab" visually
+  supportsTab: true,
   supportsGradients: true,
 };
+shapeRegistry.set(envelopeShape.id, envelopeShape);
+
 // Basic Shapes
 const rectangleShape: ShapeDefinition = {
   id: 'rectangle',
@@ -251,6 +290,7 @@ const rectangleShape: ShapeDefinition = {
   supportsTab: false,
   supportsGradients: true,
 };
+shapeRegistry.set(rectangleShape.id, rectangleShape);
 
 const circleShape: ShapeDefinition = {
   id: 'circle',
@@ -270,6 +310,7 @@ const circleShape: ShapeDefinition = {
   supportsTab: false,
   supportsGradients: true,
 };
+shapeRegistry.set(circleShape.id, circleShape);
 
 const hexagonShape: ShapeDefinition = {
   id: 'hexagon',
@@ -296,6 +337,7 @@ const hexagonShape: ShapeDefinition = {
   supportsTab: false,
   supportsGradients: true,
 };
+shapeRegistry.set(hexagonShape.id, hexagonShape);
 
 // Tech Shapes
 const phoneShape: ShapeDefinition = {
@@ -304,7 +346,6 @@ const phoneShape: ShapeDefinition = {
   category: 'tech',
   preview: '📱',
   drawFront: (ctx, w, h, settings) => {
-    // Phone outline with notch
     const notchWidth = w * 0.3;
     const notchHeight = h * 0.04;
     const cornerRadius = w * 0.08;
@@ -323,10 +364,4 @@ const phoneShape: ShapeDefinition = {
   supportsTab: false,
   supportsGradients: true,
 };
-shapeRegistry.set(folderShape.id, folderShape);
-shapeRegistry.set(rectangleShape.id, rectangleShape);
-shapeRegistry.set(circleShape.id, circleShape);
-shapeRegistry.set(hexagonShape.id, hexagonShape);
 shapeRegistry.set(phoneShape.id, phoneShape);
-shapeRegistry.set(bookShape.id, bookShape);
-shapeRegistry.set(envelopeShape.id, envelopeShape);
