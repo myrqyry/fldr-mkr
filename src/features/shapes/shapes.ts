@@ -31,21 +31,21 @@ export interface ShapeDefinition {
 
 export const shapeRegistry = new Map<string, ShapeDefinition>();
 
-// Folder shape - PROPERLY FIXED with continuous tab path
+// CORRECTED Folder shape
 const folderShape: ShapeDefinition = {
   id: 'folder',
   name: '📂 Folder',
   category: 'basic',
   preview: '📂',
+
   drawFront: (ctx, w, h, settings) => {
     const cornerRadius = settings.cornerRadius || 15;
     const frontOffsetY = settings.frontPartOffsetY || 40;
     const taperAmount = settings.taperAmount || 0;
 
-    const topY = Math.max(0, frontOffsetY);
-    const bottomY = h;
-    
     ctx.save();
+
+    // Apply taper transform
     const taperFactor = taperAmount / 100;
     ctx.transform(1, 0, taperFactor, 1, -w * taperFactor / 2, 0);
     
@@ -54,10 +54,12 @@ const folderShape: ShapeDefinition = {
     
     ctx.beginPath();
     ctx.roundRect(0, frontTop, w, frontHeight, cornerRadius);
+    ctx.closePath();
     
     ctx.restore();
   },
-  drawBack: (ctx, w, h, settings) => {
+
+  drawBack: (ctx, w, _h, settings) => {
     const cornerRadius = settings.cornerRadius || 15;
     const frontOffsetY = settings.frontPartOffsetY || 40;
     const tabWidth = settings.dynamicTabWidth || 160;
@@ -66,6 +68,8 @@ const folderShape: ShapeDefinition = {
     const inset = BACK_PANEL_INSET;
     
     ctx.save();
+
+    // Apply taper transform
     const taperFactor = taperAmount / 100;
     ctx.transform(1, 0, taperFactor, 1, -w * taperFactor / 2, 0);
     
@@ -73,6 +77,7 @@ const folderShape: ShapeDefinition = {
     const backPanelWidth = w - inset * 2;
     const backPanelLeft = inset;
     
+    // Constrain tab position and width
     const tabLeft = Math.max(backPanelLeft, Math.min(tabOffset, w - tabWidth - inset));
     const tabRight = Math.min(tabLeft + tabWidth, w - inset);
     const actualTabWidth = tabRight - tabLeft;
@@ -88,11 +93,11 @@ const folderShape: ShapeDefinition = {
       ctx.lineTo(tabRight - cornerRadius, 0);
       ctx.arcTo(tabRight, 0, tabRight, cornerRadius, cornerRadius);
       
-      // Tab right edge
+      // Tab right edge down to shoulder
       ctx.lineTo(tabRight, TAB_HEIGHT - cornerRadius);
       ctx.arcTo(tabRight, TAB_HEIGHT, tabRight - cornerRadius, TAB_HEIGHT, cornerRadius);
       
-      // Connection from tab to back panel right edge
+      // Connection to back panel right edge
       ctx.lineTo(backPanelLeft + backPanelWidth - cornerRadius, TAB_HEIGHT);
       ctx.arcTo(
         backPanelLeft + backPanelWidth,
@@ -132,11 +137,11 @@ const folderShape: ShapeDefinition = {
         cornerRadius
       );
       
-      // Connection from back panel to tab left edge
+      // Connection back to tab left edge
       ctx.lineTo(tabLeft + cornerRadius, TAB_HEIGHT);
       ctx.arcTo(tabLeft, TAB_HEIGHT, tabLeft, TAB_HEIGHT - cornerRadius, cornerRadius);
       
-      // Tab left edge
+      // Tab left edge up to top
       ctx.lineTo(tabLeft, cornerRadius);
       ctx.arcTo(tabLeft, 0, tabLeft + cornerRadius, 0, cornerRadius);
       
@@ -145,13 +150,12 @@ const folderShape: ShapeDefinition = {
       // Fallback: Simple back panel without tab
       ctx.beginPath();
       ctx.roundRect(backPanelLeft, 0, backPanelWidth, backPanelHeight, cornerRadius);
+      ctx.closePath();
     }
-
-    ctx.closePath();
     
-    // There was extra code here in the read, possibly from a bad copy/paste or previous state
-    // I am cleaning it up to ensure it matches the function structure
+    ctx.restore();
   },
+
   controls: [
     { id: 'cornerRadius', name: 'Corner Radius', type: 'slider', min: 0, max: 40, default: 15 },
     { id: 'frontPartOffsetY', name: 'Front Offset Y', type: 'slider', min: 30, max: 100, default: 45 },
@@ -159,6 +163,7 @@ const folderShape: ShapeDefinition = {
     { id: 'dynamicTabOffset', name: 'Tab Offset X', type: 'slider', min: 0, max: 150, default: 30 },
     { id: 'taperAmount', name: 'Taper', type: 'slider', min: 0, max: 50, default: 10 },
   ],
+
   defaultSettings: {
     cornerRadius: 15,
     frontPartOffsetY: 45,
@@ -166,6 +171,7 @@ const folderShape: ShapeDefinition = {
     dynamicTabOffset: 30,
     taperAmount: 10,
   },
+
   supportsBorder: true,
   supportsTab: true,
   supportsGradients: true,
