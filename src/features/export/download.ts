@@ -1,7 +1,7 @@
-import { animateCanvasIn } from './dom.js';
-import { canvas, downloadLink, downloadSize, downloadFormat } from './dom-elements.ts';
-import { setMessage } from './utils.js';
-import { settings } from './state.ts';
+import { animateCanvasIn } from '../../ui/dom/dom-utils';
+import { canvas, downloadLink, downloadSize, downloadFormat } from '../../ui/dom/dom-elements';
+import { setMessage } from '../../shared/utils';
+import { settings } from '../../core/state/state-manager';
 
 const DEFAULT_DOWNLOAD_SIZE = 512;
 const SUPER_SCALE_FACTOR = 2;
