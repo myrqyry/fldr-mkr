@@ -40,7 +40,10 @@ const folderShape: ShapeDefinition = {
   drawFront: (ctx, w, h, settings) => {
     const cornerRadius = settings.cornerRadius || 15;
     const frontOffsetY = settings.frontPartOffsetY || 40;
-    const taperAmount = settings.taperAmount || 10;
+    const taperAmount = settings.taperAmount || 0;
+
+    const topY = Math.max(0, frontOffsetY);
+    const bottomY = h;
     
     ctx.save();
     const taperFactor = taperAmount / 100;
@@ -59,7 +62,7 @@ const folderShape: ShapeDefinition = {
     const frontOffsetY = settings.frontPartOffsetY || 40;
     const tabWidth = settings.dynamicTabWidth || 160;
     const tabOffset = settings.dynamicTabOffset || 30;
-    const taperAmount = settings.taperAmount || 10;
+    const taperAmount = settings.taperAmount || 0;
     const inset = BACK_PANEL_INSET;
     
     ctx.save();
@@ -146,7 +149,30 @@ const folderShape: ShapeDefinition = {
 
     ctx.closePath();
     
-    ctx.restore();
+    // 4. Tab Top Right
+    ctx.lineTo(tabEndX, tabTopY + cornerRadius);
+    ctx.arcTo(tabEndX, tabTopY, tabStartX, tabTopY, cornerRadius);
+
+    // 5. Tab Top Left
+    ctx.lineTo(tabStartX + cornerRadius, tabTopY);
+    ctx.arcTo(tabStartX, tabTopY, tabStartX, shoulderY, cornerRadius);
+
+    // 6. Left Shoulder / Tab Connection
+    if (tabStartX > shoulderLeftX + 5) {
+        // We have a left shoulder
+        // Tab Left Down -> Inner Corner to Shoulder
+        ctx.arcTo(tabStartX, shoulderY, shoulderLeftX, shoulderY, cornerRadius);
+        // Shoulder Left Corner
+        ctx.arcTo(shoulderLeftX, shoulderY, effectiveBottomLeft, panelBottomY, cornerRadius);
+    } else {
+        // Tab is at left edge
+         ctx.arcTo(shoulderLeftX, shoulderY, effectiveBottomLeft, panelBottomY, cornerRadius);
+    }
+
+    // 7. Close at Bottom Left
+    ctx.lineTo(effectiveBottomLeft, panelBottomY);
+
+    ctx.closePath();
   },
   controls: [
     { id: 'cornerRadius', name: 'Corner Radius', type: 'slider', min: 0, max: 40, default: 15 },
