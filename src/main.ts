@@ -1,14 +1,14 @@
 // src/main.ts - Refactored with explicit initialization orchestration
-import './js/shapes'; // Ensure shape registry is populated first!
-import { initTheme } from './js/theme';
-import { initTextOverlay } from './js/text-overlay';
-import { initBadge } from './js/badge';
-import { populateEffectGrids } from './js/dom';
-import { initShadowToggle, debugShadowControls } from './js/shadow';
-import { initializeApp } from './js/listeners';
-import { logger } from './js/logger';
-import './js/harmony.ts'; // Import for side effects if needed, or better, make it explicit
-import './js/gemini-api.ts'; // Import for side effects if needed
+import './features/shapes/shapes'; // Ensure shape registry is populated first!
+import { initTheme } from './features/theme/theme';
+import { initTextOverlay } from './features/text-overlay/text-overlay';
+import { initBadge } from './features/badges/badge';
+import { populateEffectGrids } from './ui/dom/dom-utils';
+import { initShadowToggle, debugShadowControls } from './features/shadows/shadow';
+import { initializeApp } from './core/events/listeners';
+import { logger } from './core/error-handling/logger';
+import './features/ai/harmony'; // Import for side effects if needed, or better, make it explicit
+import './features/ai/gemini-api'; // Import for side effects if needed
 import './styles/style.shortcuts.css'; // Import keyboard shortcuts styles
 
 /**
