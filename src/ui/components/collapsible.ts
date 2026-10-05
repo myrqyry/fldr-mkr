@@ -56,12 +56,12 @@ export function initCollapsibleMenus() {
         });
       }
     });
-    // Optionally open the first panel by default for demo
+    // Open the core shape controls by default; presets stay out of the way.
     if (collapsibles.length > 0) {
-      const first = collapsibles[0];
-      const content = first.nextElementSibling as HTMLElement;
-      first.classList.add('active');
-      first.setAttribute('aria-expanded', 'true');
+      const defaultPanel = document.querySelector('.collapsible.settings-shape') ?? collapsibles[0];
+      const content = defaultPanel.nextElementSibling as HTMLElement;
+      defaultPanel.classList.add('active');
+      defaultPanel.setAttribute('aria-expanded', 'true');
       if (content) {
         content.setAttribute('aria-hidden', 'false');
         content.style.display = 'block';

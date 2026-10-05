@@ -9,7 +9,7 @@ const THEME_STORAGE_KEY = 'folder-icon-generator-theme';
  * It loads the saved theme from local storage, applies it, and sets up the theme selector dropdown.
  */
 export function initTheme(): void {
-  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'catppuccin-mocha';
+  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || 'workbench';
   applyTheme(savedTheme);
 
   // Set up theme selector from central DOM elements
@@ -35,6 +35,7 @@ function applyTheme(theme: string): void {
   
   // Show success message
   const themeNames: Record<string, string> = {
+    'workbench': 'Workbench',
     'catppuccin-mocha': 'Catppuccin Mocha',
     'catppuccin-latte': 'Catppuccin Latte',
     'catppuccin-frappe': 'Catppuccin Frappé',
@@ -65,5 +66,5 @@ function applyTheme(theme: string): void {
  * @returns {string} The name of the current theme.
  */
 export function getCurrentTheme(): string {
-  return document.body.getAttribute('data-theme') || 'catppuccin-mocha';
+  return document.body.getAttribute('data-theme') || 'workbench';
 }

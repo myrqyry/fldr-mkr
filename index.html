@@ -11,11 +11,12 @@
     <link rel="stylesheet" href="src/styles/style.layout.css">
     <link rel="stylesheet" href="src/styles/style.controls.css">
     <link rel="stylesheet" href="src/styles/style.responsive.css">
+    <link rel="stylesheet" href="src/styles/style.workbench.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 </head>
-<body class="h-screen p-2 md:p-4 overflow-hidden"  data-theme="catppuccin-mocha">
+<body class="h-screen p-2 md:p-4 overflow-hidden" data-theme="workbench">
 
     <input type="file" id="imageInput" accept="image/*" class="hidden">
 
@@ -24,8 +25,9 @@
 
     <div class="main-container flex flex-col xl:flex-row gap-4 w-full max-w-7xl mx-auto h-[calc(100vh-1rem)]">
         <div class="bg-[var(--mantle)] p-3 md:p-4 rounded-lg shadow-xl w-full xl:w-3/4 flex flex-col transition-all duration-500 hover:shadow-2xl h-full">
-            <h1 class="text-xl md:text-2xl font-bold mb-3 text-[var(--text)] text-center">
-                Folder Icon Generator 📁✨
+            <h1 class="app-heading text-xl md:text-2xl font-bold mb-3 text-[var(--text)]">
+                <span class="app-kicker">FLDR / 02</span>
+                <span class="app-title">folder icon maker</span>
             </h1>
 
             <!-- Canvas content area - takes available space -->
@@ -33,11 +35,11 @@
                 <div id="dropZone" class="relative cursor-pointer group w-full max-w-md xl:max-w-none xl:h-full xl:flex xl:items-center xl:justify-center">
                     <div class="relative w-[350px] h-[310px] xl:w-full xl:h-full xl:max-w-[600px] xl:max-h-[480px] xl:aspect-[5/4]"> <!-- Wrapper with improved sizing -->
                         <div id="canvasPlaceholder" class="w-full h-full rounded-md bg-[var(--surface0)] flex items-center justify-center text-[var(--subtext0)] border-2 border-dashed border-[var(--surface1)] shadow-lg transition-all duration-300 hover:border-[var(--blue)] hover:bg-[var(--surface1)] hover:scale-[1.02]">
-                            <div class="text-center pointer-events-none">
-                                <div class="text-4xl mb-3">📁</div>
-                                <div class="text-base font-medium">Drop image here or click to browse</div>
-                                <div class="text-xs mt-2 opacity-70">Generated icon will appear here</div>
-                                <div class="text-xs mt-1 opacity-50 text-[var(--blue)]">🖱️ Click or drag & drop</div>
+                            <div class="drop-copy text-center pointer-events-none">
+                                <div class="drop-mark">↘</div>
+                                <div class="drop-title">drop an image</div>
+                                <div class="drop-subtitle">or click anywhere in the stage</div>
+                                <div class="drop-meta">PNG · JPG · WEBP</div>
                             </div>
                         </div>
                         <canvas id="outputCanvas" width="1024" height="896" class="absolute top-0 left-0 w-full h-full rounded-md hidden shadow-lg transition-all duration-500 pointer-events-none"></canvas>
@@ -137,10 +139,9 @@
         </div>
 
         <div class="bg-[var(--mantle)] p-4 md:p-6 rounded-lg shadow-xl w-full xl:w-1/4 settings-panel-compact transition-all duration-500 hover:shadow-2xl h-full flex flex-col">
-            <h2 class="text-lg font-bold mb-4 text-[var(--text)] text-center flex items-center justify-center gap-2">
-                <span>⚙️</span>
-                Settings
-                <span>⚙️</span>
+            <h2 class="settings-heading text-lg font-bold mb-4 text-[var(--text)]">
+                <span class="settings-kicker">CONTROL SURFACE</span>
+                <span class="settings-title">shape + finish</span>
             </h2>
             
             <!-- Scrollable settings content wrapper -->
@@ -1093,7 +1094,8 @@
                         Choose your preferred color theme for the interface
                     </div>
                     <select id="themeSelector" class="w-full text-sm">
-                        <option value="catppuccin-mocha">🌙 Catppuccin Mocha (Default)</option>
+                        <option value="workbench">Workbench (Default)</option>
+                        <option value="catppuccin-mocha">🌙 Catppuccin Mocha</option>
                         <option value="catppuccin-latte">☕ Catppuccin Latte</option>
                         <option value="catppuccin-frappe">🥤 Catppuccin Frappé</option>
                         <option value="catppuccin-macchiato">🍵 Catppuccin Macchiato</option>

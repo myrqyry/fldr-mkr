@@ -1,0 +1,530 @@
+
+/*
+ * Workbench skin
+ * A restrained, tactile default layer for the current FLDR UI.
+ * Loaded last so the legacy themes and control logic stay intact.
+ */
+
+[data-theme='workbench'] {
+  --base: #141512;
+  --mantle: #1b1c18;
+  --crust: #10110f;
+  --surface0: #23241f;
+  --surface1: #303129;
+  --surface2: #46463b;
+  --overlay0: #5a5a4d;
+  --overlay1: #747264;
+  --overlay2: #918d7d;
+  --subtext0: #a7a091;
+  --subtext1: #c1b9a7;
+  --text: #eee8da;
+
+  --lavender: #b59ba5;
+  --blue: #7d9ca6;
+  --sapphire: #78939a;
+  --sky: #91a9aa;
+  --teal: #7f9a8d;
+  --green: #8f9c75;
+  --yellow: #d8b16b;
+  --peach: #d4935d;
+  --maroon: #aa7068;
+  --red: #c7796f;
+  --mauve: #aa8e9e;
+  --pink: #c6969e;
+  --flamingo: #d6a28f;
+  --rosewater: #d6b29f;
+
+  --wb-line: rgba(238, 232, 218, 0.1);
+  --wb-line-strong: rgba(238, 232, 218, 0.17);
+  --wb-amber: #d8a76b;
+  --wb-paper: #eee8da;
+  --wb-ink: #141512;
+  --wb-radius: 12px;
+}
+
+body[data-theme='workbench'] {
+  background:
+    linear-gradient(rgba(238, 232, 218, 0.026) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(238, 232, 218, 0.026) 1px, transparent 1px),
+    radial-gradient(circle at 18% 12%, rgba(216, 167, 107, 0.09), transparent 31rem),
+    radial-gradient(circle at 82% 78%, rgba(125, 156, 166, 0.065), transparent 34rem),
+    var(--base);
+  background-size: 24px 24px, 24px 24px, auto, auto, auto;
+  color: var(--text);
+  animation: none;
+}
+
+body[data-theme='workbench']::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0.12;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(255,255,255,0.18) 0 0.45px, transparent 0.65px),
+    radial-gradient(circle at 70% 65%, rgba(0,0,0,0.24) 0 0.5px, transparent 0.7px);
+  background-size: 5px 5px, 7px 7px;
+  mix-blend-mode: soft-light;
+}
+
+body[data-theme='workbench'] .main-container {
+  max-width: 1500px;
+  gap: 10px !important;
+  padding-bottom: 0 !important;
+}
+
+body[data-theme='workbench'] .main-container > div:first-child,
+body[data-theme='workbench'] .settings-panel-compact {
+  box-sizing: border-box !important;
+  height: 100% !important;
+  background: rgba(27, 28, 24, 0.94) !important;
+  border: 1px solid var(--wb-line) !important;
+  border-radius: var(--wb-radius) !important;
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.28),
+    inset 0 1px rgba(255, 255, 255, 0.025) !important;
+  transition: border-color 160ms ease, box-shadow 160ms ease !important;
+}
+
+body[data-theme='workbench'] .main-container > div:first-child:hover,
+body[data-theme='workbench'] .settings-panel-compact:hover {
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.28),
+    inset 0 1px rgba(255, 255, 255, 0.025) !important;
+}
+
+body[data-theme='workbench'] .main-container > div:first-child {
+  padding: 16px !important;
+}
+
+body[data-theme='workbench'] .settings-panel-compact {
+  padding: 14px !important;
+  max-width: 390px !important;
+}
+
+.app-heading,
+.settings-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left !important;
+  border-bottom: 1px solid var(--wb-line);
+  padding: 0 2px 12px;
+  margin-bottom: 10px !important;
+}
+
+.app-kicker,
+.settings-kicker,
+.control-label,
+.size-selector-label,
+.format-selector-label {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  text-transform: uppercase;
+  letter-spacing: 0.11em !important;
+  font-size: 10px !important;
+  line-height: 1.2;
+  font-weight: 600;
+  color: var(--wb-amber) !important;
+}
+
+.app-title,
+.settings-title {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.settings-title {
+  font-size: 14px;
+  color: var(--subtext1);
+}
+
+body[data-theme='workbench'] .canvas-content-area {
+  position: relative;
+  padding: 4px 0;
+}
+
+body[data-theme='workbench'] #dropZone {
+  border: 0 !important;
+  border-radius: 10px !important;
+  padding: 12px !important;
+  background:
+    linear-gradient(rgba(238, 232, 218, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(238, 232, 218, 0.035) 1px, transparent 1px),
+    #171814 !important;
+  background-size: 16px 16px !important;
+  box-shadow:
+    inset 0 0 0 1px var(--wb-line),
+    inset 0 0 60px rgba(0, 0, 0, 0.24) !important;
+  transform: none !important;
+  overflow: hidden;
+}
+
+body[data-theme='workbench'] #dropZone::before {
+  content: none !important;
+}
+
+body[data-theme='workbench'] #dropZone:hover,
+body[data-theme='workbench'] #dropZone.dragover {
+  border-color: transparent !important;
+  background-color: #171814 !important;
+  transform: none !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(216, 167, 107, 0.38),
+    inset 0 0 70px rgba(0, 0, 0, 0.3) !important;
+}
+
+body[data-theme='workbench'] #canvasPlaceholder.hidden,
+body[data-theme='workbench'] #outputCanvas.hidden,
+body[data-theme='workbench'] #canvasShimmer.hidden,
+body[data-theme='workbench'] #canvasOverlay.hidden {
+  display: none !important;
+}
+
+body[data-theme='workbench'] #canvasPlaceholder {
+  z-index: 1;
+  border: 1px dashed rgba(238, 232, 218, 0.24) !important;
+  border-radius: 8px !important;
+  background: rgba(35, 36, 31, 0.58) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+body[data-theme='workbench'] #canvasPlaceholder:hover {
+  border-color: rgba(216, 167, 107, 0.55) !important;
+  background: rgba(35, 36, 31, 0.72) !important;
+  transform: none !important;
+}
+
+.drop-copy {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+}
+
+.drop-mark {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--wb-line-strong);
+  border-radius: 50%;
+  color: var(--wb-amber);
+  font-size: 19px;
+  margin-bottom: 5px;
+}
+
+.drop-title {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.drop-subtitle {
+  color: var(--subtext0);
+  font-size: 12px;
+}
+
+.drop-meta {
+  margin-top: 6px;
+  color: var(--overlay1);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+}
+
+body[data-theme='workbench'] #outputCanvas {
+  z-index: 2 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+body[data-theme='workbench'] #canvasOverlay {
+  z-index: 3 !important;
+}
+
+body[data-theme='workbench'] canvas:hover {
+  transform: translate(-50%, -50%) !important;
+  box-shadow: none !important;
+}
+
+body[data-theme='workbench'] #canvasOverlay {
+  background: rgba(20, 21, 18, 0.76) !important;
+  backdrop-filter: blur(7px);
+}
+
+body[data-theme='workbench'] #fileName,
+body[data-theme='workbench'] #messageArea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 10px !important;
+  letter-spacing: 0.02em;
+}
+
+body[data-theme='workbench'] .action-buttons-container {
+  padding: 10px 0 0 !important;
+  border-top: 1px solid var(--wb-line);
+  margin-top: 8px;
+}
+
+body[data-theme='workbench'] .action-buttons-grid {
+  gap: 7px !important;
+}
+
+body[data-theme='workbench'] .action-button,
+body[data-theme='workbench'] button:not(.collapsible),
+body[data-theme='workbench'] input[type='text'],
+body[data-theme='workbench'] input[type='number'],
+body[data-theme='workbench'] select {
+  border-radius: 7px !important;
+  border: 1px solid var(--wb-line-strong) !important;
+  background: #23241f !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+body[data-theme='workbench'] .action-button {
+  min-height: 38px;
+}
+
+body[data-theme='workbench'] .action-button--primary {
+  background: var(--wb-paper) !important;
+  color: var(--wb-ink) !important;
+  border-color: var(--wb-paper) !important;
+}
+
+body[data-theme='workbench'] .action-button--secondary {
+  background: #292a24 !important;
+}
+
+body[data-theme='workbench'] .action-button--warning {
+  background: #23241f !important;
+  color: var(--subtext1) !important;
+}
+
+body[data-theme='workbench'] .action-button__icon {
+  display: none;
+}
+
+body[data-theme='workbench'] .action-button:hover:not(:disabled),
+body[data-theme='workbench'] button:not(.collapsible):hover:not(:disabled) {
+  border-color: rgba(216, 167, 107, 0.54) !important;
+  filter: none !important;
+  transform: translateY(-1px) !important;
+}
+
+body[data-theme='workbench'] input:focus,
+body[data-theme='workbench'] select:focus {
+  outline: none !important;
+  border-color: rgba(216, 167, 107, 0.68) !important;
+  box-shadow: 0 0 0 2px rgba(216, 167, 107, 0.09) !important;
+}
+
+body[data-theme='workbench'] .settings-scrollable-content {
+  padding-right: 7px !important;
+  margin-right: -2px !important;
+  scrollbar-width: thin;
+  scrollbar-color: var(--surface2) transparent;
+}
+
+body[data-theme='workbench'] .collapsible {
+  --section-accent: var(--wb-amber);
+  position: relative;
+  min-height: 40px;
+  padding: 9px 12px 9px 17px !important;
+  margin-bottom: 5px !important;
+  border: 1px solid var(--wb-line) !important;
+  border-radius: 7px !important;
+  background: #20211d !important;
+  color: var(--subtext1) !important;
+  box-shadow: none !important;
+  animation: none !important;
+  transform: none !important;
+  font-size: 13px !important;
+  font-weight: 600;
+}
+
+body[data-theme='workbench'] .collapsible::before {
+  content: '';
+  position: absolute;
+  inset: 8px auto 8px 7px;
+  width: 2px;
+  background: var(--section-accent);
+  opacity: 0.72;
+  transition: opacity 160ms ease;
+}
+
+body[data-theme='workbench'] .collapsible:hover {
+  background: #262720 !important;
+  border-color: var(--wb-line-strong) !important;
+  transform: none !important;
+}
+
+body[data-theme='workbench'] .collapsible:hover::before {
+  left: 7px;
+  right: auto;
+  opacity: 1;
+}
+
+body[data-theme='workbench'] .collapsible > span > span:first-child {
+  display: none;
+}
+
+body[data-theme='workbench'] .settings-presets { --section-accent: #c7a46d; }
+body[data-theme='workbench'] .settings-shape { --section-accent: #84a0a7; }
+body[data-theme='workbench'] .settings-colors { --section-accent: #9ba17b; }
+body[data-theme='workbench'] .settings-image { --section-accent: #a9939e; }
+body[data-theme='workbench'] .settings-effects { --section-accent: #c28f70; }
+body[data-theme='workbench'] .settings-overlays { --section-accent: #8f9d94; }
+body[data-theme='workbench'] .settings-shadow { --section-accent: #a9776e; }
+body[data-theme='workbench'] .settings-advanced { --section-accent: #85867d; }
+
+body[data-theme='workbench'] .collapsible-content,
+body[data-theme='workbench'] .settings-colors-content,
+body[data-theme='workbench'] .settings-image-content,
+body[data-theme='workbench'] .settings-presets-content,
+body[data-theme='workbench'] .settings-shape-content,
+body[data-theme='workbench'] .settings-overlays-content,
+body[data-theme='workbench'] .settings-shadow-content,
+body[data-theme='workbench'] .settings-advanced-content {
+  background: transparent !important;
+  border: 0 !important;
+  border-left: 1px solid rgba(238, 232, 218, 0.08) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  margin: 0 0 6px 8px !important;
+  padding: 5px 0 5px 9px !important;
+}
+
+body[data-theme='workbench'] .collapsible-content .advanced-control {
+  background: transparent !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--wb-line) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 10px 4px !important;
+  margin: 0 !important;
+}
+
+body[data-theme='workbench'] .collapsible-content .advanced-control:last-child {
+  border-bottom-color: transparent !important;
+}
+
+body[data-theme='workbench'] .settings-shape-content label > span:first-child:not([id]) {
+  display: none;
+}
+
+body[data-theme='workbench'] .panel-section,
+body[data-theme='workbench'] .advanced-control {
+  background: #1e1f1b !important;
+  border: 1px solid var(--wb-line) !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+}
+
+body[data-theme='workbench'] .panel-section {
+  padding: 9px !important;
+  margin-bottom: 7px !important;
+}
+
+body[data-theme='workbench'] .panel-section::before {
+  content: none !important;
+}
+
+body[data-theme='workbench'] .panel-header,
+body[data-theme='workbench'] .advanced-control-title {
+  color: var(--text) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+body[data-theme='workbench'] .panel-header span:first-child,
+body[data-theme='workbench'] .advanced-control-title span:first-child {
+  filter: grayscale(1);
+  opacity: 0.66;
+}
+
+body[data-theme='workbench'] .advanced-control-description {
+  color: var(--subtext0) !important;
+  font-size: 10px !important;
+}
+
+body[data-theme='workbench'] label {
+  color: var(--subtext1);
+}
+
+body[data-theme='workbench'] input[type='range'] {
+  accent-color: var(--wb-amber);
+  background: #151612 !important;
+}
+
+body[data-theme='workbench'] input[type='color'],
+body[data-theme='workbench'] .dynamic-color-picker {
+  border: 1px solid var(--wb-line-strong) !important;
+  border-radius: 6px !important;
+}
+
+body[data-theme='workbench'] .settings-presets-content .advanced-control:first-child,
+body[data-theme='workbench'] .settings-presets-content .advanced-control-description {
+  box-shadow: none !important;
+}
+
+body[data-theme='workbench'] .message-success {
+  color: #a7b58e !important;
+  animation: none !important;
+}
+
+body[data-theme='workbench'] .message-error {
+  color: #d18a7f !important;
+  animation: none !important;
+}
+
+body[data-theme='workbench'] .message-loading {
+  color: var(--wb-amber) !important;
+}
+
+body[data-theme='workbench'] .progress-bar {
+  background: #161713 !important;
+  border: 1px solid var(--wb-line) !important;
+}
+
+body[data-theme='workbench'] .progress-bar-fill {
+  background: var(--wb-amber) !important;
+}
+
+@media (min-width: 1280px) {
+  body[data-theme='workbench'] .main-container > div:first-child {
+    flex: 1.8 1 0% !important;
+  }
+
+  body[data-theme='workbench'] #dropZone > div.relative {
+    max-width: 680px !important;
+    max-height: 544px !important;
+  }
+
+  body[data-theme='workbench'] #canvasPlaceholder,
+  body[data-theme='workbench'] #outputCanvas {
+    max-width: 620px !important;
+    max-height: 496px !important;
+  }
+}
+
+@media (max-width: 767px) {
+  .app-heading,
+  .settings-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  body[data-theme='workbench'] .main-container > div:first-child,
+  body[data-theme='workbench'] .settings-panel-compact {
+    border-radius: 9px !important;
+  }
+}
