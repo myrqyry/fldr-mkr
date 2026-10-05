@@ -1279,3 +1279,76 @@ body[data-theme='expressive'] .collapsible::after {
     padding-right: 430px !important;
   }
 }
+
+/* Docked desktop composition: fixed vertical sidepanel, zero layout shift. */
+@media (min-width: 901px) {
+  body[data-theme='expressive'] .main-container {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 380px !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    gap: 6px !important;
+  }
+
+  body[data-theme='expressive'] .main-container > div:first-child {
+    grid-column: 1;
+    grid-row: 1;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 100% !important;
+  }
+
+  body[data-theme='expressive'] .settings-panel-compact,
+  body[data-theme='expressive'] .settings-panel-compact:has(.expressive-focused) {
+    grid-column: 2;
+    grid-row: 1;
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: 100% !important;
+    max-height: none !important;
+    margin: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+
+  body[data-theme='expressive'] .settings-heading {
+    flex: 0 0 52px;
+  }
+
+  body[data-theme='expressive'] .settings-scrollable-content.expressive-home {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(4, minmax(0, 1fr)) !important;
+    grid-auto-rows: unset !important;
+    align-content: stretch !important;
+    gap: 8px !important;
+    overflow: hidden !important;
+  }
+
+  body[data-theme='expressive'] .settings-scrollable-content.expressive-home .collapsible {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+  }
+
+  body[data-theme='expressive'] .settings-scrollable-content.expressive-focused {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    height: auto !important;
+  }
+
+  body[data-theme='expressive'] .canvas-content-area,
+  body[data-theme='expressive'] .main-container:has(.settings-scrollable-content.expressive-focused)
+    .canvas-content-area {
+    padding-right: 0 !important;
+  }
+}
+
+body[data-theme='expressive'] {
+  box-sizing: border-box !important;
+}
