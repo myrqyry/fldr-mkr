@@ -1,4 +1,17 @@
-# ✅ **Fix Applied: Folder Tab and Taper Restored**
+# ⚠️ Historical / superseded folder fix
+
+> **Do not use the shear/roundRect implementation below as the folder geometry reference.**
+> Investigation in October 2026 traced the last known-good deployed silhouette to commit
+> `8d8fbcd9b7ed76ac3e2a0e706066925e60323fdd`. In that version, taper is created by
+> moving the lower left/right vertices inward; it is **not** a canvas shear transform.
+> The rear panel is a full-height polygon with the tab integrated into the same path.
+> The canonical implementation now lives in `src/features/shapes/shapes.ts` and is
+> protected by `src/features/shapes/shapes.test.ts`.
+>
+> The document below is preserved as history because it explains how the later
+> reconstruction diverged from the original shape.
+
+# ~~✅ **Fix Applied: Folder Tab and Taper Restored**~~
 
 ## **What Was Fixed**
 
