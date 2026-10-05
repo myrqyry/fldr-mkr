@@ -31,6 +31,7 @@ export function initTheme(): void {
  */
 function applyTheme(theme: string, notify = true): void {
   document.body.setAttribute('data-theme', theme);
+  document.dispatchEvent(new CustomEvent('app-theme-change', { detail: { theme } }));
   
   // Add smooth transition for theme change
   document.body.style.transition = 'background-color 0.3s ease, color 0.3s ease';
