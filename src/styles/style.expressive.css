@@ -1248,3 +1248,34 @@ body[data-theme='expressive'] .collapsible::after {
   content: none !important;
   display: none !important;
 }
+
+/* Sidepanel geometry: the home screen follows the panel's vertical aspect. */
+@media (min-width: 901px) {
+  body[data-theme='expressive'] .settings-panel-compact {
+    width: 360px !important;
+  }
+
+  body[data-theme='expressive'] .settings-panel-compact:has(.expressive-focused) {
+    width: 460px !important;
+  }
+
+  body[data-theme='expressive'] .settings-scrollable-content.expressive-home {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-auto-rows: 92px !important;
+    gap: 8px !important;
+  }
+
+  body[data-theme='expressive'] .settings-scrollable-content.expressive-home .collapsible {
+    height: 92px !important;
+    min-height: 92px !important;
+  }
+
+  body[data-theme='expressive'] .canvas-content-area {
+    padding-right: 320px !important;
+  }
+
+  body[data-theme='expressive'] .main-container:has(.settings-scrollable-content.expressive-focused)
+    .canvas-content-area {
+    padding-right: 430px !important;
+  }
+}
