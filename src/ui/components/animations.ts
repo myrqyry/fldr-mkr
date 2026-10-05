@@ -15,7 +15,49 @@ export function animateExpandCollapse(content: HTMLElement, expand: boolean) {
     content.style.height = expand ? 'auto' : '0';
     return;
   }
-  // Animate height and opacity for expressive Material 3 feel
+
+  if (document.body.getAttribute('data-theme') === 'expressive') {
+    gsap.killTweensOf(content);
+
+    if (expand) {
+      content.classList.add('expanded');
+      content.style.display = 'block';
+      content.style.height = '100%';
+      content.style.opacity = '1';
+      content.style.overflow = '';
+
+      gsap.fromTo(
+        content,
+        { opacity: 0, y: 8, scale: 0.992 },
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 0.22,
+          ease: 'power2.out',
+          clearProps: 'transform',
+        }
+      );
+    } else {
+      gsap.to(content, {
+        opacity: 0,
+        y: 6,
+        duration: 0.14,
+        ease: 'power1.in',
+        onComplete: () => {
+          content.style.display = 'none';
+          content.style.height = '0px';
+          content.style.opacity = '';
+          content.style.overflow = '';
+          content.classList.remove('expanded');
+          gsap.set(content, { clearProps: 'transform' });
+        },
+      });
+    }
+    return;
+  }
+
+  // Animate height and opacity for accordion themes
   if (expand) {
     gsap.killTweensOf(content);
     content.classList.add('expanded');

@@ -533,7 +533,7 @@ body[data-theme='expressive'] .section-icon {
     color 220ms ease;
 }
 
-body[data-theme='expressive'] .collapsible.active body[data-theme='expressive'] .section-icon {
+body[data-theme='expressive'] .collapsible.active .section-icon {
   color: white;
   background: var(--section-color);
   transform: scale(1.07) rotate(-4deg);
@@ -859,5 +859,461 @@ body[data-theme='expressive'] .progress-bar-fill {
   body[data-theme='expressive'] .settings-scrollable-content {
     height: calc(100% - 58px) !important;
     max-height: none !important;
+  }
+}
+
+/* Composition correction: dense anchored control surface + exact tactile slider geometry. */
+body[data-theme='expressive'] .main-container {
+  gap: 8px !important;
+}
+
+body[data-theme='expressive'] .main-container > div:first-child {
+  padding: 10px !important;
+}
+
+body[data-theme='expressive'] .settings-panel-compact {
+  padding: 8px !important;
+  max-width: 392px !important;
+}
+
+body[data-theme='expressive'] .app-heading {
+  padding: 0 2px 6px !important;
+  margin-bottom: 4px !important;
+}
+
+body[data-theme='expressive'] .settings-heading {
+  min-height: 42px;
+  padding: 2px 6px 7px !important;
+  margin-bottom: 6px !important;
+}
+
+body[data-theme='expressive'] .settings-kicker {
+  font-size: 17px !important;
+}
+
+body[data-theme='expressive'] .settings-title {
+  font-size: 10px !important;
+}
+
+/*
+ * Anchored section navigation.
+ * The eight section buttons stay spatially fixed; one selected panel occupies
+ * the content stage beneath them. This preserves where a section "lives".
+ */
+body[data-theme='expressive'] .settings-scrollable-content {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 5px !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+body[data-theme='expressive'] .collapsible {
+  min-width: 0;
+  min-height: 40px;
+  height: 40px;
+  padding: 5px 6px !important;
+  margin: 0 !important;
+  border-radius: 15px !important;
+  position: relative !important;
+  top: auto !important;
+  z-index: 2 !important;
+  font-size: 10.5px !important;
+  justify-content: flex-start !important;
+  box-shadow:
+    4px 4px 10px rgba(1, 6, 15, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.028) !important;
+}
+
+body[data-theme='expressive'] .collapsible > span {
+  min-width: 0;
+  width: 100%;
+  gap: 5px !important;
+}
+
+body[data-theme='expressive'] .collapsible::after {
+  display: none !important;
+}
+
+body[data-theme='expressive'] .collapsible.active {
+  border-radius: 15px !important;
+  transform: none !important;
+  box-shadow:
+    0 7px 16px color-mix(in srgb, var(--section-color) 14%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.055) !important;
+}
+
+body[data-theme='expressive'] .section-icon {
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+}
+
+body[data-theme='expressive'] .collapsible.active .section-icon {
+  transform: none;
+}
+
+body[data-theme='expressive'] .settings-presets { grid-column: 1; grid-row: 1; }
+body[data-theme='expressive'] .settings-shape { grid-column: 2; grid-row: 1; }
+body[data-theme='expressive'] .settings-colors { grid-column: 3; grid-row: 1; }
+body[data-theme='expressive'] .settings-image { grid-column: 4; grid-row: 1; }
+body[data-theme='expressive'] .settings-effects { grid-column: 1; grid-row: 2; }
+body[data-theme='expressive'] .settings-overlays { grid-column: 2; grid-row: 2; }
+body[data-theme='expressive'] .settings-shadow { grid-column: 3; grid-row: 2; }
+body[data-theme='expressive'] .settings-advanced {
+  grid-column: 4;
+  grid-row: 2;
+  margin-top: 0 !important;
+}
+
+body[data-theme='expressive'] .collapsible-content,
+body[data-theme='expressive'] .settings-colors-content,
+body[data-theme='expressive'] .settings-image-content,
+body[data-theme='expressive'] .settings-presets-content,
+body[data-theme='expressive'] .settings-shape-content,
+body[data-theme='expressive'] .settings-effects-content,
+body[data-theme='expressive'] .settings-overlays-content,
+body[data-theme='expressive'] .settings-shadow-content,
+body[data-theme='expressive'] .settings-advanced-content {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  min-width: 0;
+  min-height: 0;
+  height: 100% !important;
+  margin: 0 !important;
+  padding: 4px !important;
+  border-radius: 16px 16px 22px 22px !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+
+body[data-theme='expressive'] .collapsible-content.expanded {
+  height: 100% !important;
+  overflow-y: auto !important;
+}
+
+body[data-theme='expressive'] .collapsible-content > * {
+  padding: 0 !important;
+}
+
+/* Remove nested-card inflation. Use rules and alignment instead of padding. */
+body[data-theme='expressive'] .control-grid {
+  gap: 0 !important;
+}
+
+body[data-theme='expressive'] .control-grid > .advanced-control {
+  display: grid !important;
+  grid-template-columns: minmax(118px, 0.8fr) minmax(120px, 1.35fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 3px 5px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ex-outline) !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+body[data-theme='expressive'] .control-grid > .advanced-control:last-child {
+  border-bottom-color: transparent !important;
+}
+
+body[data-theme='expressive'] .control-grid > .advanced-control > label {
+  margin: 0 !important;
+  line-height: 1.15;
+  font-size: 10.5px !important;
+  white-space: normal;
+}
+
+body[data-theme='expressive'] .control-grid > .advanced-control > input[type='range'] {
+  align-self: center;
+}
+
+body[data-theme='expressive'] .panel-section {
+  padding: 6px !important;
+  margin-bottom: 4px !important;
+  border-radius: 13px !important;
+}
+
+body[data-theme='expressive'] .advanced-control {
+  padding: 6px !important;
+  margin-bottom: 4px !important;
+  border-radius: 13px !important;
+}
+
+body[data-theme='expressive'] .advanced-control-title {
+  margin-bottom: 3px !important;
+}
+
+body[data-theme='expressive'] .advanced-control-description {
+  margin-bottom: 4px !important;
+}
+
+/*
+ * Slider contract:
+ * - the input owns a larger invisible interaction target;
+ * - the visual rail is 18px high;
+ * - the thumb is 16px, fully inside that 18px rail;
+ * - fill and remainder are both substantial;
+ * - the thumb has a luminance/outline boundary, not hue alone.
+ */
+body[data-theme='expressive'] input[type='range'] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 100% !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  transform: none !important;
+  cursor: pointer;
+}
+
+body[data-theme='expressive'] input[type='range']:hover {
+  background: transparent !important;
+  transform: none !important;
+}
+
+body[data-theme='expressive'] input[type='range']:focus,
+body[data-theme='expressive'] input[type='range']:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--range-accent) 72%, white);
+  outline-offset: -5px;
+  box-shadow: none !important;
+}
+
+body[data-theme='expressive'] input[type='range']::-webkit-slider-runnable-track {
+  height: 18px !important;
+  border: 1px solid color-mix(in srgb, var(--range-accent) 24%, var(--ex-outline)) !important;
+  border-radius: 999px !important;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--range-accent) 88%, white 4%) 0 var(--range-progress, 50%),
+      var(--ex-surface-low) var(--range-progress, 50%) 100%
+    ) !important;
+  box-shadow:
+    inset 2px 2px 5px rgba(1, 6, 15, 0.35),
+    inset -1px -1px 3px rgba(255, 255, 255, 0.018) !important;
+}
+
+body[data-theme='expressive'] input[type='range']::-webkit-slider-thumb {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 16px !important;
+  height: 16px !important;
+  margin-top: 0 !important;
+  border-radius: 50% !important;
+  background: #f7f5ff !important;
+  border: 4px solid var(--range-accent) !important;
+  box-shadow:
+    0 1px 4px rgba(1, 6, 15, 0.55),
+    inset 0 0 0 1px rgba(11, 16, 26, 0.11) !important;
+  transform: none !important;
+}
+
+body[data-theme='expressive'] input[type='range']::-webkit-slider-thumb:hover,
+body[data-theme='expressive'] input[type='range']::-webkit-slider-thumb:active {
+  transform: none !important;
+  box-shadow:
+    0 1px 4px rgba(1, 6, 15, 0.55),
+    0 0 0 3px color-mix(in srgb, var(--range-accent) 18%, transparent) !important;
+}
+
+body[data-theme='expressive'] input[type='range']::-moz-range-track {
+  height: 18px !important;
+  border: 1px solid color-mix(in srgb, var(--range-accent) 24%, var(--ex-outline)) !important;
+  border-radius: 999px !important;
+  background: var(--ex-surface-low) !important;
+  box-shadow:
+    inset 2px 2px 5px rgba(1, 6, 15, 0.35),
+    inset -1px -1px 3px rgba(255, 255, 255, 0.018) !important;
+}
+
+body[data-theme='expressive'] input[type='range']::-moz-range-progress {
+  height: 18px !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--range-accent) 88%, white 4%) !important;
+}
+
+body[data-theme='expressive'] input[type='range']::-moz-range-thumb {
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 50% !important;
+  background: #f7f5ff !important;
+  border: 4px solid var(--range-accent) !important;
+  box-shadow: 0 1px 4px rgba(1, 6, 15, 0.55) !important;
+}
+
+/* Put more of the desktop viewport into the actual object preview. */
+@media (min-width: 1280px) {
+  body[data-theme='expressive'] #dropZone {
+    padding: 8px !important;
+  }
+
+  body[data-theme='expressive'] #dropZone > div.relative {
+    max-width: 760px !important;
+    max-height: 608px !important;
+  }
+
+  body[data-theme='expressive'] #canvasPlaceholder,
+  body[data-theme='expressive'] #outputCanvas {
+    max-width: 710px !important;
+    max-height: 568px !important;
+  }
+}
+
+@media (max-width: 767px) {
+  body[data-theme='expressive'] .settings-panel-compact {
+    height: 540px !important;
+    max-height: 540px !important;
+    padding: 7px !important;
+  }
+
+  body[data-theme='expressive'] .settings-scrollable-content {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px !important;
+  }
+
+  body[data-theme='expressive'] .collapsible {
+    height: 38px;
+    min-height: 38px;
+    padding: 4px !important;
+    font-size: 9px !important;
+  }
+
+  body[data-theme='expressive'] .section-icon {
+    width: 26px;
+    height: 26px;
+    font-size: 13px;
+  }
+
+  body[data-theme='expressive'] .collapsible > span {
+    gap: 3px !important;
+  }
+
+  body[data-theme='expressive'] .control-grid > .advanced-control {
+    grid-template-columns: minmax(105px, 0.85fr) minmax(110px, 1.15fr);
+  }
+}
+
+/* Anchored navigation correction: expose the legacy wrapper's children to the grid. */
+body[data-theme='expressive'] .settings-scrollable-content > .space-y-2 {
+  display: contents !important;
+}
+
+/* Section color is a navigation cue, not decoration. Keep it visibly learnable. */
+body[data-theme='expressive'] .collapsible {
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--section-color) 18%, var(--ex-surface-high)),
+      color-mix(in srgb, var(--section-color) 7%, var(--ex-surface-high))
+    ) !important;
+  border-color: color-mix(in srgb, var(--section-color) 30%, var(--ex-outline)) !important;
+}
+
+body[data-theme='expressive'] .collapsible:hover {
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--section-color) 25%, var(--ex-surface-high)),
+      color-mix(in srgb, var(--section-color) 10%, var(--ex-surface-high))
+    ) !important;
+  border-color: color-mix(in srgb, var(--section-color) 48%, var(--ex-outline)) !important;
+}
+
+body[data-theme='expressive'] .collapsible.active {
+  background:
+    linear-gradient(
+      145deg,
+      color-mix(in srgb, var(--section-color) 34%, var(--ex-surface-high)),
+      color-mix(in srgb, var(--section-color) 16%, var(--ex-surface-high))
+    ) !important;
+  border-color: color-mix(in srgb, var(--section-color) 64%, var(--ex-outline)) !important;
+}
+
+body[data-theme='expressive'] .section-icon {
+  color: color-mix(in srgb, var(--section-color) 88%, white);
+  background: color-mix(in srgb, var(--section-color) 24%, var(--ex-surface-low));
+  border-color: color-mix(in srgb, var(--section-color) 44%, transparent);
+}
+
+body[data-theme='expressive'] .collapsible.active .section-icon {
+  color: #fff;
+  background: var(--section-color);
+  border-color: color-mix(in srgb, var(--section-color) 78%, white);
+}
+
+/* The declared thumb size is now its outer size, so it stays inside the 18px rail. */
+body[data-theme='expressive'] input[type='range']::-webkit-slider-thumb {
+  box-sizing: border-box !important;
+}
+
+body[data-theme='expressive'] input[type='range']::-moz-range-thumb {
+  box-sizing: border-box !important;
+}
+
+/* Final density pass: let the object own more of the stage. */
+body[data-theme='expressive'] .action-button {
+  min-height: 36px !important;
+}
+
+body[data-theme='expressive'] .action-buttons-container {
+  padding-top: 6px !important;
+  margin-top: 5px !important;
+}
+
+body[data-theme='expressive'] .settings-panel-compact {
+  padding: 6px !important;
+}
+
+body[data-theme='expressive'] .settings-heading {
+  min-height: 38px;
+  padding: 0 5px 5px !important;
+  margin-bottom: 4px !important;
+}
+
+body[data-theme='expressive'] .collapsible {
+  min-height: 36px;
+  height: 36px;
+  padding: 4px 5px !important;
+}
+
+body[data-theme='expressive'] .section-icon {
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+}
+
+body[data-theme='expressive'] .control-grid > .advanced-control {
+  min-height: 36px;
+  padding: 2px 4px !important;
+}
+
+body[data-theme='expressive'] #dropZone {
+  padding: 4px !important;
+}
+
+@media (min-width: 1280px) {
+  body[data-theme='expressive'] #dropZone > div.relative {
+    max-width: 840px !important;
+    max-height: 672px !important;
+  }
+
+  body[data-theme='expressive'] #canvasPlaceholder,
+  body[data-theme='expressive'] #outputCanvas {
+    max-width: 800px !important;
+    max-height: 640px !important;
   }
 }

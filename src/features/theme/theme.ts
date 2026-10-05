@@ -12,7 +12,7 @@ export function initTheme(): void {
   const storedTheme = localStorage.getItem(THEME_STORAGE_KEY);
   const savedTheme = !storedTheme || storedTheme === 'workbench' ? 'expressive' : storedTheme;
   if (storedTheme === 'workbench') localStorage.setItem(THEME_STORAGE_KEY, savedTheme);
-  applyTheme(savedTheme);
+  applyTheme(savedTheme, false);
 
   // Set up theme selector from central DOM elements
   if (themeSelector) {
@@ -29,12 +29,14 @@ export function initTheme(): void {
  * Applies a specified theme to the document by setting the 'data-theme' attribute on the body.
  * @param {string} theme - The name of the theme to apply.
  */
-function applyTheme(theme: string): void {
+function applyTheme(theme: string, notify = true): void {
   document.body.setAttribute('data-theme', theme);
   
   // Add smooth transition for theme change
   document.body.style.transition = 'background-color 0.3s ease, color 0.3s ease';
   
+  if (!notify) return;
+
   // Show success message
   const themeNames: Record<string, string> = {
     'expressive': 'Expressive',

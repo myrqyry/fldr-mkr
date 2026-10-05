@@ -38,6 +38,32 @@ export function initCollapsibleMenus() {
 
         coll.addEventListener('click', function (this: HTMLElement, e: Event) {
           if ((e.target as HTMLElement)?.closest('.ripple')) return; // Don't trigger on ripple
+
+          const isExpressive = document.body.getAttribute('data-theme') === 'expressive';
+
+          if (isExpressive) {
+            // Expressive mode is spatial navigation, not a pile of independent accordions:
+            // the section buttons stay anchored while exactly one content surface is active.
+            if (this.classList.contains('active')) return;
+
+            collapsibles.forEach((other) => {
+              const otherButton = other as HTMLElement;
+              const otherContent = otherButton.nextElementSibling as HTMLElement | null;
+              const shouldOpen = otherButton === this;
+
+              otherButton.classList.toggle('active', shouldOpen);
+              otherButton.setAttribute('aria-expanded', String(shouldOpen));
+
+              if (otherContent) {
+                otherContent.setAttribute('aria-hidden', String(!shouldOpen));
+                animateExpandCollapse(otherContent, shouldOpen);
+              }
+            });
+
+            logger.log('Expressive section selected:', { index, contentClass: content.className });
+            return;
+          }
+
           this.classList.toggle('active');
           const isActive = this.classList.contains('active');
           this.setAttribute('aria-expanded', String(isActive));
