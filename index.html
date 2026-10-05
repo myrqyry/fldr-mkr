@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Folder Icon Generator 📁✨ (Multi-Stop Gradients)</title>
+    <title>FLDR — Folder Icon Maker</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="src/styles/style.palette.css">
     <link rel="stylesheet" href="src/styles/style.themes.css">
@@ -12,11 +12,13 @@
     <link rel="stylesheet" href="src/styles/style.controls.css">
     <link rel="stylesheet" href="src/styles/style.responsive.css">
     <link rel="stylesheet" href="src/styles/style.workbench.css">
+    <link rel="stylesheet" href="src/styles/style.expressive.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/mingcute_icon@2.9.72/font/Mingcute.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
-<body class="h-screen p-2 md:p-4 overflow-hidden" data-theme="workbench">
+<body class="h-screen p-2 md:p-4 overflow-hidden" data-theme="expressive">
 
     <input type="file" id="imageInput" accept="image/*" class="hidden">
 
@@ -26,7 +28,7 @@
     <div class="main-container flex flex-col xl:flex-row gap-4 w-full max-w-7xl mx-auto h-[calc(100vh-1rem)]">
         <div class="bg-[var(--mantle)] p-3 md:p-4 rounded-lg shadow-xl w-full xl:w-3/4 flex flex-col transition-all duration-500 hover:shadow-2xl h-full">
             <h1 class="app-heading text-xl md:text-2xl font-bold mb-3 text-[var(--text)]">
-                <span class="app-kicker">FLDR / 02</span>
+                <span class="app-brand"><span class="brand-icon"><i class="mgc_folder_open_line" aria-hidden="true"></i></span><span>FLDR</span></span>
                 <span class="app-title">folder icon maker</span>
             </h1>
 
@@ -36,7 +38,7 @@
                     <div class="relative w-[350px] h-[310px] xl:w-full xl:h-full xl:max-w-[600px] xl:max-h-[480px] xl:aspect-[5/4]"> <!-- Wrapper with improved sizing -->
                         <div id="canvasPlaceholder" class="w-full h-full rounded-md bg-[var(--surface0)] flex items-center justify-center text-[var(--subtext0)] border-2 border-dashed border-[var(--surface1)] shadow-lg transition-all duration-300 hover:border-[var(--blue)] hover:bg-[var(--surface1)] hover:scale-[1.02]">
                             <div class="drop-copy text-center pointer-events-none">
-                                <div class="drop-mark">↘</div>
+                                <div class="drop-mark"><i class="mgc_pic_line" aria-hidden="true"></i></div>
                                 <div class="drop-title">drop an image</div>
                                 <div class="drop-subtitle">or click anywhere in the stage</div>
                                 <div class="drop-meta">PNG · JPG · WEBP</div>
@@ -76,7 +78,7 @@
                 <div class="action-buttons-grid">
                     <button id="loadImageBtn" class="action-button action-button--primary" type="button" onclick="imageInput.click()">
                         <span class="action-button__content">
-                            <span class="action-button__icon">📁</span>
+                            <span class="action-button__icon"><i class="mgc_upload_2_line" aria-hidden="true"></i></span>
                             <span class="action-button__text">Load Image</span>
                         </span>
                     </button>
@@ -89,7 +91,7 @@
                     >
                     <button id="generateImageBtn" class="action-button action-button--secondary" type="button">
                         <span class="action-button__content">
-                            <span class="action-button__icon">🤖</span>
+                            <span class="action-button__icon"><i class="mgc_magic_2_line" aria-hidden="true"></i></span>
                             <span class="action-button__text">Generate Image</span>
                         </span>
                     </button>
@@ -116,7 +118,7 @@
                     
                     <button id="downloadButton" class="action-button action-button--primary" disabled>
                         <span id="downloadButtonText" class="action-button__content">
-                            <span class="action-button__icon">💾</span>
+                            <span class="action-button__icon"><i class="mgc_download_2_line" aria-hidden="true"></i></span>
                             <span class="action-button__text">Download Icon</span>
                         </span>
                         <div id="downloadSpinner" class="action-button__spinner" style="display: none;">
@@ -127,7 +129,7 @@
                     
                     <button id="resetToDefaultBtn" class="action-button action-button--warning">
                         <span class="action-button__content">
-                            <span class="action-button__icon">↩️</span>
+                            <span class="action-button__icon"><i class="mgc_refresh_3_line" aria-hidden="true"></i></span>
                             <span class="action-button__text">Reset All</span>
                         </span>
                     </button>
@@ -140,7 +142,7 @@
 
         <div class="bg-[var(--mantle)] p-4 md:p-6 rounded-lg shadow-xl w-full xl:w-1/4 settings-panel-compact transition-all duration-500 hover:shadow-2xl h-full flex flex-col">
             <h2 class="settings-heading text-lg font-bold mb-4 text-[var(--text)]">
-                <span class="settings-kicker">CONTROL SURFACE</span>
+                <span class="settings-kicker">Controls</span>
                 <span class="settings-title">shape + finish</span>
             </h2>
             
@@ -152,8 +154,8 @@
 
                 <button type="button" class="collapsible settings-presets">
                 <span class="flex items-center gap-2">
-                    <span>✨</span>
-                    Presets Settings
+                    <span class="section-icon"><i class="mgc_bookmarks_line" aria-hidden="true"></i></span>
+                    Presets
                 </span>
             </button>
             <div class="collapsible-content settings-presets-content" aria-hidden="true">
@@ -292,8 +294,8 @@
             <div class="space-y-2">
                 <button type="button" class="collapsible settings-shape">
                     <span class="flex items-center gap-2">
-                        <span >📐</span>
-                        Shape Settings
+                        <span class="section-icon"><i class="mgc_transformation_line" aria-hidden="true"></i></span>
+                        Shape
                     </span>
                 </button>
                 <div class="collapsible-content settings-shape-content" aria-hidden="true">
@@ -392,7 +394,7 @@
                 <!-- Colors Panel -->
                 <button type="button" class="collapsible settings-colors">
                     <span class="flex items-center gap-2">
-                        <span>🎨</span>
+                        <span class="section-icon"><i class="mgc_palette_line" aria-hidden="true"></i></span>
                         Colors
                     </span>
                 </button>
@@ -525,8 +527,8 @@
 
                 <button type="button" class="collapsible settings-image">
                     <span class="flex items-center gap-2">
-                        <span >🖼️</span>
-                        Image & Effects
+                        <span class="section-icon"><i class="mgc_pic_line" aria-hidden="true"></i></span>
+                        Image
                     </span>
                 </button>
                 <div class="collapsible-content settings-image-content" aria-hidden="true">
@@ -711,8 +713,8 @@
                 <!-- Creative Effects Section -->
                 <button type="button" class="collapsible settings-effects">
                     <span class="flex items-center gap-2">
-                        <span>✨</span>
-                        Creative Effects
+                        <span class="section-icon"><i class="mgc_sparkles_line" aria-hidden="true"></i></span>
+                        Effects
                     </span>
                 </button>
                 <div class="collapsible-content settings-effects-content" aria-hidden="true">
@@ -761,7 +763,7 @@
                 <!-- Overlays Section -->
                 <button type="button" class="collapsible settings-overlays">
                     <span class="flex items-center gap-2">
-                        <span>🎭</span>
+                        <span class="section-icon"><i class="mgc_layers_line" aria-hidden="true"></i></span>
                         Overlays
                     </span>
                 </button>
@@ -1055,8 +1057,8 @@
             <!-- Drop Shadow Section -->
             <button type="button" class="collapsible settings-shadow">
                 <span class="flex items-center gap-2">
-                    <span>☀️</span>
-                    Drop Shadow
+                    <span class="section-icon"><i class="mgc_shadow_line" aria-hidden="true"></i></span>
+                    Shadow
                 </span>
             </button>
             <div class="collapsible-content settings-shadow-content" aria-hidden="true">
@@ -1080,7 +1082,7 @@
             <!-- Advanced Section -->
             <button type="button" class="collapsible settings-advanced mt-4">
                 <span class="flex items-center gap-2">
-                    <span>🛠️</span>
+                    <span class="section-icon"><i class="mgc_settings_3_line" aria-hidden="true"></i></span>
                     Advanced
                 </span>
             </button>
@@ -1094,7 +1096,8 @@
                         Choose your preferred color theme for the interface
                     </div>
                     <select id="themeSelector" class="w-full text-sm">
-                        <option value="workbench">Workbench (Default)</option>
+                        <option value="expressive">Expressive (Default)</option>
+                        <option value="workbench">Workbench</option>
                         <option value="catppuccin-mocha">🌙 Catppuccin Mocha</option>
                         <option value="catppuccin-latte">☕ Catppuccin Latte</option>
                         <option value="catppuccin-frappe">🥤 Catppuccin Frappé</option>

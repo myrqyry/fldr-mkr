@@ -5,6 +5,7 @@ import { initTextOverlay } from './features/text-overlay/text-overlay';
 import { initBadge } from './features/badges/badge';
 import { populateEffectGrids } from './ui/dom/dom-utils';
 import { initShadowToggle, debugShadowControls } from './features/shadows/shadow';
+import { initRangeProgress } from './ui/components/range-progress';
 import { initializeApp } from './core/events/listeners';
 import { logger } from './core/error-handling/logger';
 import './features/ai/harmony'; // Import for side effects if needed, or better, make it explicit
@@ -36,6 +37,7 @@ class AppInitializer {
       debugShadowControls();
     }, false);
     this.addStep('Main Application', initializeApp, true);
+    this.addStep('Range Styling', initRangeProgress, false);
   }
 
   private addStep(

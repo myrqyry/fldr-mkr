@@ -1,0 +1,863 @@
+/*
+ * Expressive interface skin
+ * Candidate implementation of skills/expressive-interface-design.
+ * Keeps the legacy DOM and rendering contract intact while assigning a coherent
+ * role -> shape/type/icon/color/depth/motion grammar.
+ */
+
+[data-theme='expressive'] {
+  --base: #0b101a;
+  --mantle: #121a28;
+  --crust: #080d15;
+  --surface0: #182231;
+  --surface1: #202d3f;
+  --surface2: #2a3950;
+  --overlay0: #485972;
+  --overlay1: #71809a;
+  --overlay2: #98a6ba;
+  --subtext0: #9eabc0;
+  --subtext1: #c2cad8;
+  --text: #f5f3fb;
+
+  --lavender: #c9bbff;
+  --blue: #7cbce9;
+  --sapphire: #64c7d9;
+  --sky: #8ad8e6;
+  --teal: #78d5be;
+  --green: #74d5a4;
+  --yellow: #efc875;
+  --peach: #eca46f;
+  --maroon: #d57a8b;
+  --red: #ef8895;
+  --mauve: #a98cff;
+  --pink: #d997e9;
+  --flamingo: #e4a0ad;
+  --rosewater: #efbac5;
+
+  --ex-primary: #8f6dff;
+  --ex-primary-strong: #7652ef;
+  --ex-primary-soft: #c9bbff;
+  --ex-media: #64c7d9;
+  --ex-media-soft: #b3ecf5;
+  --ex-image: #7cbce9;
+  --ex-create: #a98cff;
+  --ex-overlay: #74d5a4;
+  --ex-shadow: #efc875;
+  --ex-success: #74d5a4;
+  --ex-warning: #efc875;
+  --ex-danger: #ef8895;
+  --ex-neutral: #98a6ba;
+
+  --ex-bg: #0b101a;
+  --ex-surface: #141d2b;
+  --ex-surface-high: #1c2839;
+  --ex-surface-low: #0f1723;
+  --ex-outline: rgba(215, 224, 244, 0.11);
+  --ex-outline-strong: rgba(215, 224, 244, 0.2);
+  --ex-highlight: rgba(255, 255, 255, 0.055);
+  --ex-shadow-dark: rgba(1, 6, 15, 0.58);
+  --ex-ease: cubic-bezier(0.2, 0.9, 0.2, 1.08);
+}
+
+body[data-theme='expressive'] {
+  font-family:
+    'Bricolage Grotesque',
+    Inter,
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(circle at 10% -8%, rgba(143, 109, 255, 0.18), transparent 34rem),
+    radial-gradient(circle at 92% 18%, rgba(100, 199, 217, 0.1), transparent 31rem),
+    radial-gradient(circle at 52% 108%, rgba(116, 213, 164, 0.055), transparent 30rem),
+    var(--ex-bg);
+  animation: none !important;
+}
+
+body[data-theme='expressive'] .main-container {
+  max-width: 1500px;
+  gap: 12px !important;
+  padding-bottom: 0 !important;
+}
+
+body[data-theme='expressive'] .main-container > div:first-child,
+body[data-theme='expressive'] .settings-panel-compact {
+  box-sizing: border-box !important;
+  height: 100% !important;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.025), transparent 58%),
+    rgba(20, 29, 43, 0.96) !important;
+  border: 1px solid var(--ex-outline) !important;
+  box-shadow:
+    18px 18px 40px rgba(1, 6, 15, 0.43),
+    -8px -8px 22px rgba(255, 255, 255, 0.015),
+    inset 0 1px 0 var(--ex-highlight) !important;
+  transition:
+    transform 220ms var(--ex-ease),
+    border-color 220ms ease,
+    box-shadow 220ms ease !important;
+}
+
+body[data-theme='expressive'] .main-container > div:first-child {
+  border-radius: 30px 30px 42px 30px !important;
+  padding: 16px !important;
+}
+
+body[data-theme='expressive'] .settings-panel-compact {
+  border-radius: 30px 42px 30px 30px !important;
+  padding: 14px !important;
+  max-width: 405px !important;
+}
+
+body[data-theme='expressive'] .main-container > div:first-child:hover,
+body[data-theme='expressive'] .settings-panel-compact:hover {
+  box-shadow:
+    20px 20px 46px rgba(1, 6, 15, 0.46),
+    -8px -8px 22px rgba(255, 255, 255, 0.018),
+    inset 0 1px 0 rgba(255, 255, 255, 0.065) !important;
+}
+
+body[data-theme='expressive'] .app-heading,
+body[data-theme='expressive'] .settings-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  text-align: left !important;
+  margin-bottom: 10px !important;
+  padding: 2px 2px 10px;
+}
+
+body[data-theme='expressive'] .app-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+
+body[data-theme='expressive'] .brand-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  color: white;
+  background: linear-gradient(145deg, var(--ex-primary), var(--ex-primary-strong));
+  box-shadow:
+    0 10px 24px rgba(92, 65, 197, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.27);
+  font-size: 20px;
+}
+
+.app-title {
+  color: var(--subtext0);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.settings-heading {
+  align-items: flex-end;
+  border-bottom: 1px solid var(--ex-outline);
+  padding-bottom: 12px;
+}
+
+body[data-theme='expressive'] .settings-kicker {
+  color: var(--ex-primary-soft);
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+body[data-theme='expressive'] .settings-title {
+  color: var(--subtext0);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Preview stage: inset, soft, and visually dominant. */
+body[data-theme='expressive'] .canvas-content-area {
+  position: relative;
+  padding: 4px 0;
+}
+
+body[data-theme='expressive'] #dropZone {
+  border: 1px solid var(--ex-outline) !important;
+  border-radius: 30px 30px 46px 30px !important;
+  padding: 14px !important;
+  background:
+    radial-gradient(circle at 50% 15%, rgba(143, 109, 255, 0.105), transparent 45%),
+    radial-gradient(circle at 82% 76%, rgba(100, 199, 217, 0.055), transparent 30%),
+    var(--ex-surface-low) !important;
+  box-shadow:
+    inset 6px 6px 16px rgba(1, 6, 15, 0.42),
+    inset -4px -4px 12px rgba(255, 255, 255, 0.018) !important;
+  transform: none !important;
+  overflow: hidden;
+}
+
+body[data-theme='expressive'] #dropZone::before {
+  content: none !important;
+}
+
+body[data-theme='expressive'] #dropZone:hover,
+body[data-theme='expressive'] #dropZone.dragover {
+  border-color: rgba(201, 187, 255, 0.38) !important;
+  background:
+    radial-gradient(circle at 50% 15%, rgba(143, 109, 255, 0.16), transparent 48%),
+    radial-gradient(circle at 82% 76%, rgba(100, 199, 217, 0.075), transparent 32%),
+    var(--ex-surface-low) !important;
+  transform: none !important;
+}
+
+body[data-theme='expressive'] #canvasPlaceholder.hidden,
+body[data-theme='expressive'] #outputCanvas.hidden,
+body[data-theme='expressive'] #canvasShimmer.hidden,
+body[data-theme='expressive'] #canvasOverlay.hidden {
+  display: none !important;
+}
+
+body[data-theme='expressive'] #canvasPlaceholder {
+  z-index: 1;
+  border: 1.5px dashed rgba(201, 187, 255, 0.3) !important;
+  border-radius: 24px 24px 34px 24px !important;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.018), transparent 60%),
+    rgba(24, 34, 49, 0.58) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+body[data-theme='expressive'] #canvasPlaceholder:hover {
+  border-color: rgba(201, 187, 255, 0.68) !important;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.025), transparent 60%),
+    color-mix(in srgb, var(--ex-surface-high) 86%, var(--ex-primary) 14%) !important;
+  transform: none !important;
+}
+
+body[data-theme='expressive'] .drop-copy {
+  display: grid;
+  justify-items: center;
+  gap: 7px;
+}
+
+body[data-theme='expressive'] .drop-mark {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ex-primary-soft);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.035), transparent),
+    var(--ex-surface-high);
+  border: 1px solid rgba(201, 187, 255, 0.14);
+  box-shadow:
+    7px 7px 16px rgba(1, 6, 15, 0.35),
+    -4px -4px 12px rgba(255, 255, 255, 0.018),
+    inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  font-size: 25px;
+  margin-bottom: 4px;
+  transition:
+    transform 220ms var(--ex-ease),
+    color 220ms ease,
+    background 220ms ease;
+}
+
+body[data-theme='expressive'] #dropZone:hover body[data-theme='expressive'] .drop-mark {
+  transform: translateY(-2px) scale(1.06);
+  color: white;
+  background:
+    linear-gradient(145deg, var(--ex-primary), var(--ex-primary-strong));
+}
+
+body[data-theme='expressive'] .drop-title {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+body[data-theme='expressive'] .drop-subtitle {
+  color: var(--subtext0);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 12px;
+}
+
+body[data-theme='expressive'] .drop-meta {
+  margin-top: 5px;
+  color: var(--overlay1);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+}
+
+body[data-theme='expressive'] #outputCanvas {
+  z-index: 2 !important;
+  border: 0 !important;
+  border-radius: 24px 24px 34px 24px !important;
+  box-shadow: none !important;
+}
+
+body[data-theme='expressive'] #canvasOverlay {
+  z-index: 3 !important;
+  background: rgba(11, 16, 26, 0.72) !important;
+  backdrop-filter: blur(8px);
+  border-radius: 24px 24px 34px 24px !important;
+}
+
+body[data-theme='expressive'] canvas:hover {
+  transform: translate(-50%, -50%) !important;
+  box-shadow: none !important;
+}
+
+body[data-theme='expressive'] #fileName,
+body[data-theme='expressive'] #messageArea {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 10px !important;
+}
+
+/* Outcome/action strip. Colors have jobs instead of decorative assignment. */
+body[data-theme='expressive'] .action-buttons-container {
+  padding: 10px 0 0 !important;
+  border-top: 1px solid var(--ex-outline);
+  margin-top: 8px;
+}
+
+body[data-theme='expressive'] .action-buttons-grid {
+  gap: 7px !important;
+}
+
+body[data-theme='expressive'] .action-button,
+body[data-theme='expressive'] button:not(.collapsible),
+body[data-theme='expressive'] input[type='text'],
+body[data-theme='expressive'] input[type='number'],
+body[data-theme='expressive'] select {
+  color: var(--text) !important;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.025), transparent 60%),
+    var(--ex-surface-high) !important;
+  border: 1px solid var(--ex-outline) !important;
+  box-shadow:
+    5px 5px 12px rgba(1, 6, 15, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.035) !important;
+  transform: none !important;
+}
+
+body[data-theme='expressive'] .action-button {
+  min-height: 42px;
+  border-radius: 17px !important;
+  font-weight: 650;
+}
+
+body[data-theme='expressive'] .action-button__content {
+  gap: 8px;
+}
+
+body[data-theme='expressive'] .action-button__icon {
+  display: inline-grid !important;
+  place-items: center;
+  font-size: 17px;
+}
+
+body[data-theme='expressive'] #loadImageBtn {
+  color: #d9f7fb !important;
+  background:
+    linear-gradient(145deg, rgba(100, 199, 217, 0.2), rgba(100, 199, 217, 0.08)),
+    var(--ex-surface-high) !important;
+  border-color: rgba(100, 199, 217, 0.24) !important;
+}
+
+body[data-theme='expressive'] #generateImageBtn {
+  color: white !important;
+  background: linear-gradient(135deg, var(--ex-primary), var(--ex-primary-strong)) !important;
+  border-color: rgba(220, 210, 255, 0.26) !important;
+  box-shadow:
+    0 10px 24px rgba(92, 65, 197, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24) !important;
+}
+
+body[data-theme='expressive'] #downloadButton:not(:disabled) {
+  color: #dff8ea !important;
+  background:
+    linear-gradient(145deg, rgba(116, 213, 164, 0.2), rgba(116, 213, 164, 0.075)),
+    var(--ex-surface-high) !important;
+  border-color: rgba(116, 213, 164, 0.24) !important;
+}
+
+body[data-theme='expressive'] #resetToDefaultBtn {
+  color: #ffc6ce !important;
+  background:
+    linear-gradient(145deg, rgba(239, 136, 149, 0.12), transparent),
+    var(--ex-surface-high) !important;
+  border-color: rgba(239, 136, 149, 0.2) !important;
+}
+
+body[data-theme='expressive'] .action-button:hover:not(:disabled),
+body[data-theme='expressive'] button:not(.collapsible):hover:not(:disabled) {
+  transform: translateY(-1px) scale(1.01) !important;
+  filter: brightness(1.05);
+}
+
+body[data-theme='expressive'] .action-button:active:not(:disabled),
+body[data-theme='expressive'] button:not(.collapsible):active:not(:disabled) {
+  transform: translateY(0) scale(0.975) !important;
+}
+
+body[data-theme='expressive'] .action-button:disabled {
+  opacity: 0.45;
+  box-shadow: none !important;
+}
+
+body[data-theme='expressive'] input[type='text'],
+body[data-theme='expressive'] input[type='number'],
+body[data-theme='expressive'] select {
+  border-radius: 16px !important;
+  box-shadow:
+    inset 3px 3px 8px rgba(1, 6, 15, 0.32),
+    inset -2px -2px 7px rgba(255, 255, 255, 0.016) !important;
+}
+
+body[data-theme='expressive'] input:focus,
+body[data-theme='expressive'] select:focus {
+  outline: 2px solid rgba(201, 187, 255, 0.65) !important;
+  outline-offset: 2px;
+  border-color: rgba(201, 187, 255, 0.35) !important;
+  box-shadow:
+    inset 3px 3px 8px rgba(1, 6, 15, 0.32),
+    0 0 0 3px rgba(143, 109, 255, 0.08) !important;
+}
+
+/* Settings: compact spatial stack with role-based icons and colors. */
+body[data-theme='expressive'] .settings-scrollable-content {
+  padding-right: 7px !important;
+  margin-right: -2px !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(152, 166, 186, 0.28) transparent;
+}
+
+body[data-theme='expressive'] .collapsible {
+  --section-color: var(--ex-neutral);
+  width: 100%;
+  min-height: 48px;
+  padding: 7px 10px !important;
+  margin-bottom: 6px !important;
+  border: 1px solid var(--ex-outline) !important;
+  border-radius: 21px !important;
+  color: var(--subtext1) !important;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.024), transparent 60%),
+    var(--ex-surface-high) !important;
+  box-shadow:
+    7px 7px 17px rgba(1, 6, 15, 0.31),
+    -4px -4px 12px rgba(255, 255, 255, 0.014),
+    inset 0 1px 0 rgba(255, 255, 255, 0.035) !important;
+  font-size: 13px !important;
+  font-weight: 650;
+  animation: none !important;
+  overflow: hidden;
+  transform: none !important;
+  transition:
+    transform 220ms var(--ex-ease),
+    border-radius 240ms var(--ex-ease),
+    background 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease !important;
+}
+
+body[data-theme='expressive'] .collapsible::before {
+  content: none !important;
+}
+
+body[data-theme='expressive'] .collapsible::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  opacity: 0.62;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 260ms var(--ex-ease);
+}
+
+body[data-theme='expressive'] .collapsible:hover {
+  transform: translateY(-1px) !important;
+  border-color: color-mix(in srgb, var(--section-color) 38%, var(--ex-outline)) !important;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--section-color) 9%, transparent), transparent 60%),
+    var(--ex-surface-high) !important;
+}
+
+body[data-theme='expressive'] .collapsible.active {
+  color: var(--text) !important;
+  border-radius: 21px 21px 13px 13px !important;
+  border-color: color-mix(in srgb, var(--section-color) 40%, var(--ex-outline)) !important;
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--section-color) 14%, transparent), transparent 62%),
+    var(--ex-surface-high) !important;
+}
+
+body[data-theme='expressive'] .collapsible.active::after {
+  transform: rotate(225deg) translate(-1px, -1px);
+}
+
+body[data-theme='expressive'] .section-icon {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  color: color-mix(in srgb, var(--section-color) 82%, white);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.035), transparent),
+    color-mix(in srgb, var(--section-color) 13%, var(--ex-surface-low));
+  border: 1px solid color-mix(in srgb, var(--section-color) 22%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.045),
+    3px 3px 8px rgba(1, 6, 15, 0.24);
+  font-size: 17px;
+  transition:
+    transform 260ms var(--ex-ease),
+    background 220ms ease,
+    color 220ms ease;
+}
+
+body[data-theme='expressive'] .collapsible.active body[data-theme='expressive'] .section-icon {
+  color: white;
+  background: var(--section-color);
+  transform: scale(1.07) rotate(-4deg);
+}
+
+body[data-theme='expressive'] .settings-presets { --section-color: #9aa9ff; }
+body[data-theme='expressive'] .settings-shape { --section-color: var(--ex-primary); }
+body[data-theme='expressive'] .settings-colors { --section-color: var(--ex-media); }
+body[data-theme='expressive'] .settings-image { --section-color: var(--ex-image); }
+body[data-theme='expressive'] .settings-effects { --section-color: var(--pink); }
+body[data-theme='expressive'] .settings-overlays { --section-color: var(--ex-overlay); }
+body[data-theme='expressive'] .settings-shadow { --section-color: var(--ex-shadow); }
+body[data-theme='expressive'] .settings-advanced { --section-color: var(--ex-neutral); }
+
+body[data-theme='expressive'] .collapsible-content,
+body[data-theme='expressive'] .settings-colors-content,
+body[data-theme='expressive'] .settings-image-content,
+body[data-theme='expressive'] .settings-presets-content,
+body[data-theme='expressive'] .settings-shape-content,
+body[data-theme='expressive'] .settings-effects-content,
+body[data-theme='expressive'] .settings-overlays-content,
+body[data-theme='expressive'] .settings-shadow-content,
+body[data-theme='expressive'] .settings-advanced-content {
+  background: rgba(15, 23, 35, 0.56) !important;
+  border: 1px solid var(--ex-outline) !important;
+  border-top: 0 !important;
+  border-radius: 12px 12px 20px 20px !important;
+  box-shadow:
+    inset 4px 4px 11px rgba(1, 6, 15, 0.24),
+    inset -2px -2px 7px rgba(255, 255, 255, 0.01) !important;
+  backdrop-filter: none !important;
+  margin: -5px 4px 8px !important;
+  padding: 8px !important;
+}
+
+body[data-theme='expressive'] .panel-section,
+body[data-theme='expressive'] .advanced-control {
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.018), transparent 60%),
+    rgba(28, 40, 57, 0.72) !important;
+  border: 1px solid rgba(215, 224, 244, 0.075) !important;
+  border-radius: 17px !important;
+  box-shadow:
+    5px 5px 13px rgba(1, 6, 15, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.026) !important;
+}
+
+body[data-theme='expressive'] .panel-section::before {
+  content: none !important;
+}
+
+body[data-theme='expressive'] .panel-section {
+  padding: 9px !important;
+  margin-bottom: 7px !important;
+}
+
+body[data-theme='expressive'] .advanced-control {
+  padding: 9px !important;
+}
+
+body[data-theme='expressive'] .panel-header,
+body[data-theme='expressive'] .advanced-control-title {
+  color: var(--text) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em;
+}
+
+body[data-theme='expressive'] .advanced-control-description {
+  color: var(--subtext0) !important;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 10px !important;
+}
+
+body[data-theme='expressive'] .panel-header > span:first-child:not(.section-icon),
+body[data-theme='expressive'] .advanced-control-title > span:first-child,
+body[data-theme='expressive'] .settings-shape-content label > span:first-child:not([id]) {
+  display: none;
+}
+
+/* Semantic accent inheritance for controls. */
+body[data-theme='expressive'] .settings-presets-content { --range-accent: #9aa9ff; }
+body[data-theme='expressive'] .settings-shape-content { --range-accent: var(--ex-primary); }
+body[data-theme='expressive'] .settings-colors-content { --range-accent: var(--ex-media); }
+body[data-theme='expressive'] .settings-image-content { --range-accent: var(--ex-image); }
+body[data-theme='expressive'] .settings-effects-content { --range-accent: var(--pink); }
+body[data-theme='expressive'] .settings-overlays-content { --range-accent: var(--ex-overlay); }
+body[data-theme='expressive'] .settings-shadow-content { --range-accent: var(--ex-shadow); }
+body[data-theme='expressive'] .settings-advanced-content { --range-accent: var(--ex-neutral); }
+
+/* Full-bodied tactile sliders: thumb lives inside the rail envelope. */
+body[data-theme='expressive'] input[type='range'] {
+  --range-accent: var(--ex-primary);
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 100% !important;
+  height: 20px !important;
+  min-height: 20px !important;
+  padding: 0 !important;
+  border: 1px solid color-mix(in srgb, var(--range-accent) 18%, var(--ex-outline)) !important;
+  border-radius: 999px !important;
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--range-accent) 82%, white 3%) 0 var(--range-progress, 50%),
+      var(--ex-surface-low) var(--range-progress, 50%) 100%
+    ) !important;
+  box-shadow:
+    inset 3px 3px 7px rgba(1, 6, 15, 0.4),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.015) !important;
+  cursor: pointer;
+}
+
+body[data-theme='expressive'] input[type='range']::-webkit-slider-runnable-track {
+  height: 18px !important;
+  border-radius: 999px;
+  background: transparent !important;
+}
+
+body[data-theme='expressive'] input[type='range']::-webkit-slider-thumb {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 14px !important;
+  height: 14px !important;
+  margin-top: 2px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  border: 3px solid var(--range-accent) !important;
+  box-shadow:
+    0 2px 7px rgba(1, 6, 15, 0.45),
+    inset 0 0 0 1px rgba(11, 16, 26, 0.08) !important;
+}
+
+body[data-theme='expressive'] input[type='range']::-moz-range-track {
+  height: 18px !important;
+  border-radius: 999px;
+  background: transparent !important;
+}
+
+body[data-theme='expressive'] input[type='range']::-moz-range-progress {
+  height: 18px;
+  border-radius: 999px;
+  background: var(--range-accent);
+}
+
+body[data-theme='expressive'] input[type='range']::-moz-range-thumb {
+  width: 14px !important;
+  height: 14px !important;
+  border-radius: 50% !important;
+  background: #ffffff !important;
+  border: 3px solid var(--range-accent) !important;
+  box-shadow: 0 2px 7px rgba(1, 6, 15, 0.45) !important;
+}
+
+/* Chips/tabs stay compact; not every object becomes a pill. */
+body[data-theme='expressive'] .shape-tab,
+body[data-theme='expressive'] .effect-tab {
+  border-radius: 13px !important;
+  background: var(--ex-surface-low) !important;
+  border: 1px solid var(--ex-outline) !important;
+  color: var(--subtext0) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.018) !important;
+}
+
+body[data-theme='expressive'] .shape-tab.active,
+body[data-theme='expressive'] .effect-tab.active {
+  color: white !important;
+  background: linear-gradient(135deg, var(--ex-primary), var(--ex-primary-strong)) !important;
+  border-color: rgba(201, 187, 255, 0.34) !important;
+  box-shadow:
+    0 7px 16px rgba(92, 65, 197, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+}
+
+body[data-theme='expressive'] input[type='color'],
+body[data-theme='expressive'] .dynamic-color-picker {
+  border-radius: 50% !important;
+  border: 2px solid var(--ex-outline-strong) !important;
+  box-shadow:
+    4px 4px 10px rgba(1, 6, 15, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+}
+
+body[data-theme='expressive'] label {
+  color: var(--subtext1);
+}
+
+body[data-theme='expressive'] .control-label,
+body[data-theme='expressive'] .size-selector-label,
+body[data-theme='expressive'] .format-selector-label {
+  color: var(--subtext0) !important;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.03em !important;
+  text-transform: none !important;
+}
+
+body[data-theme='expressive'] .message-success {
+  color: #b8f3d2 !important;
+  animation: none !important;
+}
+
+body[data-theme='expressive'] .message-error {
+  color: #ffc2ca !important;
+  animation: none !important;
+}
+
+body[data-theme='expressive'] .message-loading {
+  color: var(--ex-primary-soft) !important;
+}
+
+body[data-theme='expressive'] .progress-bar {
+  height: 12px;
+  border-radius: 999px;
+  background: var(--ex-surface-low) !important;
+  border: 1px solid var(--ex-outline) !important;
+  box-shadow: inset 3px 3px 7px rgba(1, 6, 15, 0.35);
+}
+
+body[data-theme='expressive'] .progress-bar-fill {
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ex-primary), var(--ex-media)) !important;
+}
+
+@media (min-width: 1280px) {
+  body[data-theme='expressive'] .main-container > div:first-child {
+    flex: 1.85 1 0% !important;
+  }
+
+  body[data-theme='expressive'] #dropZone > div.relative {
+    max-width: 690px !important;
+    max-height: 552px !important;
+  }
+
+  body[data-theme='expressive'] #canvasPlaceholder,
+  body[data-theme='expressive'] #outputCanvas {
+    max-width: 630px !important;
+    max-height: 504px !important;
+  }
+}
+
+@media (max-width: 767px) {
+  body[data-theme='expressive'] .main-container > div:first-child,
+  body[data-theme='expressive'] .settings-panel-compact {
+    border-radius: 24px !important;
+  }
+
+  .app-heading,
+  .settings-heading {
+    align-items: flex-start;
+  }
+
+  .app-title,
+  body[data-theme='expressive'] .settings-title {
+    display: none;
+  }
+
+  body[data-theme='expressive'] .app-brand {
+    font-size: 23px;
+  }
+
+  body[data-theme='expressive'] .brand-icon {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-theme='expressive'] *,
+  body[data-theme='expressive'] *::before,
+  body[data-theme='expressive'] *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Mobile is a vertically navigable workspace, not a squeezed desktop viewport. */
+@media (max-width: 767px) {
+  body[data-theme='expressive'] {
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
+
+  body[data-theme='expressive'] .main-container {
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    padding-bottom: 24px !important;
+  }
+
+  body[data-theme='expressive'] .main-container > div:first-child {
+    height: auto !important;
+    min-height: 660px !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  body[data-theme='expressive'] .canvas-content-area {
+    min-height: 310px !important;
+    flex: 0 0 auto !important;
+  }
+
+  body[data-theme='expressive'] #dropZone {
+    min-height: 300px !important;
+    height: 300px !important;
+  }
+
+  body[data-theme='expressive'] #dropZone > div.relative {
+    width: min(100%, 320px) !important;
+    height: 270px !important;
+  }
+
+  body[data-theme='expressive'] .settings-panel-compact {
+    height: 520px !important;
+    max-height: 520px !important;
+    overflow: hidden !important;
+  }
+
+  body[data-theme='expressive'] .settings-scrollable-content {
+    height: calc(100% - 58px) !important;
+    max-height: none !important;
+  }
+}

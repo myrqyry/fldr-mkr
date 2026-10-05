@@ -103,8 +103,8 @@ body[data-theme='workbench'] .settings-panel-compact {
   max-width: 390px !important;
 }
 
-.app-heading,
-.settings-heading {
+body[data-theme='workbench'] .app-heading,
+body[data-theme='workbench'] .settings-heading {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -115,11 +115,11 @@ body[data-theme='workbench'] .settings-panel-compact {
   margin-bottom: 10px !important;
 }
 
-.app-kicker,
-.settings-kicker,
-.control-label,
-.size-selector-label,
-.format-selector-label {
+body[data-theme='workbench'] .app-kicker,
+body[data-theme='workbench'] .settings-kicker,
+body[data-theme='workbench'] .control-label,
+body[data-theme='workbench'] .size-selector-label,
+body[data-theme='workbench'] .format-selector-label {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
   text-transform: uppercase;
   letter-spacing: 0.11em !important;
@@ -129,15 +129,15 @@ body[data-theme='workbench'] .settings-panel-compact {
   color: var(--wb-amber) !important;
 }
 
-.app-title,
-.settings-title {
+body[data-theme='workbench'] .app-title,
+body[data-theme='workbench'] body[data-theme='workbench'] .settings-title {
   font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text);
 }
 
-.settings-title {
+body[data-theme='workbench'] .settings-title {
   font-size: 14px;
   color: var(--subtext1);
 }
@@ -199,13 +199,13 @@ body[data-theme='workbench'] #canvasPlaceholder:hover {
   transform: none !important;
 }
 
-.drop-copy {
+body[data-theme='workbench'] .drop-copy {
   display: grid;
   justify-items: center;
   gap: 7px;
 }
 
-.drop-mark {
+body[data-theme='workbench'] .drop-mark {
   width: 38px;
   height: 38px;
   display: grid;
@@ -217,19 +217,19 @@ body[data-theme='workbench'] #canvasPlaceholder:hover {
   margin-bottom: 5px;
 }
 
-.drop-title {
+body[data-theme='workbench'] .drop-title {
   color: var(--text);
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
-.drop-subtitle {
+body[data-theme='workbench'] .drop-subtitle {
   color: var(--subtext0);
   font-size: 12px;
 }
 
-.drop-meta {
+body[data-theme='workbench'] .drop-meta {
   margin-top: 6px;
   color: var(--overlay1);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
