@@ -1241,3 +1241,10 @@ body[data-theme='expressive'] .progress-bar-fill {
     scroll-behavior: auto !important;
   }
 }
+
+/* Legacy accordion affordances do not belong to the home-screen navigation model. */
+body[data-theme='expressive'] .collapsible::before,
+body[data-theme='expressive'] .collapsible::after {
+  content: none !important;
+  display: none !important;
+}
