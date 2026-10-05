@@ -24,7 +24,7 @@
 /* Ensure buttons are relative for ripple */
 .action-button,
 .preset-button,
-.gemini-button,
+.accent-button,
 .collapsible,
 button:not(.no-ripple) {
   position: relative;

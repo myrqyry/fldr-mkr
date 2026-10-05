@@ -322,7 +322,7 @@ function createShadowPresets(container: HTMLElement, settings: FolderIconSetting
 
     Object.entries(shadowPresets).forEach(([key, preset]) => {
       const button = document.createElement('button');
-      button.className = 'gemini-button text-xs !py-1.5 !px-2 shadow-quick-preset'; // Using existing button style with shadow theme
+      button.className = 'accent-button text-xs !py-1.5 !px-2 shadow-quick-preset';
       button.textContent = preset.name;
       button.onclick = () => {
         if (key === 'none') {

@@ -83,18 +83,6 @@
                         </span>
                     </button>
 
-                    <input 
-                        type="text" 
-                        id="imageGenerationPrompt" 
-                        class="w-full px-3 py-2 text-sm bg-[var(--surface0)] border border-[var(--surface1)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--lavender)] focus:border-transparent"
-                        placeholder="Enter prompt for image generation..."
-                    >
-                    <button id="generateImageBtn" class="action-button action-button--secondary" type="button">
-                        <span class="action-button__content">
-                            <span class="action-button__icon"><i class="mgc_magic_2_line" aria-hidden="true"></i></span>
-                            <span class="action-button__text">Generate Image</span>
-                        </span>
-                    </button>
                     
                     <div class="flex gap-2 items-end">
                         <div class="size-selector-wrapper">
@@ -483,21 +471,9 @@
                             <span>✨</span>
                             Color Generation
                         </div>
-                        <div class="grid grid-cols-2 gap-2">
-                            <button id="randomizeColorsBtn" class="text-xs py-2 px-3 rounded bg-[var(--surface1)] hover:bg-[var(--surface2)] text-[var(--text)] transition-all duration-200" >
-                                🎲 Randomize
-                            </button>
-                            <button id="suggestColorsFromImageButton" 
-                                    class="gemini-button font-semibold py-2 px-3 rounded-md transition-all duration-300 text-xs relative overflow-hidden" 
-                                    disabled
-                                    >
-                                <span class="relative z-10">✨ AI Colors</span>
-                            </button>
-                        </div>
-                        <div class="flex gap-2">
-                            <input type="text" id="colorPromptInput" class="w-full text-sm" placeholder="e.g., cyberpunk city">
-                            <button id="suggestColorsFromPromptButton" class="gemini-button font-semibold py-2 px-3 rounded-md transition-all duration-300 text-xs relative overflow-hidden">
-                                <span class="relative z-10">🎨 Generate</span>
+                        <div class="grid grid-cols-1 gap-2">
+                            <button id="randomizeColorsBtn" class="text-sm py-2 px-3 rounded bg-[var(--surface1)] hover:bg-[var(--surface2)] text-[var(--text)] transition-all duration-200">
+                                🎲 Randomize Colors
                             </button>
                         </div>
                     </div>
@@ -777,7 +753,7 @@
                     <div class="text-xs text-[var(--subtext0)] mb-3">
                         Add custom text overlay to your folder icon
                     </div>
-                    <form id="geminiApiKeyForm" class="space-y-3" novalidate autocomplete="off" onsubmit="return false;">
+                    <form id="textOverlayForm" class="space-y-3" novalidate autocomplete="off" onsubmit="return false;">
                         <div class="flex items-center justify-between">
                             <label for="textOverlayToggle" class="text-xs font-medium text-[var(--subtext1)]">
                                 Enable Text Overlay
@@ -1117,73 +1093,6 @@
                     </select>
                 </div>
                 
-                <div class="panel-section mt-4">
-                    <div class="panel-header">
-                        <span>🤖</span>
-                        Gemini AI Integration
-                    </div>
-                    <div class="text-xs text-[var(--subtext0)] mb-3">
-                        Enter your Google Gemini API key to enable AI-powered color suggestions and features.
-                    </div>
-                    <div class="space-y-3">
-                        <div>
-                            <label for="geminiApiKey" class="block text-xs font-medium text-[var(--subtext1)] mb-1">
-                                API Key
-                            </label>
-                            <div class="relative">
-                                <input 
-                                    type="password" 
-                                    id="geminiApiKey" 
-                                    name="geminiApiKey"
-                                    form="geminiApiKeyForm"
-                                    class="w-full px-3 py-2 text-sm bg-[var(--surface0)] border border-[var(--surface1)] rounded-md focus:outline-none focus:ring-2 focus:ring-[var(--lavender)] focus:border-transparent transition-all duration-200"
-                                    placeholder="Enter your Gemini API key..."
-                                    autocomplete="off"
-                                >
-                                <button 
-                                    type="button" 
-                                    id="toggleApiKeyVisibility" 
-                                    class="absolute right-2 top-1/2 transform -translate-y-1/2 text-[var(--subtext0)] hover:text-[var(--subtext1)] transition-colors"
-                                    title="Toggle visibility"
-                                >
-                                    <span id="eyeIcon">👁️</span>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="flex gap-2">
-                            <button 
-                                type="button"
-                                id="saveApiKey" 
-                                class="gemini-button flex-1 text-xs py-2 px-3"
-                            >
-                                💾 Save Key
-                            </button>
-                            <button 
-                                type="button"
-                                id="testApiKey" 
-                                class="gemini-button flex-1 text-xs py-2 px-3"
-                            >
-                                🧪 Test Connection
-                            </button>
-                            <button 
-                                type="button"
-                                id="clearApiKey" 
-                                class="text-xs py-2 px-3 rounded bg-[var(--surface1)] hover:bg-[var(--red)] hover:text-white transition-all duration-200"
-                            >
-                                🗑️ Clear
-                            </button>
-                        </div>
-                        <div id="apiKeyStatus" class="text-xs hidden">
-                            <!-- Status messages will appear here -->
-                        </div>
-                        <div class="text-xs text-[var(--subtext0)] border-l-2 border-[var(--yellow)] pl-3">
-                            <strong>Note:</strong> Your API key is stored locally and never shared. Get your free API key at 
-                            <a href="https://makersuite.google.com/app/apikey" target="_blank" class="text-[var(--lavender)] hover:underline">
-                                Google AI Studio
-                            </a>
-                        </div>
-                    </div>
-                </div>
                 
                 <div class="panel-section mt-4">
                     <div class="panel-header">

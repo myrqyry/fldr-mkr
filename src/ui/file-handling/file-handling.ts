@@ -8,8 +8,7 @@ import {
 } from '../dom/dom-elements';
 import { handleFile, setMessage } from '../dom/dom-utils';
 import { hideCanvas } from '../../core/canvas/drawing';
-import { resetLoadedImage, loadedImageBase64 } from '../../core/state/state-manager';
-import { isGeminiApiKeyConfigured } from '../../features/ai/gemini-api';
+import { resetLoadedImage } from '../../core/state/state-manager';
 import { eventManager } from '../../core/events/event-manager';
 
 /**
@@ -24,7 +23,6 @@ export function setupFileHandling() {
 
       if (!file) {
         if (fileNameDisplay) fileNameDisplay.textContent = 'No file chosen';
-        updateAIColorsButtonState();
         return;
       }
 
@@ -38,8 +36,6 @@ export function setupFileHandling() {
       try {
         await handleFile(file);
         setMessage('✅ Image loaded successfully!', 'success');
-        // Update AI Colors button state after image processing
-        setTimeout(() => updateAIColorsButtonState(), 100);
       } catch (error) {
         setMessage('❌ Failed to load image', 'error');
         console.error('File handling error:', error);
@@ -107,8 +103,6 @@ export function setupFileHandling() {
         const files = event.dataTransfer?.files;
         if (files && files.length > 0) {
           handleFile(files[0]);
-          // Update AI Colors button state after image processing
-          setTimeout(() => updateAIColorsButtonState(), 100);
           try {
             if (imageInput) imageInput.files = files;
           } catch (e) {
@@ -116,7 +110,6 @@ export function setupFileHandling() {
           }
         } else {
           if (fileNameDisplay) fileNameDisplay.textContent = 'No file chosen';
-          updateAIColorsButtonState();
         }
     });
 
@@ -125,33 +118,5 @@ export function setupFileHandling() {
         imageInput.click();
       }
     });
-  }
-}
-
-/**
- * Updates the AI Colors button state based on image availability and API key configuration.
- * Disables button and sets appropriate tooltips when requirements aren't met.
- */
-export function updateAIColorsButtonState() {
-  const suggestColorsBtn = document.getElementById('suggestColorsFromImageButton');
-  if (!suggestColorsBtn) return;
-
-  const hasImage = !!loadedImageBase64;
-  const hasApiKey = isGeminiApiKeyConfigured();
-
-  if (hasImage && hasApiKey) {
-    (suggestColorsBtn as HTMLButtonElement).disabled = false;
-    suggestColorsBtn.title = 'Get AI-powered color suggestions from your image';
-  } else if (!hasImage && !hasApiKey) {
-    (suggestColorsBtn as HTMLButtonElement).disabled = true;
-    suggestColorsBtn.title =
-      'Load an image and configure Gemini API key to enable AI color suggestions';
-  } else if (!hasImage) {
-    (suggestColorsBtn as HTMLButtonElement).disabled = true;
-    suggestColorsBtn.title = 'Load an image to enable AI color suggestions';
-  } else if (!hasApiKey) {
-    (suggestColorsBtn as HTMLButtonElement).disabled = true;
-    suggestColorsBtn.title =
-      'Configure Gemini API key in Advanced section to enable AI color suggestions';
   }
 }

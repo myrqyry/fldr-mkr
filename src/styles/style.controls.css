@@ -275,7 +275,7 @@ select {
   font-weight: 600;
 }
 
-.gemini-button,
+.accent-button,
 .gradient-action-button {
   background: linear-gradient(135deg, var(--surface2), var(--surface1));
   color: var(--sky);
@@ -486,7 +486,7 @@ option {
 }
 
 /* Enhanced Button Styling */
-.gemini-button,
+.accent-button,
 .gradient-action-button {
   background: linear-gradient(135deg, var(--surface2), var(--surface1));
   color: var(--sky);
@@ -500,7 +500,7 @@ option {
   cursor: pointer;
 }
 
-.gemini-button::before,
+.accent-button::before,
 .gradient-action-button::before {
   content: '';
   position: absolute;
@@ -513,12 +513,12 @@ option {
   z-index: 0;
 }
 
-.gemini-button:hover::before,
+.accent-button:hover::before,
 .gradient-action-button:hover::before {
   left: 100%;
 }
 
-.gemini-button:hover,
+.accent-button:hover,
 .gradient-action-button:hover {
   background: linear-gradient(135deg, var(--sky), var(--blue));
   color: var(--base);
@@ -526,13 +526,13 @@ option {
   box-shadow: 0 4px 12px rgba(137, 220, 235, 0.3);
 }
 
-.gemini-button:active,
+.accent-button:active,
 .gradient-action-button:active {
   transform: translateY(0);
   box-shadow: 0 2px 6px rgba(137, 220, 235, 0.2);
 }
 
-.gemini-button:disabled,
+.accent-button:disabled,
 .gradient-action-button:disabled {
   background: var(--surface0);
   color: var(--overlay0);
@@ -1030,7 +1030,7 @@ select:focus {
 }
 
 /* Enhanced Catppuccin-inspired buttons for specific sections */
-.settings-colors-content button:not(.gemini-button) {
+.settings-colors-content button:not(.accent-button) {
   background: linear-gradient(135deg, var(--green), var(--teal));
   color: var(--base);
   border: 1px solid var(--green);
@@ -1042,7 +1042,7 @@ select:focus {
   transition: all var(--transition-normal);
 }
 
-.settings-colors-content button:not(.gemini-button):hover {
+.settings-colors-content button:not(.accent-button):hover {
   background: linear-gradient(135deg, var(--teal), var(--green));
   transform: translateY(-1px);
   box-shadow:
@@ -1299,79 +1299,6 @@ select:focus {
     inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
 }
 
-/* Gemini API Key Controls */
-.settings-advanced-content #geminiApiKey {
-  background: linear-gradient(135deg, rgba(203, 166, 247, 0.1), rgba(183, 189, 248, 0.1));
-  border: 1px solid rgba(203, 166, 247, 0.3);
-  color: var(--text);
-}
-
-.settings-advanced-content #geminiApiKey:focus {
-  border-color: rgba(203, 166, 247, 0.6);
-  box-shadow:
-    0 0 0 2px rgba(203, 166, 247, 0.2),
-    0 4px 16px rgba(203, 166, 247, 0.1);
-}
-
-.settings-advanced-content #toggleApiKeyVisibility:hover {
-  background: rgba(203, 166, 247, 0.1);
-  border-radius: 4px;
-}
-
-.settings-advanced-content #saveApiKey,
-.settings-advanced-content #testApiKey {
-  background: linear-gradient(
-    135deg,
-    rgba(203, 166, 247, 0.8),
-    rgba(183, 189, 248, 0.8)
-  ) !important;
-  border: 1px solid rgba(203, 166, 247, 0.5) !important;
-  color: var(--base) !important;
-  font-weight: 600 !important;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1) !important;
-  box-shadow:
-    0 2px 8px rgba(203, 166, 247, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
-}
-
-.settings-advanced-content #saveApiKey:hover,
-.settings-advanced-content #testApiKey:hover {
-  background: linear-gradient(
-    135deg,
-    rgba(183, 189, 248, 0.9),
-    rgba(203, 166, 247, 0.9)
-  ) !important;
-  border-color: rgba(183, 189, 248, 0.7) !important;
-  box-shadow:
-    0 4px 16px rgba(203, 166, 247, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
-  transform: translateY(-1px) !important;
-}
-
-.settings-advanced-content #clearApiKey {
-  background: linear-gradient(135deg, rgba(88, 91, 112, 0.8), rgba(108, 112, 134, 0.8));
-  border: 1px solid rgba(88, 91, 112, 0.5);
-  color: var(--text);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.settings-advanced-content #clearApiKey:hover {
-  background: linear-gradient(
-    135deg,
-    rgba(243, 139, 168, 0.9),
-    rgba(235, 160, 172, 0.9)
-  ) !important;
-  border-color: rgba(243, 139, 168, 0.7) !important;
-  color: var(--base) !important;
-  transform: translateY(-1px);
-}
-
-.settings-advanced-content #apiKeyStatus {
-  border-radius: 6px;
-  font-size: 0.75rem;
-  transition: all 0.3s ease;
-}
 
 .settings-advanced-content .panel-section a {
   transition: color 0.2s ease;

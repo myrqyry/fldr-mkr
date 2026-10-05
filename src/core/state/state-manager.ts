@@ -401,9 +401,3 @@ export const subscribe = (callback: (state: AppState) => void) => stateManager.s
 export const setLoadedImage = (image: HTMLImageElement | null, base64: string | null) => stateManager.setLoadedImage(image, base64);
 export const resetLoadedImage = () => stateManager.resetLoadedImage();
 export const resetSettingsToDefaults = () => stateManager.resetSettingsToDefaults();
-
-/**
- * API Key for Gemini features (configure as needed).
- * @type {string}
- */
-export const API_KEY = '';

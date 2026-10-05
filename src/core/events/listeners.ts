@@ -2,7 +2,7 @@
 import { BREAKPOINTS, DEFAULT_CANVAS_SIZES } from '../../shared/constants';
 import { logger } from '../error-handling/logger';
 import { updateControlsFromState, resetTransformValues, animateMessageArea } from '../../ui/dom/dom-utils';
-import { drawIcon, debouncedDrawIcon, getCanvasImageBase64 } from '../canvas/drawing';
+import { drawIcon, debouncedDrawIcon } from '../canvas/drawing';
 import { shapeRegistry } from '../../features/shapes/shapes';
 import { stateManager, updateSettings } from '../state/state-manager';
 import { renderGradientStopsUI, updateGradientPreview } from '../../features/gradients/gradient-manager';
@@ -10,7 +10,6 @@ type GradientType = 'front' | 'back' | 'border';
 import { updateCustomPresetsUI, loadPreset, saveCurrentAsPreset, importPreset, exportPreset } from '../../features/presets/presets';
 import { setMessage } from '../../shared/utils';
 import { setupHarmonyControls } from '../../features/ai/harmony';
-import { setupGeminiApiControls, generateImage } from '../../features/ai/gemini-api';
 import { downloadIcon } from '../../features/export/download';
 import { exportToSvg } from '../../features/export/svg-export';
 import { downloadGif } from '../../features/export/animation';
@@ -24,13 +23,11 @@ import {
   removePressAnimation,
   setupInputAnimations
 } from '../../ui/components/animations';
-import { setupFileHandling, updateAIColorsButtonState } from '../../ui/file-handling/file-handling';
+import { setupFileHandling } from '../../ui/file-handling/file-handling';
 import { renderEffectControls } from '../../ui/dom/dom-utils';
 import { eventManager } from './event-manager';
 import {
   randomizeColors,
-  suggestColorsFromImageButton,
-  suggestColorsFromPromptButton,
   resetToDefault,
   copySettings,
   pasteSettings,
@@ -162,7 +159,7 @@ function setupGradientPreviews() {
 }
 
 function setupInteractiveElementAnimations() {
-  const interactiveElements = document.querySelectorAll('.action-button, .preset-button, .gemini-button, .collapsible, .shape-tab, .effect-tab');
+  const interactiveElements = document.querySelectorAll('.action-button, .preset-button, .accent-button, .collapsible, .shape-tab, .effect-tab');
   interactiveElements.forEach(element => {
     const htmlElement = element as HTMLElement;
     htmlElement.classList.add('interactive-element');
@@ -271,128 +268,6 @@ export function setupPresetListeners() {
   eventManager.on('exportPresetButton', 'click', () => exportPreset());
 }
 
-export function setupLoadGenerateSplit() {
-  try {
-    const container = document.getElementById('loadGenerateSplit') as HTMLElement | null;
-    const primaryBtn = document.getElementById('splitPrimaryBtn') as HTMLButtonElement | null;
-    const toggleBtn = document.getElementById('splitToggleBtn') as HTMLButtonElement | null;
-    const primaryText = document.getElementById('splitPrimaryText') as HTMLElement | null;
-    const imageInputEl = document.getElementById('imageInput') as HTMLInputElement | null;
-
-    if (!container || !primaryBtn || !toggleBtn || !primaryText) return;
-
-    if (!container.dataset.mode) container.dataset.mode = 'load';
-
-    function setMode(mode: 'load' | 'generate') {
-      // @ts-ignore
-      container.dataset.mode = mode;
-      // @ts-ignore
-      primaryText.textContent = mode === 'load' ? 'Load Image' : 'Generate Image';
-      // @ts-ignore
-      toggleBtn.setAttribute('aria-pressed', String(mode === 'generate'));
-      // @ts-ignore
-      if (mode === 'generate') container.setAttribute('data-mode', 'generate');
-      // @ts-ignore
-      else container.setAttribute('data-mode', 'load');
-    }
-
-    eventManager.on(toggleBtn, 'click', (e: Event) => {
-      e.stopPropagation();
-      const newMode = container.dataset.mode === 'load' ? 'generate' : 'load';
-      setMode(newMode as 'load' | 'generate');
-    });
-
-    eventManager.on(primaryBtn, 'click', async (e: Event) => {
-      e.preventDefault();
-      const mode = (container.dataset.mode as 'load' | 'generate') || 'load';
-      if (mode === 'load') {
-        if (imageInputEl) {
-          imageInputEl.click();
-        } else {
-          setMessage('❌ File picker not available.', 'error');
-        }
-        return;
-      }
-
-      try {
-        const effectsCollapsible = document.querySelector('.settings-effects') as HTMLElement | null;
-        if (effectsCollapsible && !effectsCollapsible.classList.contains('active')) {
-          effectsCollapsible.click();
-        }
-
-        renderEffectControls('gemini-ai');
-
-        setTimeout(() => {
-          const prompt = document.getElementById('gemini-prompt-input') as HTMLInputElement | null;
-          if (prompt) prompt.focus();
-        }, 150);
-      } catch (err) {
-        console.error('Error opening Gemini UI', err);
-        setMessage('❌ Gemini generation not available. Make sure AI is enabled in settings.', 'error');
-      }
-    });
-
-    eventManager.on(container, 'keydown', (ev: Event) => {
-      const k = ev as KeyboardEvent;
-      if (k.key === 'Enter' || k.key === ' ') {
-        k.preventDefault();
-        primaryBtn.click();
-      }
-    });
-
-    setMode(container.dataset.mode === 'generate' ? 'generate' : 'load');
-  } catch (error) {
-    console.error('Failed to initialize Load/Generate split button', error);
-  }
-}
-
-export function setupGenerateButton() {
-  try {
-    const btn = document.getElementById('generateImageBtn');
-    if (!btn) return;
-
-    eventManager.on(btn, 'click', async (e: Event) => {
-      e.preventDefault();
-      const promptInput = document.getElementById('imageGenerationPrompt') as HTMLInputElement | null;
-      if (!promptInput) return;
-
-      setMessage('Generating image...', 'info');
-      try {
-        const prompt = promptInput.value.trim();
-        if (!prompt) {
-          setMessage('Please enter a prompt for image generation.', 'warning');
-          return;
-        }
-
-        const currentImageBase64 = getCanvasImageBase64();
-        const images = currentImageBase64 ? [currentImageBase64] : [];
-
-        const result = await generateImage(prompt, images);
-
-        if (result.images && result.images.length > 0) {
-          const generatedImageBase64 = result.images[0];
-          const img = new Image();
-          img.onload = () => {
-            stateManager.setLoadedImage(img, generatedImageBase64);
-            drawIcon();
-            setMessage('Image generated successfully!', 'success');
-          };
-          img.src = `data:image/png;base64,${generatedImageBase64}`;
-        } else if (result.texts && result.texts.length > 0) {
-          setMessage(`Generated text: ${result.texts[0]}`, 'info');
-        } else {
-          setMessage('No image or text generated.', 'warning');
-        }
-      } catch (err: any) {
-        console.error('Error generating image:', err);
-        setMessage(`❌ Error generating image: ${err.message}`, 'error');
-      }
-    });
-  } catch (error) {
-    console.error('Failed to set up Generate button', error);
-  }
-}
-
 export function setupEnhancedFeatures() {
   const exportSvgButton = document.getElementById('exportSvgButton');
   if (exportSvgButton) {
@@ -417,19 +292,6 @@ export function setupEnhancedFeatures() {
     });
   }
 
-  if (document.getElementById('suggestColorsFromImageButton')) {
-    eventManager.on('suggestColorsFromImageButton', 'click', async () => {
-      await suggestColorsFromImageButton();
-      animateMessageArea();
-    });
-  }
-
-  if (document.getElementById('suggestColorsFromPromptButton')) {
-    eventManager.on('suggestColorsFromPromptButton', 'click', async () => {
-        await suggestColorsFromPromptButton();
-        animateMessageArea();
-    });
-  }
 
   if (document.getElementById('resetToDefaultBtn')) {
     eventManager.on('resetToDefaultBtn', 'click', () => {
@@ -507,11 +369,8 @@ export function setupEnhancedFeatures() {
     });
   }
 
-  updateAIColorsButtonState();
 }
 
-// Re-expose this for main.ts or other consumers
-window.addEventListener('geminiApiKeyChanged', updateAIColorsButtonState);
 
 function updateCanvasSize() {
   const canvas = document.getElementById('outputCanvas');
@@ -707,14 +566,12 @@ export function initializeApp() {
   // Note: Shadow toggle is initialized by main.ts (initShadowToggle)
 
   setupHarmonyControls();
-  setupGeminiApiControls();
   drawIcon();
   initCollapsibleMenus();
   setupMaterialRipple();
   setupInteractiveElementAnimations();
   setupFormInputAnimations();
   setupFileHandling();
-  setupGenerateButton();
   setupControlListeners();
   setupPresetListeners();
   setupEnhancedFeatures();

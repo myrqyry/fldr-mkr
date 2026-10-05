@@ -1,6 +1,6 @@
 # 📁✨ Folder Icon Generator v2.0
 
-A sophisticated web-based folder icon generator with AI-powered color suggestions, multi-stop gradients, and comprehensive customization options.
+An expressive web-based folder icon generator with multi-stop gradients, tactile controls, image effects, overlays, and high-quality export.
 
 ![Folder Icon Generator](./docs/preview.png)
 
@@ -18,10 +18,10 @@ A sophisticated web-based folder icon generator with AI-powered color suggestion
 - **Image Transforms**: Scale, rotate, skew, and position your images with precision
 - **Visual Effects**: Apply blend modes, opacity, blur, brightness, contrast, and saturation adjustments
 
-### AI-Powered Features
-- **Gemini AI Integration**: Get intelligent color suggestions based on your uploaded image
-- **Color Harmony Tools**: Generate complementary, analogous, triadic, and monochromatic color schemes
-- **Smart Presets**: Professional color combinations designed for modern aesthetics
+### Color & Preset Tools
+- **Color Harmony Tools**: Generate complementary, analogous, triadic, and monochromatic color schemes locally
+- **Smart Presets**: Reusable color combinations for fast iteration
+- **Randomize Colors**: Quickly explore new palettes without an external service
 
 ### Professional Tools
 - **Custom Presets**: Save and manage your own color combinations
@@ -61,11 +61,6 @@ A sophisticated web-based folder icon generator with AI-powered color suggestion
 
 ### Advanced Features
 
-#### AI Color Suggestions
-1. Add your Gemini API key in Advanced Settings
-2. Upload an image
-3. Click "✨ AI Colors" for intelligent color recommendations
-
 #### Custom Presets
 1. Configure your desired settings
 2. Click "💾 Save Current" in the Presets section
@@ -91,7 +86,6 @@ folder-icon-generator-v2/
 │   │   ├── gradients.ts    # Gradient creation and management
 │   │   ├── shadow.ts       # Drop shadow system
 │   │   ├── harmony.ts      # Color harmony algorithms
-│   │   ├── gemini-api.ts   # AI integration
 │   │   ├── dom-elements.ts # DOM element references
 │   │   └── utils.ts        # Utility functions
 │   └── styles/             # CSS stylesheets
@@ -104,7 +98,6 @@ folder-icon-generator-v2/
 - **Frontend**: Vanilla TypeScript, Vite, HTML5 Canvas
 - **Styling**: Tailwind CSS utility classes, Custom CSS components
 - **Color System**: Catppuccin color palette
-- **AI Integration**: Google Gemini API
 - **Build System**: Vite
 
 ### Browser Requirements
@@ -134,17 +127,6 @@ npm run dev
 2. Import the new module in `src/main.ts`.
 3. Add corresponding CSS in the appropriate style file under `src/styles/`.
 4. Update state management in `src/js/state.ts` if needed.
-
-## 🤖 AI Features Setup
-
-### Gemini API Integration
-1. Get your free API key at [Google AI Studio](https://makersuite.google.com/app/apikey)
-2. Open the application
-3. Navigate to Advanced Settings
-4. Enter your API key and click "💾 Save Key"
-5. Test the connection with "🧪 Test Connection"
-
-**Note**: Your API key is stored locally in your browser and never transmitted to our servers.
 
 ## 📱 Mobile Support
 
@@ -190,7 +172,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## 🙏 Acknowledgments
 
 - **Catppuccin Color Palette**: Beautiful, consistent color scheme
-- **Google Gemini AI**: Intelligent color suggestion capabilities
 - **Tailwind CSS**: Utility-first CSS framework
 - **Inter Font Family**: Clean, readable typography
 
@@ -199,66 +180,3 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 **Made with ❤️ for creative developers and designers**
 
 *Transform your ordinary folders into beautiful, personalized icons!*
-
-## 🧪 Gemini proxy (local development)
-
-A lightweight Node proxy is included at `server/gemini-proxy.js` to keep your
-Gemini API key off the browser during development. This proxy accepts a JSON
-POST and forwards the request to the Gemini image generation endpoint, returning
-base64-encoded image data and any returned text.
-
-Quick start (local):
-
-1. Copy the example env and add your key:
-
-```bash
-cp .env.example .env
-# edit .env and set GEMINI_API_KEY
-```
-
-2. Install the minimal server deps and start the proxy:
-
-```bash
-npm install express dotenv
-node server/gemini-proxy.js
-```
-
-3. Example request (curl):
-
-```bash
-curl -s -X POST http://localhost:5174/api/gemini/generate \
-   -H "Content-Type: application/json" \
-   -d '{"prompt":"Create a kawaii sticker of a red panda wearing a tiny bamboo hat", "images": [] }' \
-   | jq .
-```
-
-Notes & security:
-- This proxy is intended for local development only. If you deploy it, protect
-   it with authentication and never expose your API key.
-- The repo intentionally does not commit `.env` files. Use `.env.example`.
-- You can adapt `server/gemini-proxy.js` to add limits, auth, or serverless
-   bindings (Vercel/Netlify) if needed.
-
-
-## ☁️ Deploying to Vercel (secure Gemini)
-
-In production, this app uses same-origin serverless API routes so your Gemini API key stays on the server and is never embedded in the client bundle.
-
-Endpoints (created under `api/gemini/...`):
-- `GET  /api/gemini/config` – returns `{ hasApiKey: boolean }`
-- `POST /api/gemini/generate`
-- `POST /api/gemini/colors/from-image`
-- `POST /api/gemini/colors/from-prompt`
-
-Setup in Vercel:
-1. In your Vercel project, add an Environment Variable:
-   - Key: `GEMINI_API_KEY`
-   - Value: your Gemini key
-   - Target: Production (and Preview if desired)
-2. Deploy. The frontend automatically uses same-origin `/api` on HTTPS.
-
-Notes:
-- Do NOT use `VITE_GEMINI_API_KEY` in production (that exposes the key to the browser).
-- On HTTPS, the app avoids `http://localhost:5174` to prevent mixed-content errors.
-- Large base64 uploads may hit serverless limits; consider client-side resizing or an upload flow if needed.
-

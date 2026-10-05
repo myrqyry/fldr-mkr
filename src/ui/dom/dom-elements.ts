@@ -21,16 +21,6 @@ export const downloadLink = document.getElementById('downloadLink') as HTMLAncho
 export const downloadGifButton = document.getElementById('downloadGifButton') as HTMLButtonElement | null;
 export const batchGenerateButton = document.getElementById('batchGenerateButton') as HTMLButtonElement | null;
 export const batchVariations = document.getElementById('batchVariations') as HTMLTextAreaElement | null;
-// AI/Gemini Controls
-export const suggestColorsFromImageButton = document.getElementById(
-  'suggestColorsFromImageButton'
-) as HTMLButtonElement | null;
-export const suggestColorsFromPromptButton = document.getElementById(
-    'suggestColorsFromPromptButton'
-) as HTMLButtonElement | null;
-export const colorPromptInput = document.getElementById(
-    'colorPromptInput'
-) as HTMLInputElement | null;
 // Preset Controls
 export const presetSelect = document.getElementById('presetSelect') as HTMLSelectElement | null;
 export const loadPresetButton = document.getElementById(

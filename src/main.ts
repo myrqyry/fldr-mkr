@@ -8,8 +8,6 @@ import { initShadowToggle, debugShadowControls } from './features/shadows/shadow
 import { initRangeProgress } from './ui/components/range-progress';
 import { initializeApp } from './core/events/listeners';
 import { logger } from './core/error-handling/logger';
-import './features/ai/harmony'; // Import for side effects if needed, or better, make it explicit
-import './features/ai/gemini-api'; // Import for side effects if needed
 import './styles/style.shortcuts.css'; // Import keyboard shortcuts styles
 
 /**

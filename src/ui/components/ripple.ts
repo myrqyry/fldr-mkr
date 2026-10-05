@@ -8,7 +8,7 @@ export function setupMaterialRipple() {
   const selectors = [
     '.action-button',
     '.preset-button',
-    '.gemini-button',
+    '.accent-button',
     '.collapsible',
     'button:not([disabled]):not(.no-ripple)',
   ];
