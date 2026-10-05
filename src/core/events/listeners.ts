@@ -390,17 +390,33 @@ function updateCanvasSize() {
     ({ width, height } = DEFAULT_CANVAS_SIZES.default);
   }
 
-  const rect = placeholder.getBoundingClientRect();
+  const wrapper = canvas.parentElement as HTMLElement | null;
+  const rect = wrapper?.getBoundingClientRect() ?? placeholder.getBoundingClientRect();
   const dpr = window.devicePixelRatio || 1;
 
-  const targetWidth = Math.floor(rect.width * dpr) || Math.floor(width * dpr);
-  const targetHeight = Math.floor(rect.height * dpr) || Math.floor(height * dpr);
+  // Keep the editor surface at the canonical 5:4 drawing aspect ratio.
+  // Measuring the full viewport-shaped wrapper directly made the bitmap itself
+  // wide/short, then CSS scaled it again, which visibly distorted the folder.
+  const aspect = 5 / 4;
+  const maxWidth = Math.max(1, rect.width || width);
+  const maxHeight = Math.max(1, rect.height || height);
+
+  let cssWidth = maxWidth;
+  let cssHeight = cssWidth / aspect;
+  if (cssHeight > maxHeight) {
+    cssHeight = maxHeight;
+    cssWidth = cssHeight * aspect;
+  }
+
+  cssWidth = Math.max(1, Math.floor(cssWidth));
+  cssHeight = Math.max(1, Math.floor(cssHeight));
+
+  const targetWidth = Math.floor(cssWidth * dpr);
+  const targetHeight = Math.floor(cssHeight * dpr);
 
   (canvas as HTMLCanvasElement).width = targetWidth;
   (canvas as HTMLCanvasElement).height = targetHeight;
 
-  const cssWidth = Math.floor(rect.width) || Math.floor(width);
-  const cssHeight = Math.floor(rect.height) || Math.floor(height);
   canvas.style.width = `${cssWidth}px`;
   canvas.style.height = `${cssHeight}px`;
 
