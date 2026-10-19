@@ -11,7 +11,7 @@ beforeEach(()=>{
     <button class="collapsible settings-advanced">Advanced</button>
     <div class="collapsible-content settings-advanced-content">
      <div id="themeSelectionSection" class="panel-section">
-       <select id="themeSelector"><option value="expressive">Expressive</option><option value="workbench">Workbench</option></select>
+       <select id="themeSelector"><option value="expressive">Expressive (Default)</option><option value="workbench">Workbench</option></select>
      </div>
      <div id="debugConsoleSection" class="panel-section">
        <div id="debugConsolePanel"><div id="debugOutput"></div></div>
@@ -33,6 +33,11 @@ describe('FLDR settings chrome',()=>{
    expect(document.querySelector('.settings-controls-topbar select')).toBe(select);
    expect(document.querySelector('.settings-diagnostics #debugConsolePanel')).toBe(logs);
    expect(select.closest('.settings-controls-topbar')).not.toBeNull();
+   expect(select.options[0]?.textContent).toBe('Expressive');
+   expect(select.title).toBe('Expressive');
+   select.value='workbench';
+   select.dispatchEvent(new Event('change', {bubbles:true}));
+   expect(select.title).toBe('Workbench');
    expect(document.querySelector<HTMLButtonElement>('#toggleDebugConsole')?.getAttribute('aria-expanded')).toBe('false');
    expect(document.querySelector<HTMLButtonElement>('#toggleDebugConsole')?.getAttribute('aria-label')).toBe('Toggle debug console');
  });

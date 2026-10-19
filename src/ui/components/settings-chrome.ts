@@ -25,6 +25,15 @@ export function initSettingsChrome(doc:Document=document):void {
 
   selector.classList.add('settings-theme-select');
   selector.setAttribute('aria-label','Interface theme');
+  // The old default suffix did not fit in the compact header. The value stays
+  // unchanged; native options and keyboard navigation are preserved.
+  const defaultTheme=selector.querySelector<HTMLOptionElement>('option[value="expressive"]');
+  if(defaultTheme?.textContent?.trim()==='Expressive (Default)') defaultTheme.textContent='Expressive';
+  const updateThemeHint=()=>{
+    selector.title=selector.selectedOptions[0]?.textContent?.trim()||'Interface theme';
+  };
+  selector.addEventListener('change',updateThemeHint);
+  updateThemeHint();
   const button=doc.createElement('button');
   button.id='toggleDebugConsole';
   button.className='settings-logs-toggle';

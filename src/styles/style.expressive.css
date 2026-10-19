@@ -605,6 +605,7 @@ body[data-theme='expressive'] .settings-scrollable-content.expressive-home .coll
 }
 
 body[data-theme='expressive'] .settings-scrollable-content.expressive-home .collapsible:hover {
+  z-index: 11 !important; /* baseline .collapsible uses 10; a growing tile must paint above later tiles */
   transform: translateY(-3px) scale(1.025) !important;
   border-color: color-mix(in srgb, var(--section-color) 70%, white 4%) !important;
   background:
@@ -613,6 +614,12 @@ body[data-theme='expressive'] .settings-scrollable-content.expressive-home .coll
       color-mix(in srgb, var(--section-color) 31%, var(--ex-panel-hi)),
       color-mix(in srgb, var(--section-color) 12%, var(--ex-panel))
     ) !important;
+}
+
+body[data-theme='expressive'] .settings-scrollable-content.expressive-home .collapsible:focus-visible {
+  z-index: 11 !important;
+  outline: 2px solid var(--section-color, var(--lavender)) !important;
+  outline-offset: 2px;
 }
 
 body[data-theme='expressive'] .settings-scrollable-content.expressive-home .collapsible:active {

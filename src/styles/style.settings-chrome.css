@@ -61,3 +61,55 @@
   .settings-appearance-controls {flex-basis:190px;}
   .settings-appearance-controls label {display:none;}
 }
+
+/* Native selects: one clear, non-moving affordance shared by theme, settings
+   and export. Preserve browser/OS popup behavior (keyboard, touch, a11y).
+   Older theme background shorthands erased the decorative dropdown arrow. */
+body[data-theme] :is(.settings-panel-compact, .action-buttons-container) select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='m3.25 5.75 4.75 4.5 4.75-4.5' stroke='%23b7c6df' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-position: right 8px center !important;
+  background-size: 13px 13px !important;
+  background-repeat: no-repeat !important;
+  padding-right: 27px !important;
+  text-overflow: ellipsis;
+  transform: none !important;
+  box-shadow: none !important;
+  transition: border-color 140ms ease, background-color 140ms ease !important;
+}
+body[data-theme] :is(.settings-panel-compact, .action-buttons-container) select:hover {
+  transform: none !important;
+  border-color: var(--range-accent, var(--blue)) !important;
+}
+body[data-theme] :is(.settings-panel-compact, .action-buttons-container) select:focus-visible {
+  outline: 2px solid var(--range-accent, var(--blue)) !important;
+  outline-offset: 1px !important;
+}
+body[data-theme] .settings-panel-compact .collapsible-content select {
+  min-width: 0;
+  border-radius: 9px !important;
+}
+body[data-theme='expressive'] .settings-panel-compact
+  .settings-scrollable-content.expressive-focused select {
+  min-height: 33px !important;
+  border-radius: 9px !important;
+}
+body[data-theme] .action-buttons-container .format-selector {
+  min-width: 68px !important;
+}
+body[data-theme] .action-buttons-container .size-selector {
+  min-width: 90px !important;
+}
+
+/* Controls in settings never expand outside their hit rectangle. That previously
+   made neighboring rows paint over hovered buttons in scrolled/card regions.
+   Keep the outer action rail's separate motion treatment. */
+body[data-theme] .settings-panel-compact button:not(.collapsible):is(:hover,:focus-visible):not(:disabled) {
+  position: relative;
+  z-index: 3 !important;
+  transform: none !important;
+}
+body[data-theme] .settings-panel-compact button:not(.collapsible):active:not(:disabled) {
+  transform: none !important;
+}
