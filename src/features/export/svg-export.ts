@@ -1,6 +1,7 @@
 // src/js/svg-export.ts
 
 import { FolderIconSettings, stateManager } from '../../core/state/state-manager';
+import { embedGoogleFontCss, effectiveTextFont, normalizeGoogleFontFamily } from '../text-overlay/google-font-picker';
 import { shapeRegistry } from '../shapes/shapes';
 
 /**
@@ -140,15 +141,19 @@ function createDropShadowFilter(settings: FolderIconSettings): string {
  * @param {FolderIconSettings} currentSettings - The current icon settings.
  * @returns {string} The generated SVG string.
  */
-export function exportToSvg(currentSettings: FolderIconSettings): string {
+const escapeXml = (value:string):string => value.replace(/&/g,'&amp;')
+  .replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+
+/** Generate a standalone SVG. Optional CSS must already contain embedded font bytes. */
+export function exportToSvg(currentSettings: FolderIconSettings, embeddedFontCss = '', size = 512): string {
     const selectedShape = shapeRegistry.get(currentSettings.currentShapeId);
     if (!selectedShape) {
         console.error(`Shape with id "${currentSettings.currentShapeId}" not found.`);
         return '';
     }
 
-    const canvasWidth = 512;
-    const canvasHeight = 512;
+    const canvasWidth = size;
+    const canvasHeight = size;
 
     const maxShadowEffect = currentSettings.dropShadowEnabled ?
         currentSettings.shadowBlur + Math.max(Math.abs(currentSettings.shadowOffsetX), Math.abs(currentSettings.shadowOffsetY)) :
@@ -233,7 +238,7 @@ opacity="${currentSettings.currentImageOpacity}"
 <text
   x="${x}"
   y="${y}"
-  font-family="${currentSettings.textOverlayFont}"
+  font-family="${escapeXml(effectiveTextFont(currentSettings))}"
   font-size="${currentSettings.textOverlaySize}"
   font-weight="${fontWeight}"
   font-style="${fontStyle}"
@@ -245,7 +250,7 @@ opacity="${currentSettings.currentImageOpacity}"
   style="${textShadow}"
   ${stroke}
 >
-  ${currentSettings.textOverlayContent}
+  ${escapeXml(currentSettings.textOverlayContent)}
 </text>
 `;
     }
@@ -308,6 +313,7 @@ ${backGradient}
 ${frontGradient}
 ${borderGradient}
 ${shadowFilter}
+${embeddedFontCss ? `<style>${embeddedFontCss}</style>` : ''}
 </defs>
   <g transform="translate(${translateX}, ${translateY})" ${mainGroupFilter}>
     ${backPathData ? `<path d="${backPathData}" fill="url(#${backGradientId})"/>` : ''}
@@ -322,4 +328,16 @@ ${shadowFilter}
     `;
 
     return svgString.trim();
+}
+/** Google Fonts require real font data in the export, not just a family name.
+ * Fail closed if the chosen font cannot be downloaded or embedded.
+ */
+export async function exportToSvgWithFonts(
+  settings:FolderIconSettings, fetcher:typeof fetch=fetch, size=512,
+):Promise<string> {
+  const family=normalizeGoogleFontFamily(settings.textOverlayGoogleFont);
+  if (!settings.textOverlayEnabled || !settings.textOverlayContent || !family)
+    return exportToSvg(settings,'',size);
+  const css=await embedGoogleFontCss(family,settings.textOverlayContent,fetcher);
+  return exportToSvg(settings,css,size);
 }

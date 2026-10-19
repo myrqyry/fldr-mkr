@@ -1,0 +1,38 @@
+/* Overlay Kit's search/specimen interaction, adapted to FLDR color tokens. */
+.fldr-google-font-holder {margin-top:10px;min-width:0}
+/* The expressive accordion header has a higher stacking layer and can overlap
+   scrolled controls. Keep its open body above the header for accurate hit tests. */
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .settings-overlays-content.expanded:has(.fldr-font-picker) {
+  position:relative !important;
+  z-index:21 !important;
+}
+.fldr-font-picker {display:grid;gap:7px;min-width:0}
+.fldr-font-filters {display:grid;grid-template-columns:minmax(0,1fr) minmax(88px,106px);gap:6px}
+.fldr-font-filters input,.fldr-font-filters select {
+  width:100%;min-width:0;padding:8px 9px;border-radius:6px;
+  background:var(--surface0);border:1px solid var(--surface1);
+  color:var(--text);font:inherit;font-size:12px;
+}
+.fldr-font-filters input:focus-visible,.fldr-font-filters select:focus-visible,
+.fldr-font-result:focus-visible {outline:2px solid var(--lavender);outline-offset:1px}
+.fldr-font-results {max-height:174px;overflow-y:auto;overscroll-behavior:contain;
+  background:var(--mantle);border:1px solid var(--surface1);border-radius:7px;
+  scrollbar-width:thin}
+.fldr-font-results[hidden] {display:none}
+.fldr-font-result {width:100%;padding:7px 9px;border:0;border-bottom:1px solid var(--surface1);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:transparent;color:var(--text);font-size:12px;text-align:left;cursor:pointer}
+.fldr-font-result:hover,.fldr-font-result[aria-selected="true"],.fldr-font-result:focus-visible {
+  background:var(--surface0)}
+.fldr-font-result small {color:var(--subtext0);font-size:10px;white-space:nowrap}
+.fldr-font-status,.fldr-font-hint {font-size:10px;color:var(--subtext0);min-height:1.2em}
+.fldr-font-hint {line-height:1.4;margin:0}
+.fldr-font-selection {display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px}
+.fldr-font-selection span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+.fldr-font-selection button {border:1px solid var(--surface1);background:var(--surface0);
+  padding:5px 8px;color:var(--text);font-size:11px;border-radius:6px;cursor:pointer}
+.fldr-font-selection button[hidden] {display:none}
+.fldr-font-picker .font-specimen {border:1px solid var(--surface1);border-radius:6px;
+  background:var(--mantle);color:var(--text);font-size:22px;line-height:1.35;
+  min-height:54px;padding:10px;overflow-wrap:anywhere}

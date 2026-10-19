@@ -9,6 +9,7 @@ An expressive web-based folder icon generator with multi-stop gradients, tactile
 ### Core Functionality
 - **Drag & Drop Interface**: Simply drag and drop images to generate custom folder icons
 - **Real-time Preview**: See your icon update in real-time as you adjust settings
+- **Google Fonts in text overlays**: Search 1,950 bundled font-family names by category, preview your choice, preserve the existing installed-font selector as fallback, and persist your selected font. Fonts load on demand from Google Fonts; the catalog itself works offline. PNG/WebP/ICO use the loaded Canvas face, while SVG export embeds the selected font data in the file (and refuses to silently substitute if that download fails). The SVG export is a vector reconstruction and may not exactly reproduce every Canvas-only effect. Font licensing and attribution remain relevant when redistributing exported files.
 - **Multiple Export Sizes**: Download icons in 256px, 512px, 1024px, or 2048px resolutions
 - **High-Quality Output**: Canvas-based rendering for crisp, professional results
 

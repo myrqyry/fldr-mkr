@@ -1,7 +1,8 @@
 import { animateCanvasIn } from '../../ui/dom/dom-utils';
 import { canvas, downloadLink, downloadSize, downloadFormat } from '../../ui/dom/dom-elements';
 import { setMessage } from '../../shared/utils';
-import { settings } from '../../core/state/state-manager';
+import { stateManager } from '../../core/state/state-manager';
+import { exportToSvgWithFonts } from './svg-export';
 
 const DEFAULT_DOWNLOAD_SIZE = 512;
 const SUPER_SCALE_FACTOR = 2;
@@ -13,7 +14,7 @@ const ICO_SIZE = 256;
  * It checks for the existence of the canvas and its content, then delegates
  * the download to a specific function based on the selected format (PNG, WebP, SVG, ICO).
  */
-export function downloadIcon(): void {
+export async function downloadIcon(): Promise<void> {
   animateCanvasIn();
 
   if (!canvas || !downloadLink) {
@@ -55,7 +56,7 @@ export function downloadIcon(): void {
         downloadAsWebP(canvas, downloadLink, baseSize);
         break;
       case 'svg':
-        downloadAsSVG(downloadLink, baseSize);
+        await downloadAsSVG(downloadLink, baseSize);
         break;
       case 'ico':
         downloadAsICO(canvas, downloadLink);
@@ -65,7 +66,12 @@ export function downloadIcon(): void {
     }
   } catch (error) {
     console.error('Download error:', error);
-    setMessage('❌ Failed to download icon.', 'error');
+    const selected = stateManager.getState().settings;
+    const unavailableFont = formatValue === 'svg' && selected.textOverlayEnabled
+      && selected.textOverlayGoogleFont;
+    setMessage(unavailableFont
+      ? '❌ Could not embed the selected Google Font. SVG was not downloaded.'
+      : '❌ Failed to download icon.', 'error');
   } finally {
     if (downloadButton) (downloadButton as HTMLButtonElement).disabled = false;
     if (downloadSpinner) downloadSpinner.style.display = 'none';
@@ -195,8 +201,8 @@ function downloadAsICO(sourceCanvas: HTMLCanvasElement, link: HTMLAnchorElement)
  * @param {HTMLAnchorElement} link - The anchor element to trigger the download.
  * @param {number} baseSize - The target size for the SVG's width and height.
  */
-function downloadAsSVG(link: HTMLAnchorElement, baseSize: number): void {
-  const svgContent = generateFolderIconSVG(baseSize, baseSize);
+async function downloadAsSVG(link: HTMLAnchorElement, baseSize: number): Promise<void> {
+  const svgContent = await exportToSvgWithFonts(stateManager.getState().settings, fetch, baseSize);
   const svgBlob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
   triggerBlobDownload(svgBlob, link, `folder-icon-${baseSize}.svg`);
   setMessage(`✅ Icon downloaded as ${baseSize}px SVG!`, 'success');
@@ -306,48 +312,6 @@ function triggerBlobDownload(blob: Blob, link: HTMLAnchorElement, filename: stri
   link.download = filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 100);
-}
-
-/**
- * Generates an SVG string representation of the folder icon.
- * This is a simplified representation and may not capture all visual details
- * from the canvas version, but provides a scalable vector alternative.
- * @param {number} width - The width of the SVG.
- * @param {number} height - The height of the SVG.
- * @returns {string} The SVG content as a string.
- */
-function generateFolderIconSVG(width: number, height: number): string {
-  const border = settings.borderWidth;
-  const corner = settings.cornerRadius;
-  const tabW = settings.dynamicTabWidth;
-  const tabO = settings.dynamicTabOffset;
-  const tabH = 45;
-  const frontY = settings.frontPartOffsetY;
-  const gradIdFront = 'frontGrad';
-  const gradIdBack = 'backGrad';
-  const gradIdBorder = 'borderGrad';
-
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-  <defs>
-    <linearGradient id="${gradIdBack}" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="${settings.backGradientStops[0]}"/>
-      <stop offset="100%" stop-color="${settings.backGradientStops[settings.backGradientStops.length - 1]}"/>
-    </linearGradient>
-    <linearGradient id="${gradIdFront}" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="${settings.frontGradientStops[0]}"/>
-      <stop offset="100%" stop-color="${settings.frontGradientStops[settings.frontGradientStops.length - 1]}"/>
-    </linearGradient>
-    <linearGradient id="${gradIdBorder}" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="${settings.borderGradientStops[0]}"/>
-      <stop offset="100%" stop-color="${settings.borderGradientStops[settings.borderGradientStops.length - 1]}"/>
-    </linearGradient>
-  </defs>
-  <rect x="5" y="5" width="${width - 10}" height="${height - 10}" rx="${corner}" fill="url(#${gradIdBack})"/>
-  <rect x="0" y="${frontY}" width="${width}" height="${height - frontY}" rx="${corner}" fill="url(#${gradIdFront})"/>
-  <rect x="${tabO}" y="${frontY - tabH}" width="${tabW}" height="${tabH + corner}" rx="${Math.floor(corner / 2)}" fill="url(#${gradIdFront})"/>
-  <rect x="0" y="${frontY}" width="${width}" height="${height - frontY}" rx="${corner}" fill="none" stroke="url(#${gradIdBorder})" stroke-width="${border}"/>
-</svg>`;
 }
 
 /**

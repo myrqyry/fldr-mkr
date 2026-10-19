@@ -50,6 +50,7 @@ export interface FolderIconSettings {
   textOverlayEnabled: boolean;
   textOverlayContent: string;
   textOverlayFont: string;
+  textOverlayGoogleFont: string;
   textOverlaySize: number;
   textOverlayColor: string;
   textOverlayX: number;
@@ -137,6 +138,7 @@ export const defaultSettings: FolderIconSettings = {
   textOverlayEnabled: false,
   textOverlayContent: 'Folder',
   textOverlayFont: 'Inter, sans-serif',
+  textOverlayGoogleFont: '',
   textOverlaySize: 48,
   textOverlayColor: '#ffffff',
   textOverlayX: 50,

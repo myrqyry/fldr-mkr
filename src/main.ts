@@ -8,6 +8,7 @@ import { initShadowToggle, debugShadowControls } from './features/shadows/shadow
 import { initRangeProgress } from './ui/components/range-progress';
 import { initializeApp } from './core/events/listeners';
 import { logger } from './core/error-handling/logger';
+import './styles/style.font-picker.css';
 import './styles/style.shortcuts.css'; // Import keyboard shortcuts styles
 
 /**

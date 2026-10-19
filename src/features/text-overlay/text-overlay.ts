@@ -1,5 +1,6 @@
 // Text Overlay System
 import { stateManager } from '../../core/state/state-manager';
+import { activateGoogleFont, createFontPicker, effectiveTextFont, listBundledGoogleFonts } from './google-font-picker';
 import { drawIcon, debouncedDrawIcon } from '../../core/canvas/drawing';
 import { eventManager } from '../../core/events/event-manager';
 
@@ -250,6 +251,40 @@ export function initTextOverlay(): void {
     }
   }
 
+  // Preserve the existing installed-font selector as the fallback. Google
+  // fonts are optional and do not silently replace a user's system selection.
+  if (textFont && textFont.parentElement) {
+    const holder = document.createElement('div');
+    holder.className = 'fldr-google-font-holder';
+    const title = document.createElement('label');
+    title.textContent = 'Google Fonts · optional';
+    title.className = 'block text-xs font-medium text-[var(--subtext1)] mb-1';
+    const picker = createFontPicker({
+      listFamilies: listBundledGoogleFonts,
+      activateFamily: activateGoogleFont,
+      selectedFamily: settings.textOverlayGoogleFont,
+      onSelect(family) {
+        stateManager.updateSettings({textOverlayGoogleFont:family});
+        drawIcon();
+      },
+    });
+    const hint=document.createElement('p');
+    hint.className='fldr-font-hint';
+    hint.textContent='Browse fonts locally; selected faces download on demand and embed in SVG.';
+    holder.append(title,picker.element,hint);
+    textFont.parentElement.after(holder);
+    // Load saved typography on startup, and redraw only after the font is ready.
+    if (settings.textOverlayGoogleFont) {
+      void activateGoogleFont(settings.textOverlayGoogleFont)
+        .then(() => drawIcon())
+        .catch(() => {
+          const message = picker.element.querySelector<HTMLElement>('[role=status]');
+          if (message) message.textContent = 'Saved Google Font unavailable; showing system fallback';
+        });
+    }
+    window.addEventListener('beforeunload', () => picker.dispose(), {once:true});
+  }
+
   // Initialize values from state
   textToggle.checked = settings.textOverlayEnabled;
   if (textControls) {
@@ -455,7 +490,7 @@ export function drawTextOverlay(ctx: CanvasRenderingContext2D, width: number, he
   // Set font
   const fontWeight = settings.textOverlayBold ? 'bold' : 'normal';
   const fontStyle = settings.textOverlayItalic ? 'italic' : 'normal';
-  ctx.font = `${fontStyle} ${fontWeight} ${settings.textOverlaySize}px ${settings.textOverlayFont}`;
+  ctx.font = `${fontStyle} ${fontWeight} ${settings.textOverlaySize}px ${effectiveTextFont(settings)}`;
   ctx.textAlign = settings.textOverlayAlign as CanvasTextAlign;
   ctx.textBaseline = settings.textOverlayBaseline as CanvasTextBaseline;
 
