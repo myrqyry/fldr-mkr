@@ -1,0 +1,63 @@
+/* Theme choice stays visible; diagnostics are an optional utility, not a category.
+   Keep the settings header narrow and use the same project colors. */
+.settings-controls-topbar {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:7px;min-width:0;width:100%;
+  position:relative;z-index:60;
+}
+.settings-controls-topbar .settings-heading {
+  flex:0 0 94px;min-width:94px;max-width:94px;
+  height:auto !important;min-height:34px !important;
+  margin:0 !important;padding:0 !important;border:0 !important;
+  background:none !important;box-shadow:none !important;
+}
+.settings-controls-topbar .settings-heading::before {content:none !important;}
+.settings-controls-topbar .settings-heading .settings-kicker {
+  font-size:18px !important;white-space:nowrap;
+}
+.settings-controls-topbar .settings-heading .settings-title {display:none !important;}
+.settings-appearance-controls {
+  display:flex;align-items:center;gap:5px;min-width:0;flex:0 1 250px;
+}
+.settings-appearance-controls label {
+  flex:0 0 auto;font-size:11px;color:var(--subtext0);
+}
+.settings-appearance-controls .settings-theme-select {
+  flex:1 1 auto;min-width:0;width:0;max-width:185px;
+  height:30px;min-height:30px;padding:3px 20px 3px 7px;
+  font-size:12px;border-radius:8px;cursor:pointer;
+}
+.settings-logs-toggle {
+  flex:0 0 auto;min-height:30px;height:30px;
+  padding:3px 8px;border-radius:8px;
+  font-size:11px;white-space:nowrap;
+  background:var(--surface0);color:var(--text);
+  border:1px solid var(--surface2);
+}
+.settings-logs-toggle[aria-pressed='true'] {
+  border-color:var(--lavender);
+  background:var(--surface1);
+}
+.settings-logs-toggle:focus-visible,
+.settings-theme-select:focus-visible {
+  outline:2px solid var(--lavender);outline-offset:2px;
+}
+.settings-panel-compact { position:relative; }
+.settings-diagnostics {
+  position:absolute;z-index:80;
+  top:calc(100% + 5px);left:0;right:0;
+  max-height:min(220px,45dvh);overflow:auto;
+  border:1px solid var(--surface2);
+  border-radius:10px;
+  background:var(--mantle);
+  box-shadow:0 12px 22px rgba(0,0,0,.32);
+}
+.settings-diagnostics[hidden] { display:none !important; }
+.settings-diagnostics .debug-console-panel {
+  margin:0 !important;border:0 !important;border-radius:8px !important;
+  box-shadow:none !important;max-height:200px !important;
+}
+@media (max-width:460px) {
+  .settings-appearance-controls {flex-basis:190px;}
+  .settings-appearance-controls label {display:none;}
+}

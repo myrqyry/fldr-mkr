@@ -10,8 +10,9 @@ const THEME_STORAGE_KEY = 'folder-icon-generator-theme';
  */
 export function initTheme(): void {
   const storedTheme = localStorage.getItem(THEME_STORAGE_KEY);
-  const savedTheme = !storedTheme || storedTheme === 'workbench' ? 'expressive' : storedTheme;
-  if (storedTheme === 'workbench') localStorage.setItem(THEME_STORAGE_KEY, savedTheme);
+  const savedTheme = storedTheme &&
+    (!themeSelector || Array.from(themeSelector.options).some(option => option.value === storedTheme))
+      ? storedTheme : 'expressive';
   applyTheme(savedTheme, false);
 
   // Set up theme selector from central DOM elements

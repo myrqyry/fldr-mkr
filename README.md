@@ -28,7 +28,8 @@ An expressive web-based folder icon generator with multi-stop gradients, tactile
 - **Custom Presets**: Save and manage your own color combinations
 - **Settings Export/Import**: Share configurations via clipboard
 - **Drop Shadow System**: Add realistic shadows with customizable parameters
-- **Responsive Design**: Settings categories retain their eight-tile home navigation; within Shape, Colors, Image, Effects, Overlays, and Advanced, a compact Jump To selector finds subsection controls without a long manual scroll. Mobile focused settings fit the viewport with a Back path to the workspace.
+- **Responsive Design**: The seven-category settings home keeps its focused-workspace navigation. Shape, Colors, Image, Effects, and Overlays provide a compact Jump To selector for long subsections; the mobile focused workspace fits the viewport with Back to the same home.
+- **Always-accessible presentation**: Layout/theme selection lives directly beside Controls instead of inside a separate Advanced category. The last chosen presentation, including Workbench, is restored after reload. A compact Logs toggle exposes diagnostics without removing the tool and also remembers whether it was open.
 - **Dense focused controls**: Gradient Angle, Spread, and Y Offset use compact horizontal label/slider/value rows; swatches, previews and shape sliders no longer waste an entire line apiece. The expressive settings hover states use contained highlights rather than scaling/translation into neighboring controls. Chrome validation at 1366×900, 420×1050, and 390×844 found nine visible gradient sliders, working color-stop add/remove and value updates, and no sideways scrolling; other themes keep their existing styling.
 
 ## 🚀 Quick Start

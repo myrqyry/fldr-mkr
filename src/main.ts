@@ -1,6 +1,7 @@
 // src/main.ts - Refactored with explicit initialization orchestration
 import './features/shapes/shapes'; // Ensure shape registry is populated first!
 import { initTheme } from './features/theme/theme';
+import { initSettingsChrome } from './ui/components/settings-chrome';
 import { initTextOverlay } from './features/text-overlay/text-overlay';
 import { initBadge } from './features/badges/badge';
 import { populateEffectGrids } from './ui/dom/dom-utils';
@@ -11,6 +12,7 @@ import { logger } from './core/error-handling/logger';
 import './styles/style.font-picker.css';
 import './styles/style.settings-navigation.css';
 import './styles/style.settings-density.css';
+import './styles/style.settings-chrome.css';
 import './styles/style.shortcuts.css'; // Import keyboard shortcuts styles
 
 /**
@@ -30,6 +32,7 @@ class AppInitializer {
   private registerInitSteps(): void {
     // Register initialization steps in dependency order
     this.addStep('Theme System', initTheme, true);
+    this.addStep('Settings Chrome', initSettingsChrome, true);
     this.addStep('Effect Grids', populateEffectGrids, false);
     this.addStep('Text Overlay', initTextOverlay, false);
     this.addStep('Badge System', initBadge, false);
