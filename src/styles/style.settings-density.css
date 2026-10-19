@@ -1,0 +1,197 @@
+/* Actual control-density pass: scoped to the expressive focused workspace.
+ * Preserve existing control IDs, event bindings, color previews and local styling.
+ * Geometry is compact without shrinking pointer targets below useful dimensions. */
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .collapsible-content.expanded {
+  padding: 7px !important;
+}
+
+/* Spend height on controls, not repeated borders/padding. */
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .panel-section {
+  position: relative;
+  margin: 0 0 4px !important;
+  padding: 6px !important;
+  border-radius: 9px !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.035) !important;
+  transform: none !important;
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .panel-section:hover,
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .panel-section:focus-within {
+  z-index: 2;
+  border-color: color-mix(in srgb,var(--range-accent) 45%,var(--surface1)) !important;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--range-accent) 24%,transparent) !important;
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .collapsible-content .panel-header {
+  min-height: 29px !important;
+  height: auto !important;
+  padding: 4px 8px !important;
+  margin: 0 0 4px !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+  font-size: 13px !important;
+  line-height: 19px !important;
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .collapsible-content .panel-header span:first-child {font-size:15px !important}
+
+/* Three compact full-width rows, each with label, real slider, and live value.
+ * The old 3-column utility layout stacked all three parts vertically. */
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .settings-colors-content > .panel-section:nth-of-type(-n+3) > .grid.grid-cols-3 {
+  display: grid !important;
+  grid-template-columns: minmax(0,1fr) !important;
+  gap: 0 !important;
+  margin: 1px 0 0 !important;
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .settings-colors-content > .panel-section:nth-of-type(-n+3) > .grid.grid-cols-3 > div {
+  display: grid !important;
+  grid-template-columns: 52px minmax(0,1fr) 45px;
+  gap: 7px;
+  align-items: center;
+  min-height: 31px;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .settings-colors-content > .panel-section:nth-of-type(-n+3) > .grid.grid-cols-3 label {
+  margin: 0 !important;
+  line-height: 17px !important;
+  font-size: 12px !important;
+  white-space: nowrap;
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .settings-colors-content > .panel-section:nth-of-type(-n+3) > .grid.grid-cols-3 span {
+  justify-self: end;
+  text-align: right;
+  font-size: 12px !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .settings-colors-content .gradient-preview {
+  height: 20px !important; /* gradient-manager sets 40px inline; override deliberately */
+  min-height: 20px !important;
+  margin: 2px 0 4px !important;
+  border-radius: 5px !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+/* Retain large interactive hit areas while slimming the ornamental track. */
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused input[type='range'] {
+  display: block;
+  box-sizing: border-box;
+  width: 100% !important;
+  min-width: 0;
+  min-height: 30px !important;
+  height: 30px !important;
+  margin: 0 !important;
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  input[type='range']::-webkit-slider-runnable-track {height: 8px !important}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  input[type='range']::-webkit-slider-thumb {
+  width: 16px !important;
+  height: 16px !important;
+  margin-top: -4px !important;
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  input[type='range']::-moz-range-track {height: 8px !important}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  input[type='range']::-moz-range-progress {height: 8px !important}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  input[type='range']::-moz-range-thumb {width: 16px !important;height: 16px !important}
+
+/* The stop swatches occupy one short, visible tool row instead of a footer card. */
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .settings-colors-content [id$='GradientDynamicControls'] {margin: 2px 0 0 !important}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .settings-colors-content [id$='GradientDynamicControls'] > .flex {
+  margin: 0 !important;
+  gap: 5px !important;
+  min-height: 28px;
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .settings-colors-content [id$='GradientStopsContainer'] {
+  gap: 5px !important;
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .gradient-stop-group {margin:0 !important;transform:none !important;gap:2px}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .settings-colors-content input[type='color'] {
+  width: 27px !important;
+  height: 27px !important;
+  min-width: 27px !important;
+  padding: 1px !important;
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  [id$='GradientDynamicControls'] button {
+  min-height: 27px !important;
+  min-width: 27px !important;
+  width: 27px !important;
+  height: 27px !important;
+  padding: 4px !important;
+  margin: 0 !important;
+  border-radius: 6px !important;
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  [id$='GradientDynamicControls'] button svg {width:15px;height:15px}
+
+/* The shape rows already exist as a label/control grid. Prevent forced wraps
+ * from minimum column sizes which exceed the 350px docked workspace. */
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .control-grid > .advanced-control {
+  grid-template-columns: minmax(0,125px) minmax(0,1fr) !important;
+  gap: 8px !important;
+  min-height: 38px !important;
+  padding: 3px 6px !important;
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .control-grid > .advanced-control label {
+  margin: 0 !important;
+  font-size: 12px !important;
+  line-height: 16px !important;
+}
+
+/* Avoid moving controls into clipping/stacking boundaries on hover.
+ * Contained highlight and focus are visible without making rows taller.
+ * The scroll container still clips at its own viewport edge, as it should. */
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  :is(button:not(.collapsible),.gradient-preview,.gradient-stop-group,.advanced-control,.panel-section):hover {
+  transform: none !important;
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  button:not(.collapsible):hover:not(:disabled),
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  button:not(.collapsible):focus-visible {
+  position: relative;
+  z-index: 3;
+  filter: brightness(1.13);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--range-accent) 55%,transparent) !important;
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  button:not(.collapsible):active:not(:disabled) {
+  transform: none !important;
+  filter: brightness(.92);
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .settings-section-nav {min-height: 40px; padding: 3px 8px;margin-bottom:5px}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .settings-section-jump {height:32px !important; min-height:32px !important}
+
+/* Color inputs were still growing to 115% on hover inside 27px swatch rows.
+ * The input itself clips its contents; scale also slid beneath adjacent stops.
+ * Make the state legible through its own border instead. */
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  input[type='color']:is(:hover,:focus-visible) {
+  transform: none !important;
+  border-color: var(--range-accent, var(--lavender)) !important;
+  box-shadow: inset 0 0 0 1px var(--range-accent, var(--lavender)) !important;
+  outline-offset: 1px;
+}

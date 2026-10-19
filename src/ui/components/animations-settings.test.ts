@@ -9,5 +9,9 @@ describe('settings spatial navigation motion ownership',()=>{
    const action=document.createElement('button');
    action.className='action-button';
    expect(supportsDecorativeGSAPTransform(action)).toBe(true);
+   const settings=document.createElement('div');
+   settings.className='settings-scrollable-content';
+   settings.append(action);
+   expect(supportsDecorativeGSAPTransform(action)).toBe(false);
  });
 });

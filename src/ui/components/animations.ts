@@ -175,7 +175,8 @@ export function createRipple(e: PointerEvent) {
 /** Spatial category tiles use CSS hover and FLIP navigation; GSAP transforms
  * compete with those animations and can strand the focused header offscreen. */
 export function supportsDecorativeGSAPTransform(element: HTMLElement): boolean {
-  return !element.classList.contains('collapsible');
+  return !element.classList.contains('collapsible') &&
+    !element.closest('.settings-scrollable-content');
 }
 
 /**
