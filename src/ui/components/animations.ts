@@ -1,7 +1,8 @@
 import { gsap } from 'gsap';
 import { COLLAPSE_DURATION, EXPAND_DURATION, RIPPLE_DURATION } from '../../shared/constants';
 
-const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const prefersReducedMotion = typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
  * Animates the expansion or collapse of a menu section.
@@ -169,6 +170,12 @@ export function createRipple(e: PointerEvent) {
       },
     }
   );
+}
+
+/** Spatial category tiles use CSS hover and FLIP navigation; GSAP transforms
+ * compete with those animations and can strand the focused header offscreen. */
+export function supportsDecorativeGSAPTransform(element: HTMLElement): boolean {
+  return !element.classList.contains('collapsible');
 }
 
 /**

@@ -21,7 +21,8 @@ import {
   removeHoverAnimation,
   applyPressAnimation,
   removePressAnimation,
-  setupInputAnimations
+  setupInputAnimations,
+  supportsDecorativeGSAPTransform,
 } from '../../ui/components/animations';
 import { setupFileHandling } from '../../ui/file-handling/file-handling';
 import { renderEffectControls } from '../../ui/dom/dom-utils';
@@ -159,9 +160,12 @@ function setupGradientPreviews() {
 }
 
 function setupInteractiveElementAnimations() {
+  // Collapsible category tiles already have their own CSS hover and spatial FLIP.
+  // The generic GSAP transform handlers fight that motion and strand headers.
   const interactiveElements = document.querySelectorAll('.action-button, .preset-button, .accent-button, .collapsible, .shape-tab, .effect-tab');
   interactiveElements.forEach(element => {
     const htmlElement = element as HTMLElement;
+    if (!supportsDecorativeGSAPTransform(htmlElement)) return;
     htmlElement.classList.add('interactive-element');
 
     eventManager.on(htmlElement, 'mouseenter', () => applyHoverAnimation(htmlElement));

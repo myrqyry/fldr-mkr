@@ -1,6 +1,7 @@
 import { logger } from '../../core/error-handling/logger';
 import { MAX_COLLAPSIBLE_ATTEMPTS, ATTEMPT_DELAY } from '../../shared/constants';
 import { animateExpandCollapse } from './animations';
+import { initSettingsSectionNavigation, settingsCategoryLabel } from './section-navigation';
 
 const EXPRESSIVE_THEME = 'expressive';
 
@@ -158,6 +159,8 @@ export function initCollapsibleMenus() {
     };
 
     collapsibles.forEach((coll, index) => {
+      const accessibleName = settingsCategoryLabel(coll);
+      if (accessibleName) coll.setAttribute('aria-label', accessibleName);
       coll.setAttribute('role', 'button');
       coll.setAttribute('tabindex', '0');
       coll.setAttribute('aria-expanded', 'false');
@@ -238,6 +241,7 @@ export function initCollapsibleMenus() {
       }
     });
 
+    if (settingsSurface) initSettingsSectionNavigation(settingsSurface);
     logger.log('✅ Collapsible menu initialization complete!');
   }
 

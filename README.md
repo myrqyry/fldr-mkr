@@ -28,7 +28,7 @@ An expressive web-based folder icon generator with multi-stop gradients, tactile
 - **Custom Presets**: Save and manage your own color combinations
 - **Settings Export/Import**: Share configurations via clipboard
 - **Drop Shadow System**: Add realistic shadows with customizable parameters
-- **Responsive Design**: Works perfectly on desktop and mobile devices
+- **Responsive Design**: Settings categories retain their eight-tile home navigation; within Shape, Colors, Image, Effects, Overlays, and Advanced, a compact Jump To selector finds subsection controls without a long manual scroll. Mobile focused settings fit the viewport with a Back path to the workspace.
 
 ## 🚀 Quick Start
 

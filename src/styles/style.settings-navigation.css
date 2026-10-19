@@ -1,0 +1,106 @@
+/* Focused workspace section index: a single native control, not another scroll strip.
+ * Preserves the eight-tile home and leaves workbench/legacy accordion untouched. */
+.settings-section-nav { display:none; }
+
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .collapsible-content.expanded:has(> .settings-section-nav) {
+  position:relative !important;
+  z-index:21 !important; /* Panel body stays interactive above the focused category header. */
+}
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .collapsible-content.expanded > .settings-section-nav {
+  position:sticky;
+  top:0;
+  z-index:14;
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center;
+  column-gap:9px;
+  width:100%;
+  min-height:48px;
+  margin:0 0 8px;
+  padding:6px 9px;
+  border:1px solid color-mix(in srgb,var(--range-accent, var(--lavender)) 36%,var(--ex-border));
+  border-radius:11px;
+  background:color-mix(in srgb,var(--ex-panel-hi) 92%,transparent);
+  box-shadow:0 5px 14px rgba(0,5,13,.28),inset 0 1px 0 rgba(255,255,255,.045);
+  backdrop-filter:blur(12px);
+}
+.settings-section-label {font-size:12px;font-weight:700;white-space:nowrap;color:var(--text)}
+.settings-section-jump {
+  width:100%;
+  height:35px;
+  padding:5px 8px;
+  font-family:inherit;
+  font-size:13px;
+  font-weight:640;
+  background:var(--surface0);
+  color:var(--text);
+  border:1px solid var(--surface2);
+  border-radius:8px;
+  min-width:0;
+  cursor:pointer;
+}
+.settings-section-jump:focus-visible {
+  outline:2px solid var(--range-accent, var(--lavender));
+  outline-offset:2px;
+}
+.settings-section-count {
+  color:var(--subtext0);
+  white-space:nowrap;
+  font-size:12px;
+  font-weight:650;
+  font-variant-numeric:tabular-nums;
+}
+/* Keep existing anchored subsection headings beneath the nav; don't allow a
+   scrolled sticky header to cover another subsection's controls. */
+body[data-theme='expressive'] .settings-scrollable-content.expressive-focused
+  .collapsible-content.expanded:has(> .settings-section-nav) .panel-header {
+  position:relative !important;
+  top:auto !important;
+  z-index:0 !important;
+}
+
+/* On narrow screens the stage and settings home can scroll normally. Focusing
+ * a settings tile opens a full-height workspace, not a panel cut off below the
+ * viewport. Back returns to the same home tile in the document. */
+@media (max-width:900px) {
+  body[data-theme='expressive'] {
+    height:auto !important;
+    min-height:100dvh !important;
+    overflow-y:auto !important;
+  }
+  body[data-theme='expressive'] .main-container {
+    height:auto !important;
+    max-height:none !important;
+    min-height:100dvh !important;
+  }
+  body[data-theme='expressive'] .settings-panel-compact:not(:has(.expressive-focused)) {
+    height:auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+  }
+  body[data-theme='expressive'] .settings-scrollable-content.expressive-home {
+    grid-template-rows:repeat(4,minmax(82px,1fr)) !important;
+    grid-auto-rows:minmax(82px,1fr) !important;
+    overflow:visible !important;
+  }
+  body[data-theme='expressive'] .settings-panel-compact:has(.expressive-focused) {
+    position:fixed !important;
+    inset:0 !important;
+    width:100vw !important;
+    height:100dvh !important;
+    max-height:100dvh !important;
+    margin:0 !important;
+    padding:12px !important;
+    z-index:95 !important;
+    border-radius:0 !important;
+    overflow:hidden !important;
+    background:var(--mantle);
+  }
+  body[data-theme='expressive'] .settings-scrollable-content.expressive-focused {
+    flex:1 1 auto !important;
+    height:auto !important;
+    min-height:0 !important;
+  }
+}
