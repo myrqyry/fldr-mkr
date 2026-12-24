@@ -1,18 +1,16 @@
 import { animateCanvasIn } from '../../ui/dom/dom-utils';
 import { canvas, downloadLink, downloadSize, downloadFormat } from '../../ui/dom/dom-elements';
 import { setMessage } from '../../shared/utils';
-import { stateManager } from '../../core/state/state-manager';
+import { stateManager, type AppState } from '../../core/state/state-manager';
+import { renderIcon } from '../../core/canvas/drawing-core';
 import { exportToSvgWithFonts } from './svg-export';
 
 const DEFAULT_DOWNLOAD_SIZE = 512;
-const SUPER_SCALE_FACTOR = 2;
 const ICO_SIZE = 256;
 
 /**
  * Initiates the icon download process.
- * This function serves as the main entry point for downloading the generated icon.
- * It checks for the existence of the canvas and its content, then delegates
- * the download to a specific function based on the selected format (PNG, WebP, SVG, ICO).
+ * Renders the icon natively at the requested export resolution.
  */
 export async function downloadIcon(): Promise<void> {
   animateCanvasIn();
@@ -46,27 +44,30 @@ export async function downloadIcon(): Promise<void> {
   const sizeValue = downloadSize?.value ?? DEFAULT_DOWNLOAD_SIZE.toString();
   const baseSize = parseInt(sizeValue, 10) || DEFAULT_DOWNLOAD_SIZE;
   const formatValue = downloadFormat?.value ?? 'png';
+  const state = stateManager.getState();
+  const aspect =
+    canvas.width > 0 && canvas.height > 0 ? canvas.width / canvas.height : 5 / 4;
 
   try {
     switch (formatValue) {
       case 'png':
-        downloadAsPNG(canvas, downloadLink, baseSize);
+        await downloadAsPNG(state, aspect, downloadLink, baseSize);
         break;
       case 'webp':
-        downloadAsWebP(canvas, downloadLink, baseSize);
+        await downloadAsWebP(state, aspect, downloadLink, baseSize);
         break;
       case 'svg':
         await downloadAsSVG(downloadLink, baseSize);
         break;
       case 'ico':
-        downloadAsICO(canvas, downloadLink);
+        await downloadAsICO(state, aspect, downloadLink);
         break;
       default:
         setMessage('❌ Unsupported download format selected.', 'error');
     }
   } catch (error) {
     console.error('Download error:', error);
-    const selected = stateManager.getState().settings;
+    const selected = state.settings;
     const unavailableFont = formatValue === 'svg' && selected.textOverlayEnabled
       && selected.textOverlayGoogleFont;
     setMessage(unavailableFont
@@ -79,127 +80,104 @@ export async function downloadIcon(): Promise<void> {
   }
 }
 
-/**
- * Handles the download process for PNG format.
- * It scales the canvas to the desired size, using a high-quality resizing
- * algorithm (super-scaling if necessary), and triggers the download.
- * @param {HTMLCanvasElement} sourceCanvas - The original canvas element with the icon.
- * @param {HTMLAnchorElement} link - The anchor element to trigger the download.
- * @param {number} baseSize - The target size (width or height) for the download.
- */
-function downloadAsPNG(
-  sourceCanvas: HTMLCanvasElement,
-  link: HTMLAnchorElement,
-  baseSize: number
-): void {
-  const { downloadWidth, downloadHeight } = getScaledDimensions(sourceCanvas, baseSize);
-  const downloadCanvas = document.createElement('canvas');
-  const scaleFactor = Math.max(
-    downloadWidth / sourceCanvas.width,
-    downloadHeight / sourceCanvas.height
-  );
-
-  if (scaleFactor <= 1) {
-    resizeCanvas(downloadCanvas, downloadWidth, downloadHeight, sourceCanvas);
-  } else {
-    superScaleAndResize(downloadCanvas, sourceCanvas, downloadWidth, downloadHeight, scaleFactor);
+function createRenderCanvas(
+  state: AppState,
+  width: number,
+  height: number
+): HTMLCanvasElement {
+  const exportCanvas = document.createElement('canvas');
+  exportCanvas.width = Math.max(1, Math.round(width));
+  exportCanvas.height = Math.max(1, Math.round(height));
+  const exportCtx = exportCanvas.getContext('2d');
+  if (!exportCtx) {
+    throw new Error('Failed to acquire export canvas context.');
   }
-
-  downloadCanvas.toBlob(
-    (blob) => {
-      if (!blob) {
-        setMessage('❌ Failed to generate download file.', 'error');
-        return;
-      }
-      triggerBlobDownload(blob, link, `folder-icon-${downloadWidth}x${downloadHeight}.png`);
-      setMessage(`✅ Icon downloaded as ${downloadWidth}x${downloadHeight} PNG!`, 'success');
-    },
-    'image/png',
-    1.0
-  );
+  renderIcon(exportCtx, exportCanvas.width, exportCanvas.height, state, {
+    clear: true,
+    dpr: 1,
+  });
+  return exportCanvas;
 }
 
-/**
- * Handles the download process for WebP format.
- * Similar to PNG download, it scales the canvas and triggers the download,
- * but encodes the image as WebP.
- * @param {HTMLCanvasElement} sourceCanvas - The original canvas element with the icon.
- * @param {HTMLAnchorElement} link - The anchor element to trigger the download.
- * @param {number} baseSize - The target size (width or height) for the download.
- */
-function downloadAsWebP(
+function canvasToBlob(
   sourceCanvas: HTMLCanvasElement,
-  link: HTMLAnchorElement,
-  baseSize: number
-): void {
-  const { downloadWidth, downloadHeight } = getScaledDimensions(sourceCanvas, baseSize);
-  const downloadCanvas = document.createElement('canvas');
-  const scaleFactor = Math.max(
-    downloadWidth / sourceCanvas.width,
-    downloadHeight / sourceCanvas.height
-  );
-
-  if (scaleFactor <= 1) {
-    resizeCanvas(downloadCanvas, downloadWidth, downloadHeight, sourceCanvas);
-  } else {
-    superScaleAndResize(downloadCanvas, sourceCanvas, downloadWidth, downloadHeight, scaleFactor);
-  }
-
-  downloadCanvas.toBlob(
-    (blob) => {
-      if (!blob) {
-        setMessage('❌ Failed to generate WebP file.', 'error');
-        return;
-      }
-      triggerBlobDownload(blob, link, `folder-icon-${downloadWidth}x${downloadHeight}.webp`);
-      setMessage(`✅ Icon downloaded as ${downloadWidth}x${downloadHeight} WebP!`, 'success');
-    },
-    'image/webp',
-    0.9
-  );
+  type: string,
+  quality: number
+): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    sourceCanvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error('Failed to generate download blob.'));
+          return;
+        }
+        resolve(blob);
+      },
+      type,
+      quality
+    );
+  });
 }
 
-/**
- * Handles the download process for ICO format.
- * It resizes the canvas to the standard ICO size (256x256), converts the
- * PNG data to an ICO file structure, and triggers the download.
- * @param {HTMLCanvasElement} sourceCanvas - The original canvas element with the icon.
- * @param {HTMLAnchorElement} link - The anchor element to trigger the download.
- */
-function downloadAsICO(sourceCanvas: HTMLCanvasElement, link: HTMLAnchorElement): void {
-  const downloadCanvas = document.createElement('canvas');
-  downloadCanvas.width = ICO_SIZE;
-  downloadCanvas.height = ICO_SIZE;
-  const downloadCtx = downloadCanvas.getContext('2d');
-  if (!downloadCtx) {
+async function downloadAsPNG(
+  state: AppState,
+  aspect: number,
+  link: HTMLAnchorElement,
+  baseSize: number
+): Promise<void> {
+  const { downloadWidth, downloadHeight } = getScaledDimensions(aspect, baseSize);
+  const exportCanvas = createRenderCanvas(state, downloadWidth, downloadHeight);
+  const blob = await canvasToBlob(exportCanvas, 'image/png', 1.0);
+  triggerBlobDownload(blob, link, `folder-icon-${downloadWidth}x${downloadHeight}.png`);
+  setMessage(`✅ Icon downloaded as ${downloadWidth}x${downloadHeight} PNG!`, 'success');
+}
+
+async function downloadAsWebP(
+  state: AppState,
+  aspect: number,
+  link: HTMLAnchorElement,
+  baseSize: number
+): Promise<void> {
+  const { downloadWidth, downloadHeight } = getScaledDimensions(aspect, baseSize);
+  const exportCanvas = createRenderCanvas(state, downloadWidth, downloadHeight);
+  const blob = await canvasToBlob(exportCanvas, 'image/webp', 0.9);
+  triggerBlobDownload(blob, link, `folder-icon-${downloadWidth}x${downloadHeight}.webp`);
+  setMessage(`✅ Icon downloaded as ${downloadWidth}x${downloadHeight} WebP!`, 'success');
+}
+
+async function downloadAsICO(
+  state: AppState,
+  aspect: number,
+  link: HTMLAnchorElement
+): Promise<void> {
+  const { downloadWidth, downloadHeight } = getScaledDimensions(aspect, ICO_SIZE);
+  const rendered = createRenderCanvas(state, downloadWidth, downloadHeight);
+
+  const icoCanvas = document.createElement('canvas');
+  icoCanvas.width = ICO_SIZE;
+  icoCanvas.height = ICO_SIZE;
+  const icoCtx = icoCanvas.getContext('2d');
+  if (!icoCtx) {
     setMessage('❌ Failed to prepare ICO export.', 'error');
     return;
   }
-  downloadCtx.imageSmoothingEnabled = true;
-  downloadCtx.imageSmoothingQuality = 'high';
-  downloadCtx.drawImage(sourceCanvas, 0, 0, ICO_SIZE, ICO_SIZE);
-  downloadCanvas.toBlob(
-    async (blob) => {
-      if (!blob) {
-        setMessage('❌ Failed to generate ICO file.', 'error');
-        return;
-      }
-      const arrayBuffer = await blob.arrayBuffer();
-      const icoBlob = pngToIco([new Uint8Array(arrayBuffer)]);
-      triggerBlobDownload(icoBlob, link, 'folder-icon.ico');
-      setMessage('✅ Icon downloaded as ICO!', 'success');
-    },
-    'image/png',
-    1.0
+  icoCtx.imageSmoothingEnabled = true;
+  icoCtx.imageSmoothingQuality = 'high';
+  icoCtx.drawImage(
+    rendered,
+    Math.round((ICO_SIZE - downloadWidth) / 2),
+    Math.round((ICO_SIZE - downloadHeight) / 2)
   );
+
+  const blob = await canvasToBlob(icoCanvas, 'image/png', 1.0);
+  const arrayBuffer = await blob.arrayBuffer();
+  const icoBlob = pngToIco([new Uint8Array(arrayBuffer)]);
+  triggerBlobDownload(icoBlob, link, 'folder-icon.ico');
+  setMessage('✅ Icon downloaded as ICO!', 'success');
 }
 
 /**
  * Handles the download process for SVG format.
- * It generates an SVG string representing the icon based on current settings
- * and triggers the download.
- * @param {HTMLAnchorElement} link - The anchor element to trigger the download.
- * @param {number} baseSize - The target size for the SVG's width and height.
  */
 async function downloadAsSVG(link: HTMLAnchorElement, baseSize: number): Promise<void> {
   const svgContent = await exportToSvgWithFonts(stateManager.getState().settings, fetch, baseSize);
@@ -210,102 +188,24 @@ async function downloadAsSVG(link: HTMLAnchorElement, baseSize: number): Promise
 
 /**
  * Calculates the final dimensions for a downloaded image while maintaining aspect ratio.
- * @param {HTMLCanvasElement} sourceCanvas - The source canvas to get the original aspect ratio from.
- * @param {number} baseSize - The target size for the longest edge of the image.
- * @returns {{downloadWidth: number, downloadHeight: number}} The calculated width and height.
  */
 function getScaledDimensions(
-  sourceCanvas: HTMLCanvasElement,
+  aspectRatio: number,
   baseSize: number
 ): { downloadWidth: number; downloadHeight: number } {
-  const aspectRatio = sourceCanvas.width / sourceCanvas.height;
-  if (aspectRatio >= 1) {
+  const safeAspect = aspectRatio > 0 && Number.isFinite(aspectRatio) ? aspectRatio : 5 / 4;
+  if (safeAspect >= 1) {
     return {
       downloadWidth: baseSize,
-      downloadHeight: Math.round(baseSize / aspectRatio),
+      downloadHeight: Math.max(1, Math.round(baseSize / safeAspect)),
     };
   }
   return {
     downloadHeight: baseSize,
-    downloadWidth: Math.round(baseSize * aspectRatio),
+    downloadWidth: Math.max(1, Math.round(baseSize * safeAspect)),
   };
 }
 
-/**
- * Resizes a canvas to a specific width and height and draws a source canvas onto it.
- * This is used for simple downscaling.
- * @param {HTMLCanvasElement} targetCanvas - The canvas to resize and draw into.
- * @param {number} width - The target width.
- * @param {number} height - The target height.
- * @param {HTMLCanvasElement} sourceCanvas - The canvas to draw from.
- */
-function resizeCanvas(
-  targetCanvas: HTMLCanvasElement,
-  width: number,
-  height: number,
-  sourceCanvas: HTMLCanvasElement
-): void {
-  targetCanvas.width = width;
-  targetCanvas.height = height;
-  const targetCtx = targetCanvas.getContext('2d');
-  if (!targetCtx) {
-    throw new Error('Failed to acquire canvas context while resizing.');
-  }
-  targetCtx.imageSmoothingEnabled = true;
-  targetCtx.imageSmoothingQuality = 'high';
-  targetCtx.drawImage(sourceCanvas, 0, 0, width, height);
-}
-
-/**
- * A high-quality image resizing function for upscaling.
- * It first scales the image up to a much larger size in a temporary canvas,
- * and then scales it down to the final target size. This two-step process
- * results in a smoother, higher-quality image than a direct upscale.
- * @param {HTMLCanvasElement} targetCanvas - The final canvas to draw the result to.
- * @param {HTMLCanvasElement} sourceCanvas - The original, smaller canvas.
- * @param {number} width - The final target width.
- * @param {number} height - The final target height.
- * @param {number} scaleFactor - The amount of upscaling required.
- */
-function superScaleAndResize(
-  targetCanvas: HTMLCanvasElement,
-  sourceCanvas: HTMLCanvasElement,
-  width: number,
-  height: number,
-  scaleFactor: number
-): void {
-  const superScale = Math.ceil(scaleFactor * SUPER_SCALE_FACTOR);
-  const superWidth = sourceCanvas.width * superScale;
-  const superHeight = sourceCanvas.height * superScale;
-  const superCanvas = document.createElement('canvas');
-  superCanvas.width = superWidth;
-  superCanvas.height = superHeight;
-  const superCtx = superCanvas.getContext('2d');
-  if (!superCtx) {
-    throw new Error('Failed to acquire superscale context.');
-  }
-  superCtx.imageSmoothingEnabled = true;
-  superCtx.imageSmoothingQuality = 'high';
-  superCtx.scale(superScale, superScale);
-  superCtx.drawImage(sourceCanvas, 0, 0);
-
-  targetCanvas.width = width;
-  targetCanvas.height = height;
-  const targetCtx = targetCanvas.getContext('2d');
-  if (!targetCtx) {
-    throw new Error('Failed to acquire target context after superscaling.');
-  }
-  targetCtx.imageSmoothingEnabled = true;
-  targetCtx.imageSmoothingQuality = 'high';
-  targetCtx.drawImage(superCanvas, 0, 0, width, height);
-}
-
-/**
- * Triggers a file download in the browser.
- * @param {Blob} blob - The Blob object containing the file data.
- * @param {HTMLAnchorElement} link - The anchor element to use for the download.
- * @param {string} filename - The desired filename for the downloaded file.
- */
 function triggerBlobDownload(blob: Blob, link: HTMLAnchorElement, filename: string): void {
   const url = URL.createObjectURL(blob);
   link.href = url;
@@ -316,9 +216,6 @@ function triggerBlobDownload(blob: Blob, link: HTMLAnchorElement, filename: stri
 
 /**
  * Converts a PNG buffer into a basic ICO file format.
- * This function creates the necessary headers for a single-image ICO file.
- * @param {Uint8Array[]} pngBuffers - An array containing the PNG data as a Uint8Array.
- * @returns {Blob} A Blob representing the ICO file.
  */
 function pngToIco(pngBuffers: Uint8Array[]): Blob {
   const png = pngBuffers[0];

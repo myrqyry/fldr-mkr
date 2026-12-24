@@ -3,6 +3,8 @@
  * @module state
  */
 
+import { sanitizeSettingsPatch } from './settings-schema';
+
 export interface FolderIconSettings {
   borderWidth: number;
   cornerRadius: number;
@@ -83,6 +85,12 @@ export interface FolderIconSettings {
   badgeShadowBlur: number;
   currentShapeId: string;
   shapeSettings: Record<string, any>;
+  effectSettings?: Record<string, Record<string, unknown>>;
+  activePreEffect?: string;
+  activePostEffect?: string;
+  spineWidth?: number;
+  flapHeight?: number;
+  showNotch?: boolean;
   [key: string]: any;
 }
 
@@ -178,6 +186,62 @@ const INTERNAL_HISTORY_LIMIT = 50;
 
 const cloneSettings = <T>(source: T): T => JSON.parse(JSON.stringify(source)) as T;
 
+const isDev = (() => {
+  try {
+    return Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
+  } catch {
+    return false;
+  }
+})();
+
+function deepFreeze<T>(value: T): T {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const key of Object.keys(value as Record<string, unknown>)) {
+      deepFreeze((value as Record<string, unknown>)[key]);
+    }
+  }
+  return value;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function clonePlainRecord<T>(record: T): T {
+  if (!isPlainObject(record)) return record;
+  const copy: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(record)) {
+    copy[key] = isPlainObject(value)
+      ? clonePlainRecord(value)
+      : Array.isArray(value)
+        ? [...value]
+        : value;
+  }
+  return copy as T;
+}
+
+const NESTED_ARRAY_KEYS = new Set(['frontGradientStops', 'backGradientStops', 'borderGradientStops']);
+const NESTED_RECORD_KEYS = new Set(['shapeSettings', 'effectSettings']);
+
+function buildNextSettings(
+  current: FolderIconSettings,
+  patch: Partial<FolderIconSettings>
+): FolderIconSettings {
+  const prepared: Record<string, unknown> = {};
+  for (const key of Object.keys(patch)) {
+    const value = (patch as Record<string, unknown>)[key];
+    if (NESTED_ARRAY_KEYS.has(key) && Array.isArray(value)) {
+      prepared[key] = [...value];
+    } else if (NESTED_RECORD_KEYS.has(key) && isPlainObject(value)) {
+      prepared[key] = clonePlainRecord(value);
+    } else {
+      prepared[key] = value;
+    }
+  }
+  return { ...current, ...prepared } as FolderIconSettings;
+}
+
 export interface AppState {
   settings: FolderIconSettings;
   loadedImage: HTMLImageElement | null;
@@ -195,24 +259,37 @@ export class StateManager {
   private currentHistoryIndex = -1;
   private pendingUpdate: Partial<FolderIconSettings> | null = null;
   private updateTimeout: number | null = null;
+  private transactionActive = false;
+  private transactionDirty = false;
+  private transactionStart: FolderIconSettings | null = null;
 
   constructor() {
-    this.settings = this.loadSettings();
+    this.settings = this.finalize(this.loadSettings());
     this.pushHistorySnapshot();
   }
 
+  private finalize(settings: FolderIconSettings): FolderIconSettings {
+    return isDev ? deepFreeze(settings) : settings;
+  }
+
   /**
-   * Returns a copy of the current state.
-   * Note: We return plain objects for compatibility, but treat them as immutable.
+   * Returns the current state using immutable references in O(1).
+   * Settings and history snapshots are treated as frozen values; callers that
+   * need to mutate must construct a new object and call updateSettings().
    */
   public getState(): AppState {
     return {
-      settings: cloneSettings(this.settings),
+      settings: this.settings,
       loadedImage: this.loadedImage,
       loadedImageBase64: this.loadedImageBase64,
-      history: this.history.map(h => cloneSettings(h)),
+      history: this.history,
       currentHistoryIndex: this.currentHistoryIndex,
     };
+  }
+
+  /** O(1) read of the current immutable settings snapshot. */
+  public getSettingsSnapshot(): FolderIconSettings {
+    return this.settings;
   }
 
   /**
@@ -224,16 +301,28 @@ export class StateManager {
   }
 
   public updateSettings(newSettings: Partial<FolderIconSettings>): void {
-    const updatedSettings = { ...this.settings, ...newSettings };
+    if (!isPlainObject(newSettings)) return;
 
-    if (this.validateSettings(updatedSettings)) {
-      this.settings = updatedSettings;
-      this.pushHistorySnapshot();
-      this.saveSettingsToStorage(this.settings);
+    const { settings: sanitized } = sanitizeSettingsPatch(newSettings);
+    const keys = Object.keys(sanitized);
+    if (keys.length === 0) return;
+
+    const hasChange = keys.some(
+      (key) => !Object.is((this.settings as Record<string, unknown>)[key], (sanitized as Record<string, unknown>)[key])
+    );
+    if (!hasChange) return;
+
+    this.settings = this.finalize(buildNextSettings(this.settings, sanitized));
+
+    if (this.transactionActive) {
+      this.transactionDirty = true;
       this.notifySubscribers();
-    } else {
-      console.error('Invalid settings provided');
+      return;
     }
+
+    this.pushHistorySnapshot();
+    this.saveSettingsToStorage(this.settings);
+    this.notifySubscribers();
   }
 
   /**
@@ -277,7 +366,10 @@ export class StateManager {
   }
 
   public resetSettingsToDefaults(): void {
-    this.settings = cloneSettings(defaultSettings);
+    this.transactionActive = false;
+    this.transactionDirty = false;
+    this.transactionStart = null;
+    this.settings = this.finalize(cloneSettings(defaultSettings));
     this.pushHistorySnapshot();
     this.saveSettingsToStorage(this.settings);
     this.notifySubscribers();
@@ -288,50 +380,84 @@ export class StateManager {
     return () => this.subscribers.delete(callback);
   }
 
-  public undo(): boolean {
-    if (this.currentHistoryIndex > 0) {
-      this.currentHistoryIndex--;
-      this.settings = cloneSettings(this.history[this.currentHistoryIndex]);
-      this.saveSettingsToStorage(this.settings);
+  /**
+   * Starts a coalesced update transaction. Updates inside the transaction
+   * redraw live but record a single history snapshot and storage write on
+   * commit.
+   */
+  public beginTransaction(): void {
+    if (this.transactionActive) return;
+    this.transactionActive = true;
+    this.transactionDirty = false;
+    this.transactionStart = this.settings;
+  }
+
+  public commitTransaction(): void {
+    if (!this.transactionActive) return;
+    this.transactionActive = false;
+    const dirty = this.transactionDirty;
+    this.transactionDirty = false;
+    this.transactionStart = null;
+    if (!dirty) return;
+
+    this.pushHistorySnapshot();
+    this.saveSettingsToStorage(this.settings);
+    this.notifySubscribers();
+  }
+
+  public cancelTransaction(): void {
+    if (!this.transactionActive) return;
+    const start = this.transactionStart;
+    this.transactionActive = false;
+    this.transactionDirty = false;
+    this.transactionStart = null;
+    if (start && start !== this.settings) {
+      this.settings = start;
       this.notifySubscribers();
-      return true;
     }
-    return false;
+  }
+
+  public isTransactionActive(): boolean {
+    return this.transactionActive;
+  }
+
+  public canUndo(): boolean {
+    return this.currentHistoryIndex > 0;
+  }
+
+  public canRedo(): boolean {
+    return this.currentHistoryIndex < this.history.length - 1;
+  }
+
+  public undo(): boolean {
+    if (this.transactionActive) this.commitTransaction();
+    if (!this.canUndo()) return false;
+    this.currentHistoryIndex--;
+    this.settings = this.history[this.currentHistoryIndex];
+    this.saveSettingsToStorage(this.settings);
+    this.notifySubscribers();
+    return true;
   }
 
   public redo(): boolean {
-    if (this.currentHistoryIndex < this.history.length - 1) {
-      this.currentHistoryIndex++;
-      this.settings = cloneSettings(this.history[this.currentHistoryIndex]);
-      this.saveSettingsToStorage(this.settings);
-      this.notifySubscribers();
-      return true;
-    }
-    return false;
-  }
-
-  private validateSettings(settings: FolderIconSettings): boolean {
-    return (
-      typeof settings.borderWidth === 'number' &&
-      settings.borderWidth >= 0 &&
-      typeof settings.cornerRadius === 'number' &&
-      settings.cornerRadius >= 0
-    );
+    if (this.transactionActive) this.commitTransaction();
+    if (!this.canRedo()) return false;
+    this.currentHistoryIndex++;
+    this.settings = this.history[this.currentHistoryIndex];
+    this.saveSettingsToStorage(this.settings);
+    this.notifySubscribers();
+    return true;
   }
 
   private pushHistorySnapshot(): void {
-    if (this.history.length > 0) {
-       this.history = this.history.slice(0, this.currentHistoryIndex + 1);
+    const base =
+      this.history.length > 0 ? this.history.slice(0, this.currentHistoryIndex + 1) : [];
+    const nextHistory = [...base, this.finalize(this.settings)];
+    if (nextHistory.length > INTERNAL_HISTORY_LIMIT) {
+      nextHistory.shift();
     }
-
-    const snapshot = cloneSettings(this.settings);
-    this.history.push(snapshot);
-
-    if (this.history.length > INTERNAL_HISTORY_LIMIT) {
-      this.history.shift();
-    } else {
-      this.currentHistoryIndex = this.history.length - 1;
-    }
+    this.history = nextHistory;
+    this.currentHistoryIndex = this.history.length - 1;
   }
 
   private notifySubscribers(): void {
@@ -346,17 +472,18 @@ export class StateManager {
   }
 
   private loadSettings(): FolderIconSettings {
+    const defaults = cloneSettings(defaultSettings);
     try {
       const stored = localStorage.getItem(SETTINGS_KEY) ?? localStorage.getItem(LEGACY_SETTINGS_KEY);
       if (stored) {
-        const parsed = JSON.parse(stored);
-        const defaults = cloneSettings(defaultSettings);
-        return { ...defaults, ...parsed };
+        const parsed: unknown = JSON.parse(stored);
+        const { settings: patch } = sanitizeSettingsPatch(parsed);
+        return { ...defaults, ...patch };
       }
     } catch (error) {
       console.error('Error loading settings:', error);
     }
-    return cloneSettings(defaultSettings);
+    return defaults;
   }
 
   private saveSettingsToStorage(nextSettings: FolderIconSettings): void {
@@ -377,11 +504,11 @@ export const stateManager = new StateManager();
 // Create a Proxy for settings to ensure legacy code sees the latest values
 // Kept for backward compatibility with existing code that imports 'settings'
 export const settings: FolderIconSettings = new Proxy({} as FolderIconSettings, {
-    get: (target, prop) => {
-        const currentSettings = stateManager.getState().settings as any;
+    get: (_target, prop) => {
+        const currentSettings = stateManager.getSettingsSnapshot() as any;
         return currentSettings[prop];
     },
-    set: (target, prop, value) => {
+    set: (_target, prop, value) => {
         console.warn(`Deprecated: Direct mutation of settings.${String(prop)} is discouraged. Use updateSettings instead.`);
         stateManager.updateSettings({ [prop as string]: value });
         return true;

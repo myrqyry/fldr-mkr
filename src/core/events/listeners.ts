@@ -322,14 +322,24 @@ export function setupEnhancedFeatures() {
     eventManager.on('resetTransformBtn', 'click', resetTransformValues);
   }
 
-  if (document.getElementById('undoBtn')) {
+  if (document.getElementById('undoButton')) {
+    eventManager.on('undoButton', 'click', () => {
+      historyManager.undo();
+      animateMessageArea();
+    });
+  } else if (document.getElementById('undoBtn')) {
     eventManager.on('undoBtn', 'click', () => {
       historyManager.undo();
       animateMessageArea();
     });
   }
 
-  if (document.getElementById('redoBtn')) {
+  if (document.getElementById('redoButton')) {
+    eventManager.on('redoButton', 'click', () => {
+      historyManager.redo();
+      animateMessageArea();
+    });
+  } else if (document.getElementById('redoBtn')) {
     eventManager.on('redoBtn', 'click', () => {
       historyManager.redo();
       animateMessageArea();
@@ -572,12 +582,74 @@ export function cleanupListeners(): void {
   eventManager.dispose();
 }
 
+/**
+ * Wraps every range-slider gesture in a single coalesced history transaction.
+ * Delegation keeps dynamically created controls covered without per-input wiring.
+ */
+function setupSliderTransactions(): void {
+  const navigationKeys = new Set([
+    'ArrowLeft',
+    'ArrowRight',
+    'ArrowUp',
+    'ArrowDown',
+    'Home',
+    'End',
+    'PageUp',
+    'PageDown',
+  ]);
+
+  const isRangeInput = (target: EventTarget | null): target is HTMLInputElement =>
+    target instanceof HTMLInputElement && target.type === 'range';
+
+  let pointerActive = false;
+  const endPointer = () => {
+    if (!pointerActive) return;
+    pointerActive = false;
+    window.removeEventListener('pointerup', endPointer);
+    window.removeEventListener('pointercancel', endPointer);
+    stateManager.commitTransaction();
+  };
+
+  document.addEventListener('pointerdown', (event) => {
+    if (!isRangeInput(event.target)) return;
+    pointerActive = true;
+    stateManager.beginTransaction();
+    window.addEventListener('pointerup', endPointer);
+    window.addEventListener('pointercancel', endPointer);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (!isRangeInput(event.target) || !navigationKeys.has(event.key)) return;
+    stateManager.beginTransaction();
+  });
+
+  document.addEventListener('keyup', (event) => {
+    if (!isRangeInput(event.target) || !navigationKeys.has(event.key)) return;
+    stateManager.commitTransaction();
+  });
+
+  document.addEventListener('change', (event) => {
+    if (isRangeInput(event.target)) stateManager.commitTransaction();
+  });
+
+  document.addEventListener(
+    'blur',
+    (event) => {
+      if (isRangeInput(event.target)) stateManager.commitTransaction();
+    },
+    true
+  );
+
+  window.addEventListener('pagehide', () => stateManager.commitTransaction());
+}
+
 export function initializeApp() {
   console.log('🚀 Initializing application...');
   console.log("Available shapes at listeners startup:", Array.from(shapeRegistry.keys()));
 
   // Initialize History Manager
   historyManager.initialize();
+  setupSliderTransactions();
 
   updateControlsFromState();
   updateCustomPresetsUI();
@@ -642,7 +714,15 @@ export function initializeApp() {
     description: 'Undo last action',
     action: () => historyManager.undo(),
     category: 'History',
-    global: true
+    global: false
+  });
+
+  keyboardManager.register({
+    keys: 'Ctrl+Shift+Z',
+    description: 'Redo last action',
+    action: () => historyManager.redo(),
+    category: 'History',
+    global: false
   });
 
   keyboardManager.register({
@@ -650,7 +730,7 @@ export function initializeApp() {
     description: 'Redo last action',
     action: () => historyManager.redo(),
     category: 'History',
-    global: true
+    global: false
   });
 
    for (let i = 1; i <= 9; i++) {

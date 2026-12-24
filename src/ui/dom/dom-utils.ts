@@ -95,7 +95,7 @@ const {
 export * from './dom-elements';
 
 import { drawIcon } from '../../core/canvas/drawing';
-import { settings, resetLoadedImage, setLoadedImage } from '../../core/state/state-manager';
+import { settings, stateManager, resetLoadedImage, setLoadedImage } from '../../core/state/state-manager';
 
 /**
  * Animates the canvas entrance using GSAP.
@@ -462,13 +462,15 @@ export function renderEffectControls(effectId: string) {
 
         if (input) {
             input.addEventListener('input', () => {
-                if (!settings.effectSettings) {
-                    settings.effectSettings = {};
-                }
-                if (!settings.effectSettings[effect.id]) {
-                    settings.effectSettings[effect.id] = {};
-                }
-                settings.effectSettings[effect.id][control.name] = input.value;
+                const currentEffects = stateManager.getSettingsSnapshot().effectSettings ?? {};
+                const nextEffects = {
+                    ...currentEffects,
+                    [effect.id]: {
+                        ...(currentEffects[effect.id] ?? {}),
+                        [control.name]: parseFloat(input.value),
+                    },
+                };
+                stateManager.updateSettings({ effectSettings: nextEffects });
                 if (valueDisplay) {
                     valueDisplay.textContent = input.value;
                 }

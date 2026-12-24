@@ -1,5 +1,6 @@
 // Text Overlay System
 import { stateManager } from '../../core/state/state-manager';
+import type { FolderIconSettings } from '../../core/state/state-manager';
 import { activateGoogleFont, createFontPicker, effectiveTextFont, listBundledGoogleFonts } from './google-font-picker';
 import { drawIcon, debouncedDrawIcon } from '../../core/canvas/drawing';
 import { eventManager } from '../../core/events/event-manager';
@@ -473,8 +474,14 @@ export function initTextOverlay(): void {
  * @param {number} width - The width of the canvas drawing area.
  * @param {number} height - The height of the canvas drawing area.
  */
-export function drawTextOverlay(ctx: CanvasRenderingContext2D, width: number, height: number): void {
-  const { settings } = stateManager.getState();
+export function drawTextOverlay(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  settingsOverride?: FolderIconSettings,
+  renderScale = 1
+): void {
+  const settings = settingsOverride ?? stateManager.getState().settings;
   if (!settings.textOverlayEnabled || !settings.textOverlayContent) return;
 
   ctx.save();
@@ -500,9 +507,9 @@ export function drawTextOverlay(ctx: CanvasRenderingContext2D, width: number, he
   // Apply text shadow if enabled
   if (settings.textOverlayShadowEnabled) {
     ctx.shadowColor = settings.textOverlayShadowColor;
-    ctx.shadowBlur = settings.textOverlayShadowBlur;
-    ctx.shadowOffsetX = settings.textOverlayShadowOffsetX;
-    ctx.shadowOffsetY = settings.textOverlayShadowOffsetY;
+    ctx.shadowBlur = settings.textOverlayShadowBlur * renderScale;
+    ctx.shadowOffsetX = settings.textOverlayShadowOffsetX * renderScale;
+    ctx.shadowOffsetY = settings.textOverlayShadowOffsetY * renderScale;
   }
 
   // Draw stroke if enabled

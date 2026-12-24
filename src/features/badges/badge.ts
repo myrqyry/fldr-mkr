@@ -1,5 +1,6 @@
 // Badge Overlay System
 import { stateManager } from '../../core/state/state-manager';
+import type { FolderIconSettings } from '../../core/state/state-manager';
 import { drawIcon, debouncedDrawIcon } from '../../core/canvas/drawing';
 import { eventManager } from '../../core/events/event-manager';
 
@@ -213,8 +214,14 @@ export function initBadge(): void {
  * @param {number} width - The width of the canvas.
  * @param {number} height - The height of the canvas.
  */
-export function drawBadge(ctx: CanvasRenderingContext2D, width: number, height: number): void {
-  const { settings } = stateManager.getState();
+export function drawBadge(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  settingsOverride?: FolderIconSettings,
+  renderScale = 1
+): void {
+  const settings = settingsOverride ?? stateManager.getState().settings;
   if (!settings.badgeEnabled) return;
 
   ctx.save();
@@ -233,9 +240,9 @@ export function drawBadge(ctx: CanvasRenderingContext2D, width: number, height: 
   // Apply shadow if enabled
   if (settings.badgeShadowEnabled) {
     ctx.shadowColor = settings.badgeShadowColor;
-    ctx.shadowBlur = settings.badgeShadowBlur;
-    ctx.shadowOffsetX = 2;
-    ctx.shadowOffsetY = 2;
+    ctx.shadowBlur = settings.badgeShadowBlur * renderScale;
+    ctx.shadowOffsetX = 2 * renderScale;
+    ctx.shadowOffsetY = 2 * renderScale;
   }
 
   if (settings.badgeType === 'emoji') {

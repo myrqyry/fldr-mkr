@@ -1,8 +1,8 @@
-import { stateManager, defaultSettings } from '../../core/state/state-manager';
+import { stateManager } from '../../core/state/state-manager';
+import { sanitizeSettingsPatch } from '../../core/state/settings-schema';
 import { updateControlsFromState, setMessage } from '../../ui/dom/dom-utils';
 import { drawIcon, debouncedDrawIcon } from '../../core/canvas/drawing';
 import { renderGradientStopsUI } from '../../features/gradients/gradient-manager';
-import { historyManager } from '../history/history';
 import { copyToClipboard } from '../../shared/utils';
 import { renderShadowControls } from '../shadows/shadow';
 
@@ -67,9 +67,15 @@ export function copySettings() {
 export async function pasteSettings() {
   try {
     const text = await navigator.clipboard.readText();
-    const newSettings = JSON.parse(text);
+    const parsed: unknown = JSON.parse(text);
+    const { settings: sanitized, warnings } = sanitizeSettingsPatch(parsed);
 
-    stateManager.batchUpdateSettings(newSettings);
+    if (Object.keys(sanitized).length === 0) {
+      setMessage('❌ Invalid settings data in clipboard.', 'error');
+      return;
+    }
+
+    stateManager.batchUpdateSettings(sanitized);
 
     updateControlsFromState();
     renderGradientStopsUI('front');
@@ -77,7 +83,12 @@ export async function pasteSettings() {
     renderGradientStopsUI('border');
     renderShadowControls();
     drawIcon();
-    setMessage('📋 Settings pasted!', 'success');
+    setMessage(
+      warnings.length
+        ? `📋 Settings pasted (${warnings.length} invalid field(s) skipped).`
+        : '📋 Settings pasted!',
+      warnings.length ? 'warning' : 'success'
+    );
   } catch (error) {
     setMessage('❌ Invalid settings data in clipboard.', 'error');
   }

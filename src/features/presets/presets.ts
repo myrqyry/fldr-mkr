@@ -1,5 +1,6 @@
 // --- Preset System ---
 import { stateManager, FolderIconSettings, CUSTOM_PRESETS_KEY } from '../../core/state/state-manager';
+import { sanitizeSettingsPatch } from '../../core/state/settings-schema';
 import { updateControlsFromState } from '../../ui/dom/dom-utils';
 import { drawIcon, debouncedDrawIcon } from '../../core/canvas/drawing';
 import { slideAndFadeIn, slideAndFadeOut } from '../../ui/components/animations';
@@ -788,17 +789,38 @@ export function importPreset() {
       const reader = new FileReader();
       reader.onload = (e) => {
         try {
-          const preset = JSON.parse(e.target?.result as string);
-          if (preset.name && preset.settings) {
-            const customPresets = loadCustomPresets();
-            const key = preset.name.toLowerCase().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-');
-            customPresets[key] = preset;
-            saveCustomPresets(customPresets);
-            updateCustomPresetsUI();
-            setMessage(`📥 Imported preset: ${preset.name}`, 'success');
-          } else {
+          const parsed = JSON.parse(e.target?.result as string) as unknown;
+          if (
+            typeof parsed !== 'object' ||
+            parsed === null ||
+            typeof (parsed as { name?: unknown }).name !== 'string' ||
+            !(parsed as { name: string }).name.trim() ||
+            typeof (parsed as { settings?: unknown }).settings !== 'object' ||
+            (parsed as { settings?: unknown }).settings === null
+          ) {
             setMessage('❌ Invalid preset file.', 'error');
+            return;
           }
+
+          const preset = parsed as { name: string; settings: unknown };
+          const { settings: sanitized, warnings } = sanitizeSettingsPatch(preset.settings);
+          if (Object.keys(sanitized).length === 0) {
+            setMessage('❌ Invalid preset settings.', 'error');
+            return;
+          }
+
+          const customPresets = loadCustomPresets();
+          const key =
+            preset.name.toLowerCase().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-') || 'preset';
+          customPresets[key] = { name: preset.name.trim(), settings: sanitized };
+          saveCustomPresets(customPresets);
+          updateCustomPresetsUI();
+          setMessage(
+            warnings.length
+              ? `📥 Imported preset: ${preset.name} (${warnings.length} invalid field(s) skipped)`
+              : `📥 Imported preset: ${preset.name}`,
+            warnings.length ? 'warning' : 'success'
+          );
         } catch (error) {
           setMessage('❌ Error reading preset file.', 'error');
         }

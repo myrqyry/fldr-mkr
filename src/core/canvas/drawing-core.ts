@@ -1,10 +1,32 @@
-// src/js/drawing-core.ts
-import { canvas } from '../../ui/dom/dom-elements';
+// src/core/canvas/drawing-core.ts
+import type { FolderIconSettings } from '../state/state-manager';
 import { shapeRegistry } from '../../features/shapes/shapes';
 import { setMessage, hexToRgba, toOpaqueColor } from '../../shared/utils';
 import { drawTextOverlay as drawTextOverlayImpl } from '../../features/text-overlay/text-overlay';
 import { drawBadge as drawBadgeImpl } from '../../features/badges/badge';
 import { effects } from '../../features/effects/effects';
+
+export const CANONICAL_DESIGN_WIDTH = 500;
+
+export interface RenderState {
+  settings: FolderIconSettings;
+  loadedImage: HTMLImageElement | null;
+}
+
+export interface LayerDims {
+  scale: number;
+  logicalWidth: number;
+  logicalHeight: number;
+  effW: number;
+  effH: number;
+  translateX: number;
+  translateY: number;
+}
+
+export interface RenderOptions {
+  dpr?: number;
+  clear?: boolean;
+}
 
 // Helper function to get gradient points based on angle, spread, and offset
 function getGradientPoints(angle: number, width: number, height: number, spread = 100, offsetY = 0) {
@@ -26,43 +48,59 @@ function getGradientPoints(angle: number, width: number, height: number, spread 
   return { x0, y0, x1, y1 };
 }
 
-function getDrawingDimensions(canvas: HTMLCanvasElement, settings: any) {
-      const dpr = window.devicePixelRatio || 1;
-      const cssWidth = canvas.width / dpr;
-      const cssHeight = canvas.height / dpr;
-      const basePadding = settings.borderWidth > 0 ? settings.borderWidth : 2;
-      const shadowBlur = settings.dropShadowEnabled ? Math.max(0, settings.shadowBlur) : 0;
-      const shadowOffsetX = settings.dropShadowEnabled ? settings.shadowOffsetX : 0;
-      const shadowOffsetY = settings.dropShadowEnabled ? settings.shadowOffsetY : 0;
-      const blurPadding = shadowBlur * 2;
-      const leftPadding = basePadding + blurPadding + Math.max(0, -shadowOffsetX);
-      const rightPadding = basePadding + blurPadding + Math.max(0, shadowOffsetX);
-      const topPadding = basePadding + blurPadding + Math.max(0, -shadowOffsetY);
-      const bottomPadding = basePadding + blurPadding + Math.max(0, shadowOffsetY);
+/**
+ * Computes logical drawing dimensions from a pixel target size. The design
+ * space is normalized to a fixed canonical width so settings (stroke widths,
+ * radii, font sizes, shadows, etc.) scale proportionally at any resolution.
+ */
+export function getLayerDimensions(
+  pixelWidth: number,
+  pixelHeight: number,
+  settings: FolderIconSettings
+): LayerDims {
+  const scale = Math.max(1, pixelWidth) / CANONICAL_DESIGN_WIDTH;
+  const logicalWidth = CANONICAL_DESIGN_WIDTH;
+  const logicalHeight = Math.max(1, pixelHeight) / scale;
 
-      const effW = Math.max(10, cssWidth - (leftPadding + rightPadding));
-      const effH = Math.max(10, cssHeight - (topPadding + bottomPadding));
-      const translateX = leftPadding;
-      const translateY = topPadding;
+  const basePadding = settings.borderWidth > 0 ? settings.borderWidth : 2;
+  const shadowBlur = settings.dropShadowEnabled ? Math.max(0, settings.shadowBlur) : 0;
+  const shadowOffsetX = settings.dropShadowEnabled ? settings.shadowOffsetX : 0;
+  const shadowOffsetY = settings.dropShadowEnabled ? settings.shadowOffsetY : 0;
+  const blurPadding = shadowBlur * 2;
+  const leftPadding = basePadding + blurPadding + Math.max(0, -shadowOffsetX);
+  const rightPadding = basePadding + blurPadding + Math.max(0, shadowOffsetX);
+  const topPadding = basePadding + blurPadding + Math.max(0, -shadowOffsetY);
+  const bottomPadding = basePadding + blurPadding + Math.max(0, shadowOffsetY);
 
-      return { cssWidth, cssHeight, effW, effH, translateX, translateY, dpr };
+  const effW = Math.max(10, logicalWidth - (leftPadding + rightPadding));
+  const effH = Math.max(10, logicalHeight - (topPadding + bottomPadding));
+
+  return {
+    scale,
+    logicalWidth,
+    logicalHeight,
+    effW,
+    effH,
+    translateX: leftPadding,
+    translateY: topPadding,
+  };
+}
+
+function applyLayerTransform(ctx: CanvasRenderingContext2D, dims: LayerDims): void {
+  ctx.setTransform(dims.scale, 0, 0, dims.scale, 0, 0);
+  ctx.translate(dims.translateX, dims.translateY);
 }
 
 // Helper to setup context for a layer
-function setupLayerContext(ctx: CanvasRenderingContext2D, state: any) {
-    const { settings } = state;
-    // const width = ctx.canvas.width;
-    // const height = ctx.canvas.height;
-
-    const dpr = window.devicePixelRatio || 1;
-
-    const dims = getDrawingDimensions(canvas as HTMLCanvasElement, settings);
-
-    // Apply transform
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.translate(dims.translateX, dims.translateY);
-
-    return dims;
+function setupLayerContext(
+  ctx: CanvasRenderingContext2D,
+  state: RenderState,
+  precomputed?: LayerDims
+): LayerDims {
+  const dims =
+    precomputed ?? getLayerDimensions(ctx.canvas.width, ctx.canvas.height, state.settings);
+  applyLayerTransform(ctx, dims);
+  return dims;
 }
 
 function applyImageWarp(
@@ -234,15 +272,24 @@ function drawClippedImage(
   pathWidth: number,
   pathHeight: number,
   clipPathFn: (ctx: CanvasRenderingContext2D, w: number, h: number, s: any) => void,
-  settings: any
+  settings: FolderIconSettings,
+  renderScale: number
 ) {
   if (!image || !settings.currentImageOpacity || settings.currentImageOpacity === 0) return;
-  const dpr = window.devicePixelRatio || 1;
   const offscreenCanvas = document.createElement('canvas');
-  offscreenCanvas.width = Math.floor(pathWidth * dpr);
-  offscreenCanvas.height = Math.floor(pathHeight * dpr);
+  const offscreenWidth = Math.max(1, Math.ceil(pathWidth * renderScale));
+  const offscreenHeight = Math.max(1, Math.ceil(pathHeight * renderScale));
+  offscreenCanvas.width = offscreenWidth;
+  offscreenCanvas.height = offscreenHeight;
   const offscreenCtx = offscreenCanvas.getContext('2d')!;
-  offscreenCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  offscreenCtx.setTransform(
+    offscreenWidth / pathWidth,
+    0,
+    0,
+    offscreenHeight / pathHeight,
+    0,
+    0
+  );
   let dx = 0,
     dy = 0,
     dWidth = pathWidth,
@@ -281,7 +328,7 @@ function drawClippedImage(
     const saturation = settings.imageSaturation || 100;
     const highlight = settings.highlightStrength ? settings.highlightStrength * 100 : 0;
     let filterString = '';
-    if (blur > 0) filterString += `blur(${blur}px) `;
+    if (blur > 0) filterString += `blur(${blur * renderScale}px) `;
     if (brightness !== 100) filterString += `brightness(${brightness}%) `;
     if (contrast !== 100) filterString += `contrast(${contrast}%) `;
     if (saturation !== 100) filterString += `saturate(${saturation}%) `;
@@ -319,12 +366,12 @@ function drawClippedImage(
     );
     offscreenCtx.restore();
   }
-    if (settings.activePreEffect) {
-        const effect = effects.find(e => e.id === settings.activePreEffect);
-        if (effect) {
-            effect.apply(offscreenCtx, settings.effectSettings?.[effect.id] || {});
-        }
+  if (settings.activePreEffect) {
+    const effect = effects.find(e => e.id === settings.activePreEffect);
+    if (effect) {
+      effect.apply(offscreenCtx, settings.effectSettings?.[effect.id] || {});
     }
+  }
   ctx.save();
   clipPathFn(ctx, pathWidth, pathHeight, settings);
   ctx.clip();
@@ -340,14 +387,54 @@ function drawClippedImage(
   ctx.restore();
 }
 
-// Export implementations
+/**
+ * Renders a complete icon into any 2D canvas at native resolution.
+ * The target size is normalized to a canonical design width so exports at
+ * 256–2048px stay crisp without upscaling a screen-bitmap preview.
+ */
+export function renderIcon(
+  ctx: CanvasRenderingContext2D,
+  targetWidth: number,
+  targetHeight: number,
+  state: RenderState,
+  options: RenderOptions = {}
+): void {
+  const dpr = options.dpr ?? 1;
+  const pixelWidth = Math.max(1, Math.round(targetWidth * dpr));
+  const pixelHeight = Math.max(1, Math.round(targetHeight * dpr));
+  const dims = getLayerDimensions(pixelWidth, pixelHeight, state.settings);
 
-export function drawBackPanel(ctx: CanvasRenderingContext2D, state: any) {
+  if (options.clear ?? true) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.restore();
+  }
+
+  if (state.settings.dropShadowEnabled) {
+    drawShadowLayer(ctx, state, dims);
+  }
+  drawBackPanel(ctx, state, dims);
+  drawFrontPanel(ctx, state, dims);
+  drawBorder(ctx, state, dims);
+  if (state.loadedImage) {
+    drawImageLayer(ctx, state, dims);
+  }
+  if (state.settings.textOverlayEnabled) {
+    drawTextOverlay(ctx, state, dims);
+  }
+  if (state.settings.badgeEnabled) {
+    drawBadge(ctx, state, dims);
+  }
+}
+
+export function drawBackPanel(
+  ctx: CanvasRenderingContext2D,
+  state: RenderState,
+  precomputedDims?: LayerDims
+) {
     const { settings, loadedImage } = state;
-    const dims = setupLayerContext(ctx, state);
-
-    console.log("Shapes in registry:", Array.from(shapeRegistry.keys()));
-    console.log("Current shape:", settings.currentShapeId);
+    const dims = setupLayerContext(ctx, state, precomputedDims);
     const selectedShape = shapeRegistry.get(settings.currentShapeId);
 
     if (!selectedShape) {
@@ -359,7 +446,11 @@ export function drawBackPanel(ctx: CanvasRenderingContext2D, state: any) {
         // Fallback to folder
         const fallback = shapeRegistry.get('folder');
         if (fallback) {
-            return drawBackPanel(ctx, { ...state, settings: { ...settings, currentShapeId: 'folder' }});
+            return drawBackPanel(
+                ctx,
+                { ...state, settings: { ...settings, currentShapeId: 'folder' } },
+                dims
+            );
         }
         return;
     }
@@ -398,7 +489,7 @@ export function drawBackPanel(ctx: CanvasRenderingContext2D, state: any) {
 
     if (loadedImage) {
           ctx.save();
-          drawClippedImage(ctx, loadedImage, effW, effH, selectedShape.drawBack, settings);
+          drawClippedImage(ctx, loadedImage, effW, effH, selectedShape.drawBack, settings, dims.scale);
           ctx.globalCompositeOperation = 'destination-out';
           ctx.fillStyle = 'rgba(0,0,0,1)';
           selectedShape.drawFront(ctx, effW, effH, settings);
@@ -441,9 +532,13 @@ export function drawBackPanel(ctx: CanvasRenderingContext2D, state: any) {
     ctx.restore();
 }
 
-export function drawFrontPanel(ctx: CanvasRenderingContext2D, state: any) {
+export function drawFrontPanel(
+  ctx: CanvasRenderingContext2D,
+  state: RenderState,
+  precomputedDims?: LayerDims
+) {
     const { settings } = state;
-    const dims = setupLayerContext(ctx, state);
+    const dims = setupLayerContext(ctx, state, precomputedDims);
     const selectedShape = shapeRegistry.get(settings.currentShapeId);
     if (!selectedShape) return;
     const { effW, effH } = dims;
@@ -466,22 +561,30 @@ export function drawFrontPanel(ctx: CanvasRenderingContext2D, state: any) {
     ctx.restore();
 }
 
-export function drawImageLayer(ctx: CanvasRenderingContext2D, state: any) {
+export function drawImageLayer(
+  ctx: CanvasRenderingContext2D,
+  state: RenderState,
+  precomputedDims?: LayerDims
+) {
     const { settings, loadedImage } = state;
     if (!loadedImage) return;
-    const dims = setupLayerContext(ctx, state);
+    const dims = setupLayerContext(ctx, state, precomputedDims);
     const selectedShape = shapeRegistry.get(settings.currentShapeId);
     if (!selectedShape) return;
     const { effW, effH } = dims;
 
     ctx.save();
-    drawClippedImage(ctx, loadedImage, effW, effH, selectedShape.drawFront, settings);
+    drawClippedImage(ctx, loadedImage, effW, effH, selectedShape.drawFront, settings, dims.scale);
     ctx.restore();
 }
 
-export function drawBorder(ctx: CanvasRenderingContext2D, state: any) {
+export function drawBorder(
+  ctx: CanvasRenderingContext2D,
+  state: RenderState,
+  precomputedDims?: LayerDims
+) {
     const { settings } = state;
-    const dims = setupLayerContext(ctx, state);
+    const dims = setupLayerContext(ctx, state, precomputedDims);
     const selectedShape = shapeRegistry.get(settings.currentShapeId);
     if (!selectedShape) return;
     const { effW, effH } = dims;
@@ -511,37 +614,52 @@ export function drawBorder(ctx: CanvasRenderingContext2D, state: any) {
     ctx.restore();
 }
 
-export function drawTextOverlay(ctx: CanvasRenderingContext2D, state: any) {
+export function drawTextOverlay(
+  ctx: CanvasRenderingContext2D,
+  state: RenderState,
+  precomputedDims?: LayerDims
+) {
     const { settings } = state;
     if (!settings.textOverlayEnabled) return;
-    const dims = setupLayerContext(ctx, state);
+    const dims = setupLayerContext(ctx, state, precomputedDims);
     const { effW, effH } = dims;
 
     ctx.save();
-    // Use the imported implementation
-    drawTextOverlayImpl(ctx, effW, effH);
+    drawTextOverlayImpl(ctx, effW, effH, settings, dims.scale);
     ctx.restore();
 }
 
-export function drawBadge(ctx: CanvasRenderingContext2D, state: any) {
+export function drawBadge(
+  ctx: CanvasRenderingContext2D,
+  state: RenderState,
+  precomputedDims?: LayerDims
+) {
     const { settings } = state;
     if (!settings.badgeEnabled) return;
-    const dims = setupLayerContext(ctx, state);
+    const dims = setupLayerContext(ctx, state, precomputedDims);
     const { effW, effH } = dims;
 
     ctx.save();
-    drawBadgeImpl(ctx, effW, effH);
+    drawBadgeImpl(ctx, effW, effH, settings, dims.scale);
     ctx.restore();
 }
 
-export function drawBorderLayer(ctx: CanvasRenderingContext2D, state: any) {
-    drawBackPanel(ctx, state);
-    drawBorder(ctx, state);
+export function drawBorderLayer(
+  ctx: CanvasRenderingContext2D,
+  state: RenderState,
+  precomputedDims?: LayerDims
+) {
+    drawBackPanel(ctx, state, precomputedDims);
+    drawBorder(ctx, state, precomputedDims);
 }
 
-export function drawShadowLayer(ctx: CanvasRenderingContext2D, state: any) {
+export function drawShadowLayer(
+  ctx: CanvasRenderingContext2D,
+  state: RenderState,
+  precomputedDims?: LayerDims
+) {
     const { settings } = state;
-    const dims = setupLayerContext(ctx, state);
+    const dims = setupLayerContext(ctx, state, precomputedDims);
     const selectedShape = shapeRegistry.get(settings.currentShapeId);
     if (!selectedShape) return;
     const { effW, effH } = dims;
@@ -550,9 +668,11 @@ export function drawShadowLayer(ctx: CanvasRenderingContext2D, state: any) {
 
     const shadowColor = hexToRgba(settings.shadowColor, settings.shadowOpacity);
     ctx.shadowColor = shadowColor;
-    ctx.shadowBlur = settings.shadowBlur;
-    ctx.shadowOffsetX = settings.shadowOffsetX;
-    ctx.shadowOffsetY = settings.shadowOffsetY;
+    // Shadow blur/offset lengths are not affected by the context transform,
+    // so scale them explicitly with the render scale.
+    ctx.shadowBlur = settings.shadowBlur * dims.scale;
+    ctx.shadowOffsetX = settings.shadowOffsetX * dims.scale;
+    ctx.shadowOffsetY = settings.shadowOffsetY * dims.scale;
 
     if (selectedShape.drawBack) {
         selectedShape.drawBack(ctx, effW, effH, settings);

@@ -84,4 +84,80 @@ describe('StateManager', () => {
 
     expect(subscriber).not.toHaveBeenCalled();
   });
+
+  it('returns immutable snapshots in O(1) without cloning', () => {
+    const first = stateManager.getState();
+    const second = stateManager.getState();
+
+    expect(second.settings).toBe(first.settings);
+    expect(stateManager.getSettingsSnapshot()).toBe(first.settings);
+
+    const previous = stateManager.getState().settings;
+    stateManager.updateSettings({ cornerRadius: 31 });
+    const next = stateManager.getState().settings;
+
+    expect(next).not.toBe(previous);
+    expect(previous.cornerRadius).not.toBe(31);
+    expect(next.cornerRadius).toBe(31);
+  });
+
+  it('coalesces transaction updates into a single history entry', () => {
+    const initialHistory = stateManager.getState().history.length;
+
+    stateManager.beginTransaction();
+    for (let i = 0; i < 20; i++) {
+      stateManager.updateSettings({ taperAmount: i });
+    }
+
+    expect(stateManager.getState().history.length).toBe(initialHistory);
+    expect(stateManager.getState().settings.taperAmount).toBe(19);
+
+    stateManager.commitTransaction();
+
+    expect(stateManager.getState().history.length).toBe(initialHistory + 1);
+    expect(stateManager.canUndo()).toBe(true);
+
+    expect(stateManager.undo()).toBe(true);
+    expect(stateManager.getState().settings.taperAmount).toBe(defaultSettings.taperAmount);
+    expect(stateManager.canRedo()).toBe(true);
+
+    expect(stateManager.redo()).toBe(true);
+    expect(stateManager.getState().settings.taperAmount).toBe(19);
+  });
+
+  it('drops redo entries when a new update happens after undo', () => {
+    stateManager.updateSettings({ borderWidth: 10 });
+    stateManager.updateSettings({ borderWidth: 20 });
+    expect(stateManager.undo()).toBe(true);
+    expect(stateManager.getState().settings.borderWidth).toBe(10);
+
+    stateManager.updateSettings({ borderWidth: 30 });
+
+    expect(stateManager.canRedo()).toBe(false);
+    expect(stateManager.getState().settings.borderWidth).toBe(30);
+    expect(stateManager.getState().currentHistoryIndex).toBe(2);
+  });
+
+  it('sanitizes untrusted values before merging', () => {
+    const malicious = JSON.parse(
+      '{"borderWidth": "wide", "shapeSettings": {"__proto__": {"polluted": true}}}'
+    );
+    malicious.cornerRadius = Number.NaN;
+    stateManager.updateSettings(malicious);
+
+    const settings = stateManager.getState().settings;
+    expect(settings.borderWidth).toBe(defaultSettings.borderWidth);
+    expect(Number.isFinite(settings.cornerRadius)).toBe(true);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it('rejects unsafe SVG badge payloads during hydration', () => {
+    const stored = {
+      ...defaultSettings,
+      badgeSvgPath: `data:image/svg+xml,${encodeURIComponent('<svg onload="alert(1)"></svg>')}`,
+    };
+    localStorage.setItem('folderIconGeneratorSettings_v11', JSON.stringify(stored));
+    const loaded = new StateManager().getState().settings;
+    expect(loaded.badgeSvgPath).toBe('');
+  });
 });
