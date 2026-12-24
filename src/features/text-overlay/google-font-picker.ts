@@ -30,7 +30,7 @@ export function searchFamilies(fonts:readonly FontFamily[], input:string,categor
 let catalogPromise:Promise<readonly FontFamily[]>|null=null;
 /** The snapshot is browsable offline. Actual font files are fetched only for the selected family. */
 export function listBundledGoogleFonts():Promise<readonly FontFamily[]> {
-  if(!catalogPromise) catalogPromise=fetch('/google-fonts.json').then(async response=>{
+  if(!catalogPromise) catalogPromise=fetch(new URL('google-fonts.json', document.baseURI)).then(async response=>{
     if(!response.ok)throw Error('Font catalog unavailable (HTTP '+response.status+')');
     const raw:unknown=await response.json();
     if(!raw || typeof raw!=='object'||!('fonts' in raw)||!
