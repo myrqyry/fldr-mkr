@@ -12,7 +12,6 @@ import { setMessage } from '../../shared/utils';
 import { setupHarmonyControls } from '../../features/ai/harmony';
 import { downloadIcon } from '../../features/export/download';
 import { exportToSvg } from '../../features/export/svg-export';
-import { downloadGif } from '../../features/export/animation';
 import { batchGenerate } from '../../features/export/batch';
 import { initCollapsibleMenus } from '../../ui/components/collapsible';
 import { setupMaterialRipple } from '../../ui/components/ripple';
@@ -362,13 +361,6 @@ export function setupEnhancedFeatures() {
   if (document.getElementById('downloadButton')) {
     eventManager.on('downloadButton', 'click', () => {
       downloadIcon();
-      animateMessageArea();
-    });
-  }
-
-  if (document.getElementById('downloadGifButton')) {
-    eventManager.on('downloadGifButton', 'click', () => {
-      downloadGif();
       animateMessageArea();
     });
   }
