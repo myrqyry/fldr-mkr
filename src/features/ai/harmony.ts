@@ -1,7 +1,7 @@
 // Color Harmony Tools
 import { stateManager } from '../../core/state/state-manager';
 import { updateControlsFromState } from '../../ui/dom/dom-utils';
-import { drawIcon, debouncedDrawIcon } from '../../core/canvas/drawing';
+import { drawIcon } from '../../core/canvas/drawing';
 import { setMessage } from '../../shared/utils';
 import { renderGradientStopsUI } from '../gradients/gradient-manager';
 import { eventManager } from '../../core/events/event-manager';

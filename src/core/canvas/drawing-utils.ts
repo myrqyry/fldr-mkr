@@ -1,5 +1,5 @@
 
-import { canvas, ctx } from '../../ui/dom/dom-elements';
+import { canvas } from '../../ui/dom/dom-elements';
 
 export function showCanvas(): void {
   const canvasPlaceholder = document.getElementById('canvasPlaceholder') as HTMLElement | null;

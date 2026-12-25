@@ -100,7 +100,14 @@
                                 <option value="png" selected>PNG</option>
                                 <option value="svg">SVG</option>
                                 <option value="ico">ICO</option>
+                                <option value="gif">GIF (animated)</option>
                             </select>
+                        </div>
+                        <div id="gifOptions" class="gif-options hidden">
+                            <label class="setting-label" for="animationFrames">Frames</label>
+                            <input type="range" id="animationFrames" min="4" max="60" value="24" class="slider w-full">
+                            <label class="setting-label" for="animationDelay">Frame delay (ms)</label>
+                            <input type="range" id="animationDelay" min="20" max="1000" value="100" class="slider w-full">
                         </div>
                     </div>
                     

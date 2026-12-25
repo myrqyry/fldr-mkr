@@ -4,10 +4,10 @@ import { logger } from '../error-handling/logger';
 import { updateControlsFromState, resetTransformValues, animateMessageArea } from '../../ui/dom/dom-utils';
 import { drawIcon, debouncedDrawIcon } from '../canvas/drawing';
 import { shapeRegistry } from '../../features/shapes/shapes';
-import { stateManager, updateSettings } from '../state/state-manager';
+import { stateManager } from '../state/state-manager';
 import { renderGradientStopsUI, updateGradientPreview } from '../../features/gradients/gradient-manager';
 type GradientType = 'front' | 'back' | 'border';
-import { updateCustomPresetsUI, loadPreset, saveCurrentAsPreset, importPreset, exportPreset } from '../../features/presets/presets';
+import { updateCustomPresetsUI, loadPreset, saveCurrentAsPreset, importPreset, exportPreset, BUILTIN_PRESET_KEYS } from '../../features/presets/presets';
 import { setMessage } from '../../shared/utils';
 import { setupHarmonyControls } from '../../features/ai/harmony';
 import { downloadIcon } from '../../features/export/download';
@@ -25,7 +25,6 @@ import {
   supportsDecorativeGSAPTransform,
 } from '../../ui/components/animations';
 import { setupFileHandling } from '../../ui/file-handling/file-handling';
-import { renderEffectControls } from '../../ui/dom/dom-utils';
 import { eventManager } from './event-manager';
 import {
   randomizeColors,
@@ -188,6 +187,19 @@ function setupFormInputAnimations() {
   });
 }
 
+function setupGifOptions(): void {
+  const formatSelect = document.getElementById('downloadFormat') as HTMLSelectElement | null;
+  const gifOptions = document.getElementById('gifOptions');
+  if (!formatSelect || !gifOptions) return;
+
+  const toggleGifOptions = () => {
+    gifOptions.classList.toggle('hidden', formatSelect.value !== 'gif');
+  };
+
+  eventManager.on(formatSelect, 'change', toggleGifOptions);
+  toggleGifOptions();
+}
+
 export function setupControlListeners() {
   // Shape controls
   setupSliderListener('strokeWidthSlider', 'strokeWidthValue', 'borderWidth');
@@ -229,6 +241,7 @@ export function setupControlListeners() {
   setupSelectListener('imageFitSelect', 'imageFit');
   setupSelectListener('blendModeSelect', 'currentBlendMode');
   setupSelectListener('imageWarpMode', 'imageWarpMode');
+  setupGifOptions();
 
   // Custom inputs (checkbox, color picker)
   const imageFolderAlignmentCheckbox = document.getElementById('imageFolderAlignment') as HTMLInputElement;
@@ -733,11 +746,11 @@ export function initializeApp() {
     global: false
   });
 
-   for (let i = 1; i <= 9; i++) {
+   for (let i = 0; i < Math.min(9, BUILTIN_PRESET_KEYS.length); i++) {
       keyboardManager.register({
-        keys: `${i}`,
-        description: `Load preset ${i}`,
-        action: () => loadPreset(i - 1),
+        keys: `${i + 1}`,
+        description: `Load preset ${i + 1}`,
+        action: () => loadPreset(BUILTIN_PRESET_KEYS[i]),
         category: 'Presets',
         global: true
       });

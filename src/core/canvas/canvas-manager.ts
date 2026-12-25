@@ -12,7 +12,7 @@ export class CanvasManager {
       return this.initializationPromise;
     }
 
-    this.initializationPromise = new Promise(async (resolve, reject) => {
+    this.initializationPromise = new Promise(async (resolve) => {
       // Wait for DOM if not ready
       if (document.readyState === 'loading') {
         await new Promise(r => {
@@ -67,9 +67,12 @@ export class CanvasManager {
         const canvas = document.getElementById('outputCanvas') as HTMLCanvasElement;
         if (canvas) {
             this.canvas = canvas;
-            this.context = canvas.getContext('2d', { willReadFrequently: false, alpha: true });
-            this.initialized = true;
-            return this.context;
+            const context = canvas.getContext('2d', { willReadFrequently: false, alpha: true });
+            if (context) {
+                this.context = context;
+                this.initialized = true;
+                return context;
+            }
         }
         throw new Error('Canvas context not initialized. Call initialize() first.');
     }

@@ -1,7 +1,7 @@
 import { stateManager } from '../../core/state/state-manager';
 import { sanitizeSettingsPatch } from '../../core/state/settings-schema';
 import { updateControlsFromState, setMessage } from '../../ui/dom/dom-utils';
-import { drawIcon, debouncedDrawIcon } from '../../core/canvas/drawing';
+import { drawIcon } from '../../core/canvas/drawing';
 import { renderGradientStopsUI } from '../../features/gradients/gradient-manager';
 import { copyToClipboard } from '../../shared/utils';
 import { renderShadowControls } from '../shadows/shadow';

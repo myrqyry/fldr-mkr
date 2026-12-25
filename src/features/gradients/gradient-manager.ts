@@ -149,7 +149,7 @@ class GradientManager {
       this.updateGradientPreview(type);
 
     } catch (error) {
-       errorHandler.handle(error as Error, ErrorSeverity.WARN, { operation: 'renderGradientStopsUI', type });
+       errorHandler.handle(error as Error, ErrorSeverity.WARNING, { operation: 'renderGradientStopsUI', type });
     }
   }
 }

@@ -11,13 +11,14 @@ export type MessageType = 'default' | 'success' | 'error' | 'warning' | 'info';
  */
 export function setMessage(msg: string, type: MessageType = 'default'): void {
   if (!messageArea) return; // messageArea is in dom.js
-  messageArea.textContent = msg;
-  messageArea.className = `text-sm h-4 mt-3 message-${type}`;
+  const area = messageArea;
+  area.textContent = msg;
+  area.className = `text-sm h-4 mt-3 message-${type}`;
   // Clear message after a few seconds
   setTimeout(() => {
-    if (messageArea.textContent === msg) {
-      messageArea.textContent = '';
-      messageArea.className = 'text-sm h-4 mt-3 message-default';
+    if (area.textContent === msg) {
+      area.textContent = '';
+      area.className = 'text-sm h-4 mt-3 message-default';
     }
   }, 5000);
 }

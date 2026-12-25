@@ -4,6 +4,7 @@ import { setMessage } from '../../shared/utils';
 import { stateManager, type AppState } from '../../core/state/state-manager';
 import { renderIcon } from '../../core/canvas/drawing-core';
 import { exportToSvgWithFonts } from './svg-export';
+import { downloadGif } from './animation';
 
 const DEFAULT_DOWNLOAD_SIZE = 512;
 const ICO_SIZE = 256;
@@ -61,6 +62,9 @@ export async function downloadIcon(): Promise<void> {
         break;
       case 'ico':
         await downloadAsICO(state, aspect, downloadLink);
+        break;
+      case 'gif':
+        downloadGif();
         break;
       default:
         setMessage('❌ Unsupported download format selected.', 'error');

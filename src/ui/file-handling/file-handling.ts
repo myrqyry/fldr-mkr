@@ -46,49 +46,50 @@ export function setupFileHandling() {
   }
 
   if (dropZone) {
+    const zone = dropZone;
     // Enhanced Drag & Drop Feedback
-    eventManager.on(dropZone, 'dragenter', (e: Event) => {
+    eventManager.on(zone, 'dragenter', (e: Event) => {
         e.preventDefault();
         e.stopPropagation();
-        dropZone.classList.add('dragover', 'ring-4', 'ring-[var(--blue)]', 'bg-[var(--blue)]/10');
+        zone.classList.add('dragover', 'ring-4', 'ring-[var(--blue)]', 'bg-[var(--blue)]/10');
         if (canvasOverlay && canvas && !canvas.classList.contains('hidden')) {
              canvasOverlay.style.opacity = '1';
         }
     });
 
-    eventManager.on(dropZone, 'dragover', (e: Event) => {
+    eventManager.on(zone, 'dragover', (e: Event) => {
         e.preventDefault();
         e.stopPropagation();
         // Ensure class is present (sometimes dragenter might miss if moving fast)
-        if (!dropZone.classList.contains('dragover')) {
-            dropZone.classList.add('dragover', 'ring-4', 'ring-[var(--blue)]', 'bg-[var(--blue)]/10');
+        if (!zone.classList.contains('dragover')) {
+            zone.classList.add('dragover', 'ring-4', 'ring-[var(--blue)]', 'bg-[var(--blue)]/10');
         }
     });
 
-    eventManager.on(dropZone, 'dragleave', (e: Event) => {
+    eventManager.on(zone, 'dragleave', (e: Event) => {
         e.preventDefault();
         e.stopPropagation();
         // Check if leaving to a child element or actually leaving the dropzone
         const relatedTarget = (e as DragEvent).relatedTarget as HTMLElement;
-        if (dropZone.contains(relatedTarget)) return;
+        if (zone.contains(relatedTarget)) return;
 
-        dropZone.classList.remove('dragover', 'ring-4', 'ring-[var(--blue)]', 'bg-[var(--blue)]/10');
+        zone.classList.remove('dragover', 'ring-4', 'ring-[var(--blue)]', 'bg-[var(--blue)]/10');
         if (canvasOverlay) {
              canvasOverlay.style.opacity = '0';
         }
     });
 
-    eventManager.on(dropZone, 'drop', (e: Event) => {
+    eventManager.on(zone, 'drop', (e: Event) => {
         e.preventDefault();
         e.stopPropagation();
         const event = e as DragEvent;
 
-        dropZone.classList.remove('dragover', 'ring-4', 'ring-[var(--blue)]', 'bg-[var(--blue)]/10');
+        zone.classList.remove('dragover', 'ring-4', 'ring-[var(--blue)]', 'bg-[var(--blue)]/10');
 
         // Success feedback animation
-        dropZone.classList.add('drop-success', 'ring-4', 'ring-[var(--green)]');
+        zone.classList.add('drop-success', 'ring-4', 'ring-[var(--green)]');
         setTimeout(() => {
-          dropZone.classList.remove('drop-success', 'ring-4', 'ring-[var(--green)]');
+          zone.classList.remove('drop-success', 'ring-4', 'ring-[var(--green)]');
         }, 1000);
 
         if (canvasOverlay) {

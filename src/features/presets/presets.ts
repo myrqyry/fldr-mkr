@@ -2,13 +2,13 @@
 import { stateManager, FolderIconSettings, CUSTOM_PRESETS_KEY } from '../../core/state/state-manager';
 import { sanitizeSettingsPatch } from '../../core/state/settings-schema';
 import { updateControlsFromState } from '../../ui/dom/dom-utils';
-import { drawIcon, debouncedDrawIcon } from '../../core/canvas/drawing';
-import { slideAndFadeIn, slideAndFadeOut } from '../../ui/components/animations';
+
+import { debouncedDrawIcon } from '../../core/canvas/drawing';
+import { slideAndFadeIn } from '../../ui/components/animations';
 import { customPresetsContainer, customPresetsList } from '../../ui/dom/dom-elements';
 import { setMessage } from '../../shared/utils';
-import { renderGradientStopsUI, updateGradientPreview } from '../gradients/gradient-manager';
+import { renderGradientStopsUI } from '../gradients/gradient-manager';
 import { renderShadowControls } from '../shadows/shadow';
-import { eventManager } from '../../core/events/event-manager';
 
 type PresetSettings = Partial<FolderIconSettings>;
 
@@ -582,6 +582,8 @@ const presets: PresetCollection = {
   },
 };
 
+export const BUILTIN_PRESET_KEYS = Object.keys(presets) as (keyof typeof presets)[];
+
 /**
  * Loads custom presets from local storage.
  * @returns {CustomPresetMap} A map of custom presets.
@@ -721,7 +723,6 @@ function loadCustomPreset(key: string): void {
 function deleteCustomPreset(key: string): void {
   if (confirm('Are you sure you want to delete this preset?')) {
     const customPresets = loadCustomPresets();
-    const presetElement = document.querySelector(`[data-preset-key="${key}"]`); // NOTE: data-preset-key needs to be added to DOM generation if we want to use it
 
     // Just re-render for now
     delete customPresets[key];

@@ -1,12 +1,4 @@
 // src/features/keyboard/keyboard-shortcuts.ts
-import { stateManager } from '../../core/state/state-manager';
-import { drawIcon } from '../../core/canvas/drawing-optimizer';
-// Import other necessary functions as needed
-import { downloadIcon } from '../export/download';
-import { loadPreset } from '../presets/presets';
-import { randomizeColors } from '../actions/actions';
-import { copySettings, pasteSettings } from '../actions/actions';
-import { saveCurrentAsPreset } from '../presets/presets';
 
 export interface ShortcutDefinition {
   keys: string; // e.g., "Ctrl+S", "Shift+D"
@@ -181,19 +173,8 @@ keyboardManager.register({
     global: true
 });
 
-keyboardManager.register({
-    keys: 'Ctrl+Z',
-    description: 'Undo last change',
-    action: () => stateManager.undo(),
-    category: 'Edit'
-});
-
-keyboardManager.register({
-    keys: 'Ctrl+Shift+Z',
-    description: 'Redo last change',
-    action: () => stateManager.redo(),
-    category: 'Edit'
-});
+// Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y (undo/redo) are registered in listeners.ts via historyManager
+// to keep undo/redo in a single place and avoid duplicate conflicting shortcuts.
 
 // Ctrl+E is registered in listeners.ts usually to avoid circular deps for exportToSvg
 // but we can add a placeholder or move registration logic if desired.

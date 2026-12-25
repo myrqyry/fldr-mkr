@@ -389,20 +389,12 @@ export function populateEffectGrids() {
                 ${effect.name}
             </div>
         `).join('');
-    }
-
-    if (postEffectsGrid) {
-        postEffectsGrid.innerHTML = postEffects.map(effect => `
-            <div class="effect-item" data-effect-id="${effect.id}">
-                ${effect.name}
-            </div>
-        `).join('');
 
         preEffectsGrid.querySelectorAll('.effect-item').forEach(item => {
             item.addEventListener('click', () => {
                 const effectId = (item as HTMLElement).dataset.effectId;
                 if (effectId) {
-                    settings.activePreEffect = effectId;
+                    stateManager.updateSettings({ activePreEffect: effectId });
                     renderEffectControls(effectId);
                     drawIcon();
                 }
@@ -421,7 +413,7 @@ export function populateEffectGrids() {
             item.addEventListener('click', () => {
                 const effectId = (item as HTMLElement).dataset.effectId;
                 if (effectId) {
-                    settings.activePostEffect = effectId;
+                    stateManager.updateSettings({ activePostEffect: effectId });
                     renderEffectControls(effectId);
                     drawIcon();
                 }
