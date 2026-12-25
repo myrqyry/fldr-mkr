@@ -1,4 +1,4 @@
-// src/js/svg-export.ts
+// src/features/export/svg-export.ts
 
 import { FolderIconSettings, stateManager } from '../../core/state/state-manager';
 import { embedGoogleFontCss, effectiveTextFont, normalizeGoogleFontFamily } from '../text-overlay/google-font-picker';

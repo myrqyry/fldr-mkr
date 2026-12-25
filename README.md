@@ -2,14 +2,12 @@
 
 An expressive web-based folder icon generator with multi-stop gradients, tactile controls, image effects, overlays, and high-quality export.
 
-![Folder Icon Generator](./docs/preview.png)
-
 ## 🌟 Features
 
 ### Core Functionality
 - **Drag & Drop Interface**: Simply drag and drop images to generate custom folder icons
 - **Real-time Preview**: See your icon update in real-time as you adjust settings
-- **Google Fonts in text overlays**: Search 1,950 bundled font-family names by category, preview your choice, preserve the existing installed-font selector as fallback, and persist your selected font. Fonts load on demand from Google Fonts; the catalog itself works offline. PNG/WebP/ICO use the loaded Canvas face, while SVG export embeds the selected font data in the file (and refuses to silently substitute if that download fails). The SVG export is a vector reconstruction and may not exactly reproduce every Canvas-only effect. Font licensing and attribution remain relevant when redistributing exported files.
+- **Google Fonts in text overlays**: Search 1,950 bundled font-family names by category, preview your choice, preserve the existing installed-font selector as fallback, and persist your selected font. Fonts load on demand from Google Fonts; the catalog itself works offline. PNG/ICO use the loaded Canvas face, while SVG export embeds the selected font data in the file (and refuses to silently substitute if that download fails). The SVG export is a vector reconstruction and may not exactly reproduce every Canvas-only effect. Font licensing and attribution remain relevant when redistributing exported files.
 - **Multiple Export Sizes**: Download icons in 256px, 512px, 1024px, or 2048px resolutions
 - **High-Quality Output**: Canvas-based rendering for crisp, professional results
 
@@ -37,8 +35,8 @@ An expressive web-based folder icon generator with multi-stop gradients, tactile
 1. **Open the Application**
    ```bash
    # Clone this repository
-   git clone https://github.com/your-username/folder-icon-generator-v2.git
-   cd folder-icon-generator-v2
+   git clone https://github.com/myrqyry/fldr-mkr.git
+   cd fldr-mkr
    
    # Install dependencies
    npm install
@@ -48,7 +46,7 @@ An expressive web-based folder icon generator with multi-stop gradients, tactile
    ```
 
 2. **Generate Your First Icon**
-   - Open your browser to the local URL provided by Vite (usually `http://localhost:5173`)
+   - Open your browser to `http://localhost:3000` (configured in `vite.config.ts`)
    - Drag and drop an image onto the canvas area
    - Customize colors, shape, and effects using the settings panel
    - Click "Download Icon" to save your creation
@@ -78,30 +76,38 @@ An expressive web-based folder icon generator with multi-stop gradients, tactile
 
 ### Project Structure
 ```
-folder-icon-generator-v2/
-├── index.html              # Main application interface
+fldr-mkr/
+├── index.html                     # Main application interface and markup
+├── public/
+│   ├── google-fonts.json          # Bundled Google Fonts catalog (1,950 families)
+│   └── vendor/                    # gif.js, jszip.min.js
 ├── src/
-│   ├── js/                 # TypeScript modules
-│   │   ├── state.ts        # Application state management
-│   │   ├── drawing.ts      # Canvas drawing and icon generation
-│   │   ├── events.ts       # Event handling and user interactions
-│   │   ├── presets.ts      # Preset management system
-│   │   ├── gradients.ts    # Gradient creation and management
-│   │   ├── shadow.ts       # Drop shadow system
-│   │   ├── harmony.ts      # Color harmony algorithms
-│   │   ├── dom-elements.ts # DOM element references
-│   │   └── utils.ts        # Utility functions
-│   └── styles/             # CSS stylesheets
-├── main.ts                 # Main application entry point
-├── vite.config.ts          # Vite configuration
-└── package.json            # Project configuration
+│   ├── main.ts                    # Application entry point and init orchestration
+│   ├── core/
+│   │   ├── canvas/                # renderIcon, preview optimizer, canvas manager
+│   │   ├── error-handling/        # Logger and error handler
+│   │   ├── events/                # Event manager and app listeners
+│   │   └── state/                 # StateManager, settings schema and validators
+│   ├── features/                  # actions, ai, badges, effects, export, gradients,
+│   │                              # history, keyboard, presets, shadows, shapes,
+│   │                              # text-overlay, theme
+│   ├── shared/                    # Constants and utility helpers
+│   ├── styles/                    # Base CSS, theme tokens and component styles
+│   └── ui/                        # DOM elements/utils, components, file handling
+├── .github/workflows/deploy.yml   # GitHub Pages build & deploy
+├── vite.config.ts                 # Vite configuration (relative base for Pages)
+├── vitest.config.ts               # Vitest configuration (jsdom)
+├── tsconfig.json                  # TypeScript configuration
+└── package.json                   # Project scripts and dependencies
 ```
 
 ### Technology Stack
-- **Frontend**: Vanilla TypeScript, Vite, HTML5 Canvas
-- **Styling**: Tailwind CSS utility classes, Custom CSS components
-- **Color System**: Catppuccin color palette
-- **Build System**: Vite
+- **Frontend**: Vanilla TypeScript, Vite 7, HTML5 Canvas 2D
+- **Styling**: Tailwind CSS v4 utility classes, custom CSS in `src/styles/`, switchable themes (default `expressive`)
+- **State**: In-memory immutable snapshots plus `localStorage`, validated through `src/core/state/settings-schema.ts`
+- **Animation**: GSAP
+- **Testing**: Vitest with jsdom
+- **Build System**: Vite (`npm run build` outputs to `dist/`)
 
 ### Browser Requirements
 - Modern browsers with ES6 module support
@@ -115,21 +121,35 @@ folder-icon-generator-v2/
 # Install dependencies
 npm install
 
-# Start the development server
+# Start the development server (http://localhost:3000)
 npm run dev
+
+# Build for production into dist/
+npm run build
+
+# Preview the production build
+npm run preview
+
+# Run tests once (use `npm test` for watch mode)
+npx vitest run
 ```
 
+### Deployment
+Pushes to `main` trigger `.github/workflows/deploy.yml`, which runs `npm ci`, `npm run build`, and deploys `dist/` to GitHub Pages. The repository's Pages source must be configured to **GitHub Actions**. Vite uses `base: './'` so built assets work under a project subpath.
+
 ### Code Organization
-- **Modular Architecture**: Each feature is separated into its own module
-- **State Management**: Centralized state in `src/js/state.ts`
-- **Event Handling**: Clean separation of UI events in `src/js/events.ts`
-- **Drawing Engine**: Optimized canvas operations in `src/js/drawing.ts`
+- **Modular Architecture**: Core infrastructure lives in `src/core/`, feature modules in `src/features/`, and DOM/UI glue in `src/ui/`.
+- **State Management**: Centralized in `src/core/state/state-manager.ts`; all untrusted or persisted settings are validated in `src/core/state/settings-schema.ts`.
+- **Event Handling**: Application listener wiring lives in `src/core/events/listeners.ts` with `event-manager.ts`.
+- **Drawing Engine**: `src/core/canvas/drawing-core.ts` renders icons at native resolution; `drawing-optimizer.ts` handles the preview loop.
+- **Shapes**: `src/features/shapes/shapes.ts`; canonical folder geometry is protected by `src/features/shapes/shapes.test.ts` (see `FOLDER_FIX_SUMMARY.md` for historical context).
 
 ### Adding New Features
-1. Create a new module in `src/js/`.
-2. Import the new module in `src/main.ts`.
-3. Add corresponding CSS in the appropriate style file under `src/styles/`.
-4. Update state management in `src/js/state.ts` if needed.
+1. Create a new module under the appropriate `src/core/`, `src/features/`, or `src/ui/` directory.
+2. Register initialization in `src/main.ts` or `src/core/events/listeners.ts`.
+3. Add styles in `src/styles/` (or a feature CSS file imported from `src/main.ts`).
+4. Add new persistent settings to both `FolderIconSettings` in `src/core/state/state-manager.ts` and the field schema in `src/core/state/settings-schema.ts`; unlisted keys are rejected during validation.
+5. Add Vitest coverage for new logic in a colocated `*.test.ts` file.
 
 ## 📱 Mobile Support
 

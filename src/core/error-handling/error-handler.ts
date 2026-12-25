@@ -1,4 +1,4 @@
-// src/js/error-handler.ts - Enhanced error handling system
+// src/core/error-handling/error-handler.ts - Error handling system
 
 function setMessage(message: string, type: 'info' | 'success' | 'warning' | 'error' | 'critical' = 'info') {
     // Basic implementation that logs to console if UI is not available

@@ -1,4 +1,4 @@
-// src/js/shapes.ts
+// src/features/shapes/shapes.ts
 
 import { BACK_PANEL_INSET, TAB_HEIGHT } from '../../core/state/state-manager';
 

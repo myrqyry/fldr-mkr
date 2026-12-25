@@ -1,4 +1,4 @@
-// src/js/features/keyboard-shortcuts-enhanced.ts
+// src/features/keyboard/keyboard-shortcuts.ts
 import { stateManager } from '../../core/state/state-manager';
 import { drawIcon } from '../../core/canvas/drawing-optimizer';
 // Import other necessary functions as needed

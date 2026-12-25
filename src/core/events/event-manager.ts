@@ -1,4 +1,4 @@
-// src/js/event-manager.ts - New centralized event management system
+// src/core/events/event-manager.ts - Centralized event management system
 import { logger } from '../error-handling/logger';
 
 // Simple debounce function implementation

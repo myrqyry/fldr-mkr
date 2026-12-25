@@ -1,4 +1,4 @@
-// src/js/shadow.ts
+// src/features/shadows/shadow.ts
 import { stateManager } from '../../core/state/state-manager';
 import { drawIcon } from '../../core/canvas/drawing';
 import { shadowPreview, shadowToggle, shadowControls } from '../../ui/dom/dom-elements';
