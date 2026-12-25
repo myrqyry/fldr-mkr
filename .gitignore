@@ -46,3 +46,7 @@ jules-scratch/
 api-keys.json
 secrets.json
 digest.txt
+
+# meristem:local-ignore:start
+.meristem/local/
+# meristem:local-ignore:end
